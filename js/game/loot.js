@@ -1,0 +1,270 @@
+// Caisses de butin et ramassage d’armes
+import * as THREE from 'three';
+import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { WEAPONS } from '../core/config.js';
+import { addPart, mat } from '../entities/weapons/helpers.js';
+
+  // -------------------------------------------------------------------------
+  // Butin : caisses d'armes (style Warzone) + armes lâchées par les ennemis
+  // -------------------------------------------------------------------------
+
+StrikeArenaGame.prototype._getLootAssets = function () {
+    if (this._lootAssets) return this._lootAssets;
+    this._lootAssets = {
+      crateBodyMat: new THREE.MeshStandardMaterial({ color: 0x4d5a3b, roughness: 0.7, metalness: 0.15 }),
+      crateLidMat: new THREE.MeshStandardMaterial({ color: 0x3d4830, roughness: 0.65, metalness: 0.2 }),
+      crateTrimMat: new THREE.MeshStandardMaterial({ color: 0x20251a, roughness: 0.8, metalness: 0.1 }),
+      crateLatchMat: new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.35, metalness: 0.6, emissive: 0x2e2308 }),
+      hitMat: new THREE.MeshBasicMaterial(),
+      ringGeo: new THREE.TorusGeometry(0.62, 0.032, 6, 26),
+      ringGold: new THREE.MeshBasicMaterial({ color: 0xffc857, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+      ringCyan: new THREE.MeshBasicMaterial({ color: 0x6fd3ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+    };
+    return this._lootAssets;
+  };
+
+StrikeArenaGame.prototype._spawnLootCrate = function (x, z, weaponId, baseY = 0) {
+    const w = WEAPONS[weaponId];
+    if (!w) return;
+    const A = this._getLootAssets();
+    const pickup = {
+      type: 'crate',
+      weaponId,
+      mag: w.magSize,
+      reserve: w.reserveAmmo,
+      opened: false,
+      phase: Math.random() * 6,
+    };
+
+    const g = new THREE.Group();
+    g.position.set(x, baseY, z);
+    const addPart = (geo, mat, px, py, pz) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(px, py, pz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.userData.lootRef = pickup;
+      g.add(m);
+      return m;
+    };
+    const body = addPart(new THREE.BoxGeometry(0.95, 0.5, 0.62), A.crateBodyMat, 0, 0.3, 0);
+    const lid = addPart(new THREE.BoxGeometry(1.0, 0.14, 0.67), A.crateLidMat, 0, 0.62, 0);
+    const stripL = addPart(new THREE.BoxGeometry(0.07, 0.52, 0.64), A.crateTrimMat, -0.29, 0.3, 0);
+    const stripR = addPart(new THREE.BoxGeometry(0.07, 0.52, 0.64), A.crateTrimMat, 0.29, 0.3, 0);
+    const latch = addPart(new THREE.BoxGeometry(0.2, 0.13, 0.06), A.crateLatchMat, 0, 0.56, 0.34);
+
+    const ring = new THREE.Mesh(A.ringGeo, A.ringGold.clone());
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.07;
+    g.add(ring);
+    pickup.ring = ring;
+    pickup.ringMat = ring.material;
+
+    const hitbox = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.2, 1.2), A.hitMat);
+    hitbox.position.y = 0.55;
+    hitbox.visible = false;
+    hitbox.userData.lootRef = pickup;
+    g.add(hitbox);
+    pickup.hitbox = hitbox;
+    pickup.mesh = g;
+
+    this.scene.add(g);
+    g.updateMatrixWorld(true);
+    this.lootPickups.push(pickup);
+    this.lootHitMeshes.push(hitbox);
+
+    // Collision + balistique de la caisse
+    this.map.colliders.push({
+      minX: x - 0.55, maxX: x + 0.55, minY: baseY, maxY: baseY + 0.7,
+      minZ: z - 0.45, maxZ: z + 0.45, tag: 'lootcrate', isCrate: false, loot: true,
+    });
+    for (const m of [body, lid, stripL, stripR, latch]) {
+      m.userData.lootCrate = true;
+      this.map.shootMeshes.push(m);
+    }
+  };
+
+StrikeArenaGame.prototype._spawnLootCrates = function () {
+    // [x, z, hauteur du support (0 par défaut), arme]
+    const spots = [
+      // Ville
+      [41, -22, 0], [21, 27, 0], [-42, -21.5, 0], [54, 36, 0], [-42, 22, 0],
+      [62.5, -43, 0], [68, 64, 0], [60, -70, 0], [-54, -70, 0], [-58, 60, 0],
+      // Plage / promenade
+      [-48, -140.5, 0], [10, -128.5, 0], [108, -140, 0], [-118, -140, 0], [-146, -20, 0],
+      // Aéroport
+      [124.5, 35.5, 0], [110, -79, 0], [156, -50, 0], [178, 58, 0],
+      // Collines (terrasses)
+      [8, 132, 2.2], [-105, 180, 4.4], [-55, 181, 6.6],
+    ];
+    const pool = ['mp5', 'm4a4', 'ak47', 'deagle', 'mp5', 'ak47', 'deagle', 'awp', 'mp5', 'm4a4',
+      'mp5', 'm4a4', 'ak47', 'deagle', 'awp', 'mp5', 'm4a4', 'ak47', 'deagle', 'awp', 'm4a4', 'ak47'];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    spots.forEach((s, i) => this._spawnLootCrate(s[0], s[1], pool[i % pool.length], s[2] || 0));
+    this.map.rebuildColliderGrid();
+  };
+
+StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, pos) {
+    const w = WEAPONS[weaponId];
+    if (!w || (w.slot !== 1 && w.slot !== 2)) return null;
+    if (!this.viewModel || !this.viewModel.models[weaponId]) return null;
+    const A = this._getLootAssets();
+    const pickup = {
+      type: 'weapon',
+      weaponId,
+      mag: mag ?? w.magSize,
+      reserve: reserve ?? w.reserveAmmo,
+      opened: false,
+      phase: Math.random() * 6,
+      baseY: 0.82,
+    };
+
+    const g = new THREE.Group();
+    const ox = (Math.random() - 0.5) * 0.35;
+    const oz = (Math.random() - 0.5) * 0.35;
+    g.position.set(pos.x + ox, pos.y || 0, pos.z + oz);
+
+    // Modèle 3D de l'arme (clone du viewmodel, recentré)
+    const clone = this.viewModel.models[weaponId].clone(true);
+    clone.visible = true;
+    clone.traverse((c) => { if (c.isMesh) c.visible = true; });
+    const holder = new THREE.Group();
+    holder.add(clone);
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    if (!box.isEmpty()) {
+      const c = box.getCenter(new THREE.Vector3());
+      clone.position.sub(c);
+    }
+    holder.position.y = pickup.baseY;
+    holder.rotation.y = Math.random() * Math.PI * 2;
+    holder.rotation.z = 0.2;
+    g.add(holder);
+    pickup.visual = holder;
+
+    const ring = new THREE.Mesh(A.ringGeo, A.ringCyan.clone());
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.07;
+    g.add(ring);
+    pickup.ring = ring;
+    pickup.ringMat = ring.material;
+
+    const hitbox = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.95, 1.0), A.hitMat);
+    hitbox.position.y = 0.82;
+    hitbox.visible = false;
+    hitbox.userData.lootRef = pickup;
+    g.add(hitbox);
+    pickup.hitbox = hitbox;
+    pickup.mesh = g;
+
+    this.scene.add(g);
+    g.updateMatrixWorld(true);
+    this.lootPickups.push(pickup);
+    this.lootHitMeshes.push(hitbox);
+    return pickup;
+  };
+
+StrikeArenaGame.prototype._clearLoot = function () {
+    for (const l of this.lootPickups) {
+      if (l.mesh) this.scene.remove(l.mesh);
+      if (l.ringMat) l.ringMat.dispose();
+    }
+    this.lootPickups = [];
+    this.lootHitMeshes = [];
+    if (this.map) {
+      this.map.colliders = this.map.colliders.filter((c) => !c.loot);
+      this.map.shootMeshes = this.map.shootMeshes.filter((m) => !m.userData.lootCrate);
+      this.map.rebuildColliderGrid();
+    }
+  };
+
+StrikeArenaGame.prototype._updateLoot = function (dt) {
+    this._lootTime += dt;
+    for (const l of this.lootPickups) {
+      if (!l.ring) continue;
+      const t = this._lootTime + l.phase;
+      const pulse = 1 + Math.sin(t * 3) * 0.07;
+      l.ring.scale.set(pulse, pulse, 1);
+      if (l.ringMat) l.ringMat.opacity = 0.6 + Math.sin(t * 3) * 0.22;
+      if (l.type === 'weapon' && l.visual) {
+        l.visual.rotation.y = t * 1.35;
+        l.visual.position.y = l.baseY + Math.sin(t * 2.2) * 0.06;
+      }
+    }
+  };
+
+StrikeArenaGame.prototype._getTargetedLoot = function () {
+    if (!this.lootHitMeshes.length) return null;
+    const origin = this.camera.position;
+    // Optimisation : ne lance le rayon que si un butin est à portée
+    let anyNear = false;
+    for (const h of this.lootHitMeshes) {
+      const lp = h.parent.position;
+      const dx = lp.x - origin.x;
+      const dz = lp.z - origin.z;
+      if (dx * dx + dz * dz < 30) { anyNear = true; break; }
+    }
+    if (!anyNear) return null;
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion).normalize();
+    const ray = this._lootRay;
+    ray.set(origin, dir);
+    ray.far = 4.8;
+    const hits = ray.intersectObjects(this.lootHitMeshes, false);
+    if (!hits.length) return null;
+    // Occlusion rapide par les colliders (grille spatiale)
+    const wallDist = this.map.raycastColliders(origin, dir, hits[0].distance);
+    if (wallDist < hits[0].distance - 0.05) return null;
+    const ref = hits[0].object.userData?.lootRef;
+    return ref && !ref.opened ? ref : null;
+  };
+
+StrikeArenaGame.prototype._tryLootInteraction = function () {
+    const p = this.player;
+    if (!p || !p.alive || this.screen !== 'playing') return false;
+    const ref = this._getTargetedLoot();
+    if (!ref) return false;
+    return this._lootPickup(ref);
+  };
+
+StrikeArenaGame.prototype._lootPickup = function (pickup) {
+    if (!pickup || pickup.opened) return false;
+    const w = WEAPONS[pickup.weaponId];
+    if (!w || (w.slot !== 1 && w.slot !== 2)) return false;
+    const p = this.player;
+    pickup.opened = true;
+
+    this.scene.remove(pickup.mesh);
+    if (pickup.ringMat) pickup.ringMat.dispose();
+    this.lootHitMeshes = this.lootHitMeshes.filter((m) => m !== pickup.hitbox);
+    this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
+
+    const newAmmo = {
+      mag: Math.max(1, Math.min(w.magSize, pickup.mag ?? w.magSize)),
+      res: Math.max(0, Math.min(w.reserveAmmo, pickup.reserve ?? w.reserveAmmo)),
+    };
+
+    if (w.slot === 1) {
+      if (p.primaryId) {
+        const old = p.ammo[p.primaryId];
+        this._spawnWeaponLoot(p.primaryId, old?.mag ?? 0, old?.res ?? 0, p.pos.clone());
+      }
+      p.primaryId = w.id;
+      p.ammo[w.id] = newAmmo;
+    } else {
+      if (p.pistolId && p.pistolId !== w.id) {
+        const old = p.ammo[p.pistolId];
+        this._spawnWeaponLoot(p.pistolId, old?.mag ?? 0, old?.res ?? 0, p.pos.clone());
+      }
+      p.pistolId = w.id;
+      p.ammo[w.id] = newAmmo;
+    }
+
+    this._equipWeapon(w.id);
+    this.audio.playPickup?.();
+    this._showBanner(pickup.type === 'crate' ? 'CAISSE OUVERTE' : 'ARME RÉCUPÉRÉE', w.name, 1.5);
+    this._updateHUD();
+    return true;
+  };

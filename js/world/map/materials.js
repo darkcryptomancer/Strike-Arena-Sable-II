@@ -1,0 +1,146 @@
+// Matériaux, textures et éclairage du monde
+import * as THREE from 'three';
+import { TacticalMap } from './TacticalMap.js';
+import { createSkyTexture } from './textures.js';
+import { mat } from '../../entities/weapons/helpers.js';
+
+TacticalMap.prototype._cloneTex = function (tex, rx, ry) {
+    const t = tex.clone();
+    t.needsUpdate = true;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    return t;
+  };
+
+TacticalMap.prototype._makeMat = function (key, rx = 1, ry = 1, opts = {}) {
+    const tex = this.textures[key];
+    const params = {
+      roughness: opts.roughness ?? 0.88,
+      metalness: opts.metalness ?? 0.05,
+    };
+    if (tex) {
+      params.map = this._cloneTex(tex, rx, ry);
+    } else {
+      params.color = opts.fallback ?? 0xc4aa82;
+    }
+    const norKey = `${key}_normal`;
+    if (this.textures[norKey]) {
+      params.normalMap = this._cloneTex(this.textures[norKey], rx, ry);
+      params.normalScale = new THREE.Vector2(opts.normalScale ?? 0.75, opts.normalScale ?? 0.75);
+    }
+    if (opts.tint) {
+      params.color = opts.tint;
+    }
+    return new THREE.MeshStandardMaterial(params);
+  };
+
+TacticalMap.prototype._cachedMat = function (key, rx, ry, opts = {}) {
+    const ck = `${key}|${rx}|${ry}|${opts.roughness ?? ''}|${opts.metalness ?? ''}|${opts.tint ?? ''}|${opts.normalScale ?? ''}`;
+    let m = this._matCacheMap.get(ck);
+    if (!m) {
+      m = this._makeMat(key, rx, ry, opts);
+      this._matCacheMap.set(ck, m);
+    }
+    return m;
+  };
+
+TacticalMap.prototype._initMaterials = function () {
+    this.matCache = {
+      crate: this._makeMat('crate_wood', 1, 1, { roughness: 0.84, fallback: 0x9c7244 }),
+      crateDark: this._makeMat('crate_wood', 1, 1, { roughness: 0.88, tint: 0xbda282, fallback: 0x735232 }),
+      metal: this._makeMat('metal_plate', 1, 1, { roughness: 0.55, metalness: 0.18, tint: 0x9aa3ab, fallback: 0x7d868e }),
+      metalDark: new THREE.MeshStandardMaterial({ color: 0x454b52, roughness: 0.55, metalness: 0.35 }),
+      trim: new THREE.MeshStandardMaterial({ color: 0x8f8270, roughness: 0.9 }),
+      beam: new THREE.MeshStandardMaterial({ color: 0x5c422a, roughness: 0.9 }),
+      barrelRed: new THREE.MeshStandardMaterial({ color: 0x9e3226, roughness: 0.52, metalness: 0.45 }),
+      barrelBlue: new THREE.MeshStandardMaterial({ color: 0x2f5a78, roughness: 0.55, metalness: 0.4 }),
+      barrelGreen: new THREE.MeshStandardMaterial({ color: 0x3b5a33, roughness: 0.6, metalness: 0.3 }),
+      // Voirie & extérieur
+      asphalt: this._makeMat('floor_sand', 22, 2, { roughness: 0.95, tint: 0x8a8e97, fallback: 0x777b82 }),
+      sidewalk: this._makeMat('floor_concrete', 10, 1, { roughness: 0.92, tint: 0xc2bbac, fallback: 0xc2bbac }),
+      roof: this._makeMat('floor_concrete', 5, 5, { roughness: 0.95, tint: 0x968c80, fallback: 0x968c80 }),
+      ceiling: new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.95, emissive: 0x3d382f }),
+      floorInterior: this._makeMat('floor_sand', 4, 4, { roughness: 0.86, tint: 0xc9c1b2, fallback: 0xc9c1b2 }),
+      curb: new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.9 }),
+      sandbag: new THREE.MeshStandardMaterial({ color: 0xb8a67e, roughness: 0.95 }),
+      // Détails urbains
+      carRed: new THREE.MeshStandardMaterial({ color: 0x9c2f2a, roughness: 0.45, metalness: 0.35 }),
+      carBlue: new THREE.MeshStandardMaterial({ color: 0x2f5878, roughness: 0.45, metalness: 0.35 }),
+      carWhite: new THREE.MeshStandardMaterial({ color: 0xd6d3c8, roughness: 0.5, metalness: 0.25 }),
+      carGrey: new THREE.MeshStandardMaterial({ color: 0x6b7178, roughness: 0.45, metalness: 0.4 }),
+      carRust: new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.75, metalness: 0.2 }),
+      carGreen: new THREE.MeshStandardMaterial({ color: 0x3f5a45, roughness: 0.5, metalness: 0.3 }),
+      carGlass: new THREE.MeshStandardMaterial({ color: 0x1b242c, roughness: 0.15, metalness: 0.5 }),
+      tire: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.95, metalness: 0.05 }),
+      containerBlue: this._makeMat('metal_plate', 4, 1, { roughness: 0.62, metalness: 0.12, tint: 0x4f86ab, fallback: 0x4f86ab }),
+      containerRed: this._makeMat('metal_plate', 4, 1, { roughness: 0.64, metalness: 0.12, tint: 0xa84b3d, fallback: 0xa84b3d }),
+      containerGreen: this._makeMat('metal_plate', 4, 1, { roughness: 0.64, metalness: 0.12, tint: 0x4f7d55, fallback: 0x4f7d55 }),
+      containerRust: this._makeMat('metal_plate', 4, 1, { roughness: 0.8, metalness: 0.1, tint: 0x946b47, fallback: 0x946b47 }),
+      dumpster: this._makeMat('metal_plate', 2, 1, { roughness: 0.72, metalness: 0.12, tint: 0x466a55, fallback: 0x466a55 }),
+      lampPole: new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.5, metalness: 0.6 }),
+      lampGlow: new THREE.MeshBasicMaterial({ color: 0xfff0c4 }),
+      markWhite: new THREE.MeshBasicMaterial({ color: 0xd9d6c8 }),
+      markYellow: new THREE.MeshBasicMaterial({ color: 0xc9b56a }),
+      woodDark: new THREE.MeshStandardMaterial({ color: 0x5a4128, roughness: 0.9 }),
+      leaf: new THREE.MeshStandardMaterial({ color: 0x4f7a3f, roughness: 0.9 }),
+      awningRed: new THREE.MeshStandardMaterial({ color: 0xa34a3a, roughness: 0.85 }),
+      awningBlue: new THREE.MeshStandardMaterial({ color: 0x355f7a, roughness: 0.85 }),
+      awningOchre: new THREE.MeshStandardMaterial({ color: 0xb0853c, roughness: 0.85 }),
+      towerRoof: new THREE.MeshStandardMaterial({ color: 0x5d6b66, roughness: 0.8 }),
+      // Nouveaux matériaux (grande carte)
+      water: new THREE.MeshStandardMaterial({ color: 0x2f7392, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.86 }),
+      waterDeep: new THREE.MeshStandardMaterial({ color: 0x1f5875, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.92 }),
+      foam: new THREE.MeshBasicMaterial({ color: 0xdceff2, transparent: true, opacity: 0.62 }),
+      wetSand: new THREE.MeshStandardMaterial({ color: 0x9c8a68, roughness: 0.55 }),
+      deckWood: this._makeMat('crate_wood', 4, 1, { roughness: 0.85, tint: 0xc9a97a, fallback: 0x9a7a4e }),
+      deckWoodDark: this._makeMat('crate_wood', 2, 1, { roughness: 0.9, tint: 0x8a6f4c, fallback: 0x6f5638 }),
+      rock: this._makeMat('wall_sandstone', 2, 1, { roughness: 0.95, tint: 0x9a8a78 }),
+      hillTop: this._makeMat('floor_sand', 6, 6, { roughness: 0.96, tint: 0xb9a482 }),
+      cliff: this._makeMat('wall_sandstone', 4, 2, { roughness: 0.95, tint: 0xb09a78 }),
+      planeBody: new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.4, metalness: 0.35 }),
+      planeStripe: new THREE.MeshStandardMaterial({ color: 0xb23a32, roughness: 0.5, metalness: 0.2 }),
+      planeDark: new THREE.MeshStandardMaterial({ color: 0x20262c, roughness: 0.5, metalness: 0.4 }),
+      runwayMark: new THREE.MeshBasicMaterial({ color: 0xe8e6dc }),
+    };
+  };
+
+TacticalMap.prototype._buildSkyAndLighting = function () {
+    const skyGeo = new THREE.SphereGeometry(420, 32, 16);
+    const skyMat = new THREE.MeshBasicMaterial({
+      map: createSkyTexture(),
+      side: THREE.BackSide,
+      fog: false,
+    });
+    const sky = new THREE.Mesh(skyGeo, skyMat);
+    this.scene.add(sky);
+
+    this.scene.fog = new THREE.FogExp2(0xdcc8a4, 0.0019);
+
+    const hemi = new THREE.HemisphereLight(0xcce4ff, 0xa88a62, 0.88);
+    this.scene.add(hemi);
+    // Ambiance douce pour les intérieurs (les toits bloquent le soleil)
+    const ambient = new THREE.AmbientLight(0xfff1dc, 0.52);
+    this.scene.add(ambient);
+
+    const sun = new THREE.DirectionalLight(0xfff0d0, 1.55);
+    sun.position.set(48, 70, 32);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 220;
+    const d = 46;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d;
+    sun.shadow.camera.bottom = -d;
+    sun.shadow.bias = -0.0005;
+    this.scene.add(sun);
+    this.scene.add(sun.target);
+    this.sun = sun;
+    this._shadowFocus = { x: NaN, z: NaN };
+
+    const fill = new THREE.DirectionalLight(0x9bc2ea, 0.35);
+    fill.position.set(-40, 28, -32);
+    this.scene.add(fill);
+  };

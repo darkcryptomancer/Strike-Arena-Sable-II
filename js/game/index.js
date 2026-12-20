@@ -1,0 +1,11 @@
+// Moteur du jeu Strike Arena : Sable II
+import { StrikeArenaGame } from './StrikeArenaGame.js';
+import './menus.js';
+import './match.js';
+import './loot.js';
+import './player.js';
+import './combat.js';
+import './hud.js';
+import './radar.js';
+
+export { StrikeArenaGame };

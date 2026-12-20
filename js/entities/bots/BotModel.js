@@ -1,0 +1,248 @@
+// Modèle 3D du bot, animations et synchronisation des armes
+import * as THREE from 'three';
+import { BotAgent } from './BotAgent.js';
+import { ENEMY_GLB_WEAPONS, WEAPON_MESH_MAP } from './constants.js';
+import { TEAMS } from '../../core/config.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { mat } from '../weapons/helpers.js';
+
+BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
+    const t = TEAMS[this.team] || {
+      color: '#9aa4ae',
+      colorHex: 0x7d8790,
+      accentHex: 0x3a4048,
+      skinHex: 0xd2a885,
+      helmetHex: 0x353a40,
+    };
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
+
+    if (models && models.enemy) {
+      // Clonage sécurisé du squelette (SkinnedMesh) pour chaque bot
+      this.characterModel = cloneSkinned(models.enemy);
+
+      this.characterModel.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          // Clone les matériaux pour permettre le flash de dégât & teinte CT/T
+          if (child.material) {
+            const m = child.material.clone();
+            if (m.name === 'Enemy_Red' || m.name === 'Red') {
+              m.color.setHex(this.team === 'CT' ? 0x3b7ec2 : 0xc44b32);
+              this.tintMaterials.push(m);
+            }
+            child.material = m;
+          }
+        }
+      });
+
+      // Normalise l'échelle pour une hauteur d'environ 1.78 m et pieds à y = 0
+      this.characterModel.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(this.characterModel);
+      const rawH = box.max.y - box.min.y;
+      if (rawH > 0.1 && isFinite(rawH)) {
+        const s = 1.78 / rawH;
+        this.characterModel.scale.setScalar(s);
+        this.characterModel.position.y = -box.min.y * s;
+      }
+      this.group.add(this.characterModel);
+
+      // Animations natives du GLB (Idle, Run_Gun, Walk_Shoot, Death...)
+      const clips = modelAnimations?.enemy || [];
+      if (clips.length > 0) {
+        this.mixer = new THREE.AnimationMixer(this.characterModel);
+        for (const clip of clips) {
+          this.actions[clip.name] = this.mixer.clipAction(clip);
+        }
+        this._playAnim('Idle');
+      }
+
+      // Flash de bouche, sac C4 & pivot arme (requis par update / die / _shootAt)
+      this.gunPivot = new THREE.Group();
+      this.gunPivot.position.set(0.26, 1.15, 0.35);
+      this.muzzleFlash = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffdf6b, transparent: true, opacity: 0 })
+      );
+      this.muzzleFlash.position.set(0, 0.04, 0.42);
+      this.gunPivot.add(this.muzzleFlash);
+      this.group.add(this.gunPivot);
+
+      this.c4Pack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.2, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xb71c1c, emissive: 0x330000 })
+      );
+      this.c4Pack.position.set(0, 1.05, -0.22);
+      this.c4Pack.visible = false;
+      this.group.add(this.c4Pack);
+
+      // Hitboxes primitives invisibles pour le raycast rapide et précis
+      const tag = (mesh, isHead) => {
+        mesh.visible = false;
+        mesh.userData = { botId: this.id, isHead };
+        return mesh;
+      };
+
+      this.torso = tag(new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.25, 0.36), new THREE.MeshBasicMaterial()), false);
+      this.torso.position.set(0, 0.78, 0);
+      this.group.add(this.torso);
+
+      this.head = tag(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshBasicMaterial()), true);
+      this.head.position.set(0, 1.54, 0);
+      this.group.add(this.head);
+
+      this.hitMeshes = [this.torso, this.head];
+      this._syncModelWeapon();
+    } else {
+      // Fallback si modèle non chargé
+      // Textures clonées et tuilées pour ajouter du détail
+      const uniformTex = textures?.wall_plaster?.clone();
+      if (uniformTex) { uniformTex.repeat.set(2, 3); uniformTex.needsUpdate = true; }
+
+      const vestTex = textures?.metal_plate?.clone();
+      if (vestTex) { vestTex.repeat.set(2, 2); vestTex.needsUpdate = true; }
+
+      const helmetTex = textures?.metal_plate?.clone();
+      if (helmetTex) { helmetTex.repeat.set(1.5, 1); helmetTex.needsUpdate = true; }
+
+      this.matUniform = new THREE.MeshStandardMaterial({ color: t.colorHex, roughness: 0.85, metalness: 0.05, map: uniformTex });
+      this.matVest = new THREE.MeshStandardMaterial({ color: t.accentHex, roughness: 0.6, metalness: 0.3, map: vestTex });
+      this.matSkin = new THREE.MeshStandardMaterial({ color: t.skinHex, roughness: 0.75 });
+      this.matHelmet = new THREE.MeshStandardMaterial({ color: t.helmetHex, roughness: 0.5, metalness: 0.4, map: helmetTex });
+      this.matGun = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.4, metalness: 0.8 });
+
+      // Hitboxes liées à l'agent via userData
+      const tag = (mesh, isHead) => {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData = { botId: this.id, isHead };
+        return mesh;
+      };
+
+      // Jambes + Genouillères supplémentaires
+      const legGeo = new THREE.BoxGeometry(0.2, 0.72, 0.22);
+      this.leftLeg = tag(new THREE.Mesh(legGeo, this.matUniform), false);
+      this.leftLeg.position.set(-0.13, 0.36, 0);
+      this.group.add(this.leftLeg);
+
+      this.rightLeg = tag(new THREE.Mesh(legGeo, this.matUniform), false);
+      this.rightLeg.position.set(0.13, 0.36, 0);
+      this.group.add(this.rightLeg);
+
+      const kneeGeo = new THREE.BoxGeometry(0.24, 0.16, 0.26);
+      const leftKnee = tag(new THREE.Mesh(kneeGeo, this.matVest), false);
+      leftKnee.position.set(-0.13, 0.45, 0.02);
+      this.group.add(leftKnee);
+
+      const rightKnee = tag(new THREE.Mesh(kneeGeo, this.matVest), false);
+      rightKnee.position.set(0.13, 0.45, 0.02);
+      this.group.add(rightKnee);
+
+      // Torse + gilet tactique + pochettes/ceinture
+      this.torso = tag(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.64, 0.3), this.matUniform), false);
+      this.torso.position.set(0, 1.04, 0);
+      this.group.add(this.torso);
+
+      const vest = tag(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.34), this.matVest), false);
+      vest.position.set(0, 1.06, 0);
+      this.group.add(vest);
+
+      const belt = tag(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.1, 0.34), this.matVest), false);
+      belt.position.set(0, 0.75, 0);
+      this.group.add(belt);
+
+      // Tête + casque/bandeau + oreillettes
+      this.head = tag(new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.3, 0.29), this.matSkin), true);
+      this.head.position.set(0, 1.54, 0);
+      this.group.add(this.head);
+
+      const helmet = tag(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.33), this.matHelmet), true);
+      helmet.position.set(0, 1.65, -0.01);
+      this.group.add(helmet);
+
+      // Oreillettes tactiques
+      const earGeo = new THREE.BoxGeometry(0.08, 0.14, 0.12);
+      const leftEar = tag(new THREE.Mesh(earGeo, this.matHelmet), true);
+      leftEar.position.set(0.16, 1.55, -0.02);
+      this.group.add(leftEar);
+
+      const rightEar = tag(new THREE.Mesh(earGeo, this.matHelmet), true);
+      rightEar.position.set(-0.16, 1.55, -0.02);
+      this.group.add(rightEar);
+
+      // Visière / lunettes tactiques
+      const visor = tag(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(0.26, 0.08, 0.06),
+          new THREE.MeshStandardMaterial({ color: this.team === 'CT' ? 0x2f7ec4 : 0xd48b28, roughness: 0.25, metalness: 0.7 })
+        ),
+        true
+      );
+      visor.position.set(0, 1.55, 0.14);
+      this.group.add(visor);
+
+      // Bras + arme
+      this.gunPivot = new THREE.Group();
+      this.gunPivot.position.set(0.28, 1.16, 0.14);
+      const arm = tag(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.46), this.matUniform), false);
+      arm.position.set(0, -0.02, 0.12);
+      this.gunPivot.add(arm);
+
+      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.62), this.matGun);
+      gun.position.set(-0.04, 0.03, 0.32);
+      gun.castShadow = true;
+      this.gunPivot.add(gun);
+
+      this.muzzleFlash = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffdf6b, transparent: true, opacity: 0 })
+      );
+      this.muzzleFlash.position.set(-0.04, 0.04, 0.68);
+      this.gunPivot.add(this.muzzleFlash);
+      this.group.add(this.gunPivot);
+
+      // Sac C4 dans le dos (visible si porteur)
+      this.c4Pack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.2, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xb71c1c, emissive: 0x330000 })
+      );
+      this.c4Pack.position.set(0, 1.08, -0.2);
+      this.c4Pack.visible = false;
+      this.group.add(this.c4Pack);
+
+      this.hitMeshes = [this.leftLeg, this.rightLeg, this.torso, vest, this.head, helmet, visor, arm];
+    }
+  };
+
+BotAgent.prototype._playAnim = function (name, loopOnce = false) {
+    if (!this.mixer || !this.actions[name] || this.currentAnim === name) return;
+    const prev = this.currentAnim ? this.actions[this.currentAnim] : null;
+    const next = this.actions[name];
+    next.reset();
+    if (loopOnce) {
+      next.setLoop(THREE.LoopOnce, 1);
+      next.clampWhenFinished = true;
+    } else {
+      next.setLoop(THREE.LoopRepeat, Infinity);
+    }
+    next.fadeIn(0.14).play();
+    if (prev && prev !== next) prev.fadeOut(0.14);
+    this.currentAnim = name;
+  };
+
+BotAgent.prototype._syncModelWeapon = function () {
+    if (!this.characterModel) return;
+    const desired = WEAPON_MESH_MAP[this.weaponId] || 'AK';
+    // Dans le GLB, chaque arme est un noeud multi-primitives : GLTFLoader crée un Group
+    // nommé "AK", "Pistol", "Sniper_2"... dont les enfants Mesh s'appellent "Cube.xxx".
+    // On filtre donc sur le nom du Group/objet (ou préfixe en cas de suffixe "_1").
+    const names = [...ENEMY_GLB_WEAPONS].sort((a, b) => b.length - a.length);
+    this.characterModel.traverse((child) => {
+      if (!child.name) return;
+      const weaponName = names.find((n) => child.name === n || child.name.startsWith(`${n}_`));
+      if (weaponName) {
+        child.visible = weaponName === desired;
+      }
+    });
+  };

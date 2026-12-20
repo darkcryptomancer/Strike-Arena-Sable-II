@@ -1,0 +1,378 @@
+// IA du bot : détection des ennemis, navigation et tir
+import * as THREE from 'three';
+import { BotAgent } from './BotAgent.js';
+import { GAME_CONFIG, WEAPONS } from '../../core/config.js';
+
+BotAgent.prototype._chooseObjectiveNode = function (ctx) {
+    if (ctx.bombState.planted) {
+      return ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b';
+    }
+    // Battle Royale : les bots se dispersent sur toute la grande carte (villes, plage, aéroport, collines)
+    if (ctx.mode === 'br' || this.team === 'BR') {
+      const list = ctx.poiNodes && ctx.poiNodes.length ? ctx.poiNodes : ['site_a', 'site_b', 'mid_north'];
+      let pick = list[Math.floor(Math.random() * list.length)];
+      if (pick === this.targetNodeId && list.length > 1) {
+        pick = list[(list.indexOf(pick) + 1) % list.length];
+      }
+      return pick;
+    }
+    if (this.team === 'T') {
+      if (this.hasBomb) {
+        return ctx.roundSiteTarget === 'A' ? 'site_a' : 'site_b';
+      }
+      const pools =
+        ctx.roundSiteTarget === 'A'
+          ? ['site_a', 'site_a_front', 'short_a', 'mid_doors', 'long_mid']
+          : ['site_b', 'b_tun_north', 'mid_west', 'site_b_back'];
+      return pools[Math.floor(Math.random() * pools.length)];
+    } else {
+      // CT : couvre A, Mid ou B
+      const slot = this.id % 3;
+      if (slot === 0) return Math.random() < 0.7 ? 'site_a' : 'long_mid';
+      if (slot === 1) return Math.random() < 0.7 ? 'site_b' : 'b_tun_north';
+      return Math.random() < 0.65 ? 'mid_north' : 'short_a';
+    }
+  };
+
+BotAgent.prototype.update = function (dt, ctx) {
+    if (this.mixer) {
+      // LOD d'animation : à plus de 50 m du joueur, on anime à ~10 Hz au lieu de chaque frame
+      if (ctx.playerPos && this.pos.distanceToSquared(ctx.playerPos) > 2500) {
+        this._animAcc = (this._animAcc || 0) + dt;
+        if (this._animAcc >= 0.1) {
+          this.mixer.update(this._animAcc);
+          this._animAcc = 0;
+        }
+      } else {
+        this.mixer.update(dt);
+      }
+    }
+
+    if (!this.alive) {
+      if (!this.actions.Death && this.deathTimer > 0 && this.deathTimer < 0.6) {
+        this.deathTimer += dt;
+        const p = Math.min(1, this.deathTimer / 0.38);
+        this.group.rotation.x = -p * (Math.PI / 2);
+        this.group.position.y = Math.max(0.18, this.pos.y * (1 - p));
+      }
+      return;
+    }
+
+    if (this.c4Pack) this.c4Pack.visible = this.hasBomb;
+
+    if (this.hitFlashTimer > 0) {
+      this.hitFlashTimer -= dt;
+      if (this.hitFlashTimer <= 0) {
+        if (this.matUniform) this.matUniform.emissive.setHex(0x000000);
+        for (const m of this.tintMaterials) m.emissive.setHex(0x000000);
+      }
+    }
+
+    if (this.muzzleFlashTimer > 0) {
+      this.muzzleFlashTimer -= dt;
+      if (this.muzzleFlashTimer <= 0 && this.muzzleFlash) this.muzzleFlash.material.opacity = 0;
+    }
+
+    if (this.blindTimer > 0) this.blindTimer -= dt;
+    if (this.fireCooldown > 0) this.fireCooldown -= dt;
+
+    // Régénération lente de la vie (style Warzone) après un délai sans dégât ; l'armure ne régénère pas
+    this.timeSinceDamage += dt;
+    if (this.hp < this.maxHp && this.timeSinceDamage >= GAME_CONFIG.healthRegenDelay) {
+      this.hp = Math.min(this.maxHp, this.hp + GAME_CONFIG.healthRegenRate * dt);
+    }
+
+    if (this.reloadTimer > 0) {
+      this.reloadTimer -= dt;
+      if (this.reloadTimer <= 0) {
+        const w = WEAPONS[this.weaponId];
+        const needed = w.magSize - this.mag;
+        const take = Math.min(needed, this.reserve);
+        this.mag += take;
+        this.reserve -= take;
+      }
+    }
+
+    // Pendant la phase d'achat et la fin de manche, les bots restent sur place
+    if (ctx.phase === 'buy' || ctx.phase === 'post') {
+      return;
+    }
+
+    // 1. Détection d'ennemis (ligne de vue + champ de vision / proximité)
+    // Le test de ligne de vue est limité à ~6-8 Hz par bot pour épargner le CPU.
+    const eye = this.getEyePos();
+    let bestEnemy = null;
+
+    if (this.blindTimer <= 0.15) {
+      this._detectTimer -= dt;
+      const cached = this._detectedEnemy;
+      if (this._detectTimer <= 0 || (cached && !cached.alive)) {
+        let bestDist = Infinity;
+        this._detectedEnemy = null;
+        for (const e of ctx.getEnemies(this.team, this)) {
+          const eEye = e.isPlayer ? e.pos.clone().add(new THREE.Vector3(0, 1.45, 0)) : e.getEyePos();
+          const dist = eye.distanceTo(eEye);
+          if (dist > 64) continue;
+          if (!this.map.hasLineOfSight(eye, eEye)) continue;
+          if (dist < bestDist) {
+            bestDist = dist;
+            this._detectedEnemy = e;
+          }
+        }
+        this._detectTimer = 0.12 + Math.random() * 0.08;
+      }
+      if (this._detectedEnemy && this._detectedEnemy.alive) {
+        const e = this._detectedEnemy;
+        const eEye = e.isPlayer ? e.pos.clone().add(new THREE.Vector3(0, 1.45, 0)) : e.getEyePos();
+        const dist = eye.distanceTo(eEye);
+        if (dist <= 64) bestEnemy = { entity: e, eye: eEye, dist };
+      }
+    }
+
+    if (bestEnemy) {
+      if (this.enemyTarget !== bestEnemy.entity) {
+        this.seeEnemyTimer = 0;
+      }
+      this.enemyTarget = bestEnemy.entity;
+      this.lastKnownEnemyPos = bestEnemy.entity.pos.clone();
+      this.seeEnemyTimer += dt;
+    } else {
+      this.enemyTarget = null;
+      this.seeEnemyTimer = Math.max(0, this.seeEnemyTimer - dt * 1.5);
+    }
+
+    // 1bis. Ramassage de la C4 tombée (équipe T)
+    if (this.team === 'T' && !this.hasBomb && ctx.bombState.dropped && !ctx.bombState.planted) {
+      const dBomb = Math.hypot(ctx.bombState.pos.x - this.pos.x, ctx.bombState.pos.z - this.pos.z);
+      if (dBomb < 1.8) {
+        ctx.pickupBomb(this);
+      }
+    }
+
+    // 2. Comportement bombe (planter / désamorcer)
+    const siteAt = this.map.getBombSiteAt(this.pos);
+    let busyWithBomb = false;
+
+    if (this.team === 'T' && this.hasBomb && !ctx.bombState.planted && siteAt && (!bestEnemy || bestEnemy.dist > 14)) {
+      busyWithBomb = true;
+      this.plantProgress += dt / GAME_CONFIG.plantTime;
+      if (this.plantProgress >= 1) {
+        this.plantProgress = 0;
+        ctx.plantBomb(this, siteAt.id);
+      }
+    } else {
+      this.plantProgress = 0;
+    }
+
+    if (this.team === 'CT' && ctx.bombState.planted && !ctx.bombState.defused && (!bestEnemy || bestEnemy.dist > 12)) {
+      const distBomb = this.pos.distanceTo(ctx.bombState.pos);
+      if (distBomb < 3.0) {
+        busyWithBomb = true;
+        this.defuseProgress += dt / GAME_CONFIG.defuseTime;
+        if (this.defuseProgress >= 1) {
+          this.defuseProgress = 0;
+          ctx.defuseBomb(this);
+        }
+      } else {
+        this.defuseProgress = 0;
+      }
+    } else {
+      this.defuseProgress = 0;
+    }
+
+    // 3. Mouvement tactique
+    let moveX = 0;
+    let moveZ = 0;
+
+    if (!busyWithBomb) {
+      if (bestEnemy && this.blindTimer <= 0.2) {
+        // Oriente vers l'ennemi + léger strafe tactique
+        const dx = bestEnemy.eye.x - this.pos.x;
+        const dz = bestEnemy.eye.z - this.pos.z;
+        const targetYaw = Math.atan2(dx, dz);
+        this.yaw = this._lerpAngle(this.yaw, targetYaw, Math.min(1, dt * 10));
+        const targetPitch = Math.atan2(bestEnemy.eye.y - eye.y, Math.max(0.01, Math.hypot(dx, dz)));
+        this.pitch += (targetPitch - this.pitch) * Math.min(1, dt * 10);
+
+        this.strafeTimer -= dt;
+        if (this.strafeTimer <= 0) {
+          this.strafeDir = -this.strafeDir;
+          this.strafeTimer = 0.7 + Math.random() * 1.1;
+        }
+        const rightX = Math.cos(this.yaw);
+        const rightZ = -Math.sin(this.yaw);
+        const strafeScale = bestEnemy.dist < 18 ? 0.52 : 0.35;
+        moveX += rightX * this.strafeDir * strafeScale;
+        moveZ += rightZ * this.strafeDir * strafeScale;
+
+        if (bestEnemy.dist > 28) {
+          moveX += Math.sin(this.yaw) * 0.45;
+          moveZ += Math.cos(this.yaw) * 0.45;
+        }
+
+        // Tir si délai de réaction écoulé
+        if (
+          this.seeEnemyTimer >= this.diff.reactionTime &&
+          this.fireCooldown <= 0 &&
+          this.reloadTimer <= 0
+        ) {
+          if (this.mag <= 0) {
+            if (this.reserve > 0) this.reloadTimer = WEAPONS[this.weaponId].reloadTime;
+          } else {
+            this._shootAt(bestEnemy, ctx);
+          }
+        }
+      } else {
+        // Navigation par waypoints
+        this.pathRecalcTimer -= dt;
+        this.pitch += (0 - this.pitch) * Math.min(1, dt * 5);
+
+        const bombDroppedForT = this.team === 'T' && !this.hasBomb && ctx.bombState.dropped && !ctx.bombState.planted;
+        const distDropped = bombDroppedForT
+          ? Math.hypot(ctx.bombState.pos.x - this.pos.x, ctx.bombState.pos.z - this.pos.z)
+          : Infinity;
+
+        if (bombDroppedForT && distDropped < 12) {
+          // Fonce directement sur la C4 tombée pour la récupérer
+          if (distDropped > 0.05) {
+            moveX = (ctx.bombState.pos.x - this.pos.x) / distDropped;
+            moveZ = (ctx.bombState.pos.z - this.pos.z) / distDropped;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(moveX, moveZ), Math.min(1, dt * 8));
+          }
+          this.path = [];
+          this.targetNodeId = null;
+        } else {
+          if (bombDroppedForT) {
+            const bombNode = this.map.getNearestNavNode(ctx.bombState.pos);
+            if (this.targetNodeId !== bombNode || !this.path.length) {
+              this.targetNodeId = bombNode;
+              this.path = this.map.findPath(this.pos, bombNode);
+            }
+          } else if (ctx.bombState.planted && this.targetNodeId !== (ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b')) {
+            this.targetNodeId = ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b';
+            this.path = this.map.findPath(this.pos, this.targetNodeId);
+          } else if (!this.path.length || this.pathRecalcTimer <= 0) {
+            this.targetNodeId = this._chooseObjectiveNode(ctx);
+            this.path = this.map.findPath(this.pos, this.targetNodeId);
+            this.pathRecalcTimer = 6 + Math.random() * 5;
+          }
+
+          if (this.path.length > 0) {
+            const wp = this.path[0];
+            const dx = wp.x - this.pos.x;
+            const dz = wp.z - this.pos.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 1.8) {
+              this.path.shift();
+            } else {
+              moveX = dx / dist;
+              moveZ = dz / dist;
+              const targetYaw = Math.atan2(dx, dz);
+              this.yaw = this._lerpAngle(this.yaw, targetYaw, Math.min(1, dt * 6.5));
+            }
+          }
+        }
+      }
+
+      // Anti-blocage : Tenter de contourner en cas de faible mouvement
+      const moving = Math.hypot(moveX, moveZ) > 0.05;
+      if (this.pos.distanceTo(this.lastLastPos) < 0.05 && moving) {
+        this.stuckTimer += dt;
+        if (this.stuckTimer > 0.5) { // Si bloqué pendant 0.5s
+          // OVERRIDE du mouvement pour forcer le contournement
+          const rightX = Math.cos(this.yaw);
+          const rightZ = -Math.sin(this.yaw);
+          moveX = rightX * this.strafeDir * 4.0;
+          moveZ = rightZ * this.strafeDir * 4.0;
+
+          // Si toujours bloqué, reset le chemin pour trouver une autre route
+          if (this.stuckTimer > 1.0) {
+            this.strafeDir = -this.strafeDir;
+            this.pathRecalcTimer = 0; // Force recalcul chemin au prochain tour
+            this.stuckTimer = 0;
+          }
+        }
+      } else {
+        this.stuckTimer = 0;
+      }
+      this.lastLastPos.copy(this.pos);
+
+      // Déplacement physique
+      const movingFinal = Math.hypot(moveX, moveZ) > 0.05;
+      if (movingFinal) {
+        const len = Math.hypot(moveX, moveZ);
+        const speedNow = this.speed * (this.blindTimer > 0 ? 0.55 : 1);
+        this.pos.x += (moveX / len) * speedNow * dt;
+        this.pos.z += (moveZ / len) * speedNow * dt;
+
+        this.walkPhase += dt * 9;
+        this.stepTimer -= dt;
+        if (this.stepTimer <= 0) {
+          this.stepTimer = 0.42;
+          ctx.playBotFootstep(this);
+        }
+      } else {
+        this.walkPhase = 0;
+      }
+
+      // Anti-blocage simple
+      if (this.pos.distanceTo(this.lastPos) < 0.015 && moving) {
+        this.stuckTimer += dt;
+        if (this.stuckTimer > 1.2) {
+          this.stuckTimer = 0;
+          this.targetNodeId = this._chooseObjectiveNode(ctx);
+          this.path = this.map.findPath(this.pos, this.targetNodeId);
+        }
+      } else {
+        this.stuckTimer = 0;
+      }
+      this.lastPos.copy(this.pos);
+    } else {
+      // Immobile pendant la pose / le désamorçage : pas d'animation de course
+      this.walkPhase = 0;
+    }
+
+    // Gravité & collisions
+    this.velY -= GAME_CONFIG.gravity * dt;
+    this.pos.y += this.velY * dt;
+    const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+    if (col.onGround) this.velY = 0;
+
+    // Animation jambes (fallback) ou clips GLB + position visuelle
+    if (this.leftLeg && this.rightLeg) {
+      const swing = Math.sin(this.walkPhase) * 0.45;
+      this.leftLeg.rotation.x = swing;
+      this.rightLeg.rotation.x = -swing;
+    } else if (this.mixer) {
+      const isMoving = this.walkPhase !== 0;
+      if (this.enemyTarget && this.actions.Walk_Shoot && isMoving) this._playAnim('Walk_Shoot');
+      else if (this.enemyTarget && this.actions.Idle_Shoot) this._playAnim('Idle_Shoot');
+      else if (isMoving && this.actions.Run_Gun) this._playAnim('Run_Gun');
+      else if (isMoving && this.actions.Walk) this._playAnim('Walk');
+      else this._playAnim('Idle');
+    }
+    this.group.position.copy(this.pos);
+    this.group.rotation.set(0, this.yaw, 0);
+  };
+
+BotAgent.prototype._shootAt = function (targetInfo, ctx) {
+    const w = WEAPONS[this.weaponId];
+    this.mag--;
+    this.fireCooldown = w.fireRate * (this.difficultyKey === 'easy' ? 1.85 : this.difficultyKey === 'normal' ? 1.45 : 1.15);
+    if (this.mag <= 0 && this.reserve > 0) {
+      this.reloadTimer = w.reloadTime;
+    }
+
+    if (this.muzzleFlash) this.muzzleFlash.material.opacity = 0.95;
+    this.muzzleFlashTimer = 0.05;
+
+    const origin = this.getEyePos();
+    const aim = targetInfo.eye.clone();
+    const distSpread = this.diff.aimSpread * (0.6 + targetInfo.dist * 0.018);
+    aim.x += (Math.random() - 0.5) * distSpread * targetInfo.dist * 0.3;
+    aim.y += (Math.random() - 0.5) * distSpread * targetInfo.dist * 0.25;
+    aim.z += (Math.random() - 0.5) * distSpread * targetInfo.dist * 0.3;
+    const dir = aim.sub(origin).normalize();
+
+    ctx.handleBotShot(this, w, origin, dir, targetInfo.entity);
+  };
