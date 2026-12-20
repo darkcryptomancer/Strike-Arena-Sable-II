@@ -346,6 +346,13 @@ export class AudioEngine {
     this._playTone(1180, 1480, 0.09, 0.16, 'sine', 0.06);
   }
 
+  // Déploiement / largage du parachute : souffle d'air
+  playParachute(deploy = true) {
+    this.ensureContext();
+    this._playNoiseBurst(deploy ? 0.55 : 0.3, deploy ? 620 : 900, deploy ? 0.3 : 0.18, 0, 'lowpass');
+    if (deploy) this._playTone(180, 320, 0.4, 0.1, 'sine', 0.08);
+  }
+
   playBuy() {
     this.ensureContext();
     this._playTone(880, 1180, 0.07, 0.2, 'triangle');

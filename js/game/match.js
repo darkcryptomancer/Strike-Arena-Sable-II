@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { BOT_NAMES, GAME_CONFIG, WEAPONS } from '../core/config.js';
+import { BOT_NAMES, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
 
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
@@ -182,6 +182,8 @@ StrikeArenaGame.prototype._startRound = function () {
       const playerSpawn = pool.pop() || new THREE.Vector3(0, 0, -78);
       used.push(playerSpawn);
       this._respawnPlayer(playerSpawn);
+      // Arrivée en parachute façon Warzone : largage en altitude
+      this._startDrop(playerSpawn);
 
       for (const a of this.allActors) {
         if (a.isPlayer) continue;
@@ -199,6 +201,10 @@ StrikeArenaGame.prototype._startRound = function () {
         }
         used.push(sp);
         a.respawn(sp);
+        // Les bots sont largués en altitude et descendent sous "parachute"
+        a.pos.y = DROP_CONFIG.startAltitude * (0.55 + Math.random() * 0.45);
+        a.velY = -DROP_CONFIG.botDescentSpeed;
+        a.onGround = false;
       }
 
       this._showBanner('BATTLE ROYALE', '8 combattants — le dernier survivant l\'emporte !', 3.0);

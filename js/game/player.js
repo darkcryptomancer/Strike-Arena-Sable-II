@@ -12,6 +12,14 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     p.pos.copy(spawnPos);
     p.velY = 0;
     p.onGround = true;
+    // Fin d'un éventuel largage en parachute
+    p.dropState = null;
+    p.dropAlt = 0;
+    p.dropCutCooldown = 0;
+    if (this.canopyMesh) this.canopyMesh.visible = false;
+    $('drop-hud').classList.add('hidden');
+    $('weapon-strip').classList.remove('hidden');
+    $('ammo-panel').classList.remove('hidden');
     p.yaw = Number.isFinite(spawnPos.x) && Number.isFinite(spawnPos.z)
       ? Math.atan2(spawnPos.x, spawnPos.z) // Face au centre de la carte
       : Math.PI;
@@ -134,6 +142,12 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
 
     if (!this.player.alive) return;
 
+    // Pendant le largage : Espace ouvre / largue le parachute, le reste est ignoré
+    if (this.player.dropState) {
+      if (e.code === 'Space' && !e.repeat) this._toggleParachute();
+      return;
+    }
+
     if (e.code === 'Digit1' && this.player.primaryId) this._equipWeapon(this.player.primaryId);
     else if (e.code === 'Digit2') this._equipWeapon(this.player.pistolId);
     else if (e.code === 'Digit3') this._equipWeapon('knife');
@@ -169,6 +183,7 @@ StrikeArenaGame.prototype._onMouseDown = function (e) {
       this._requestLock();
       return;
     }
+    if (this.player.dropState) return; // pas de combat pendant le largage
     this.audio.ensureContext();
     if (e.button === 0) {
       // Clic sur une caisse / une arme au sol = ramasser (avant de tirer)
@@ -261,6 +276,12 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
           this.camera.lookAt(this.spectateBot.pos.x, this.spectateBot.pos.y + 1.4, this.spectateBot.pos.z);
         }
       }
+      return;
+    }
+
+    // Largage en parachute : physique dédiée, pas de combat tant qu'on est en l'air
+    if (p.dropState) {
+      this._updateDrop(dt);
       return;
     }
 

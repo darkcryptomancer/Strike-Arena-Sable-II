@@ -3,7 +3,7 @@
 FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et des **assets graphiques, sonores et musicaux 100 % gratuits et libres de droit** (voir [ASSETS_CREDITS.md](ASSETS_CREDITS.md)).
 
 ## Modes de jeu (sélectionnables dans le menu)
-- **Battle Royale (FFA)** : 8 combattants (vous + 7 bots) en free-for-all sur toute la carte. Tout le monde démarre avec un **pistolet de base** (USP pour vous, Glock pour les bots) et un couteau. Ouvrez les **caisses d'armes** dispersées sur les 4 zones (ville, plage, aéroport, collines) et **ramassez les armes des ennemis éliminés** (clic gauche sur la caisse / l'arme au sol) pour obtenir MP5, M4A4, AK-47, AWP ou Desert Eagle. Pas d'achat, pas de respawn. Le dernier survivant l'emporte.
+- **Battle Royale (FFA)** : 8 combattants (vous + 7 bots) en free-for-all sur toute la carte, **largués en parachute** à 190 m d'altitude façon Warzone : chute libre pilotée à la souris (piquer accélère la descente), `Espace` pour ouvrir la voile (ouverture automatique à 38 m), `Espace` à nouveau pour la larguer, atterrissage libre sur toute la carte. Tout le monde démarre avec un **pistolet de base** (USP pour vous, Glock pour les bots) et un couteau. Ouvrez les **caisses d'armes** dispersées sur les 4 zones (ville, plage, aéroport, collines) et **ramassez les armes des ennemis éliminés** (clic gauche sur la caisse / l'arme au sol) pour obtenir MP5, M4A4, AK-47, AWP ou Desert Eagle. Pas d'achat, pas de respawn. Le dernier survivant l'emporte.
 - **4v4 Tactique (C4)** : Antiterroristes (CT, vous + 3 bots) contre Terroristes (T, 4 bots). Manche 1 au pistolet de base, puis phase d'achat de 20 s et économie par round, pose et désamorçage de la bombe C4 sur les sites A/B, premier à 5 rounds.
 
 ## Butin (style Warzone)
@@ -57,7 +57,7 @@ Puis ouvrez `http://localhost:8080` dans votre navigateur (Chrome, Edge ou Firef
 | `Clic gauche` | Tirer / Lancer grenade / Coup de couteau |
 | `Clic droit` | Viser (ADS, maintenir) — pour toutes les armes ; lunette complète pour l'AWP |
 | `Ctrl` / `C` | S'accroupir (silencieux) |
-| `Espace` | Sauter |
+| `Espace` | Sauter — ou, en plein largage (Battle Royale) : ouvrir / larguer le parachute |
 | `R` | Recharger |
 | `B` | Ouvrir le menu d'achat (mode 4v4, pendant la phase d'achat au spawn) |
 | `E` | Planter / Désamorcer la bombe C4 (mode 4v4) |
@@ -78,7 +78,7 @@ Branchez votre manette (USB ou Bluetooth) et appuyez sur un bouton dans le navig
 | `LB` / `RB` (`L1` / `R1`) | Arme précédente / suivante |
 | `Croix directionnelle` | Haut: Principale • Droite: Pistolet • Bas: Couteau • Gauche: Grenades |
 | `X` / `Carré` | Recharger (ou ramasser caisse/arme, ou maintenir sur site / C4 pour planter / désamorcer) |
-| `A` / `Croix` | Sauter (ou valider dans les menus) |
+| `A` / `Croix` | Sauter (ou valider dans les menus) — en plein largage : ouvrir / larguer le parachute |
 | `B` / `Rond` | S’accroupir (bascule) / Fermer un menu |
 | `L3` | Sprint tactique (style Warzone) |
 | `Y` / `Triangle` | Ouvrir / fermer le menu d’achat (navigable au D-Pad) |

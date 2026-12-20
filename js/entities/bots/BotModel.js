@@ -213,6 +213,16 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
 
       this.hitMeshes = [this.leftLeg, this.rightLeg, this.torso, vest, this.head, helmet, visor, arm];
     }
+
+    // Voile de parachute (visible pendant un largage en Battle Royale)
+    this.canopy = new THREE.Mesh(
+      new THREE.SphereGeometry(2.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x3d5a40, roughness: 0.95, side: THREE.DoubleSide })
+    );
+    this.canopy.scale.set(1, 0.3, 1);
+    this.canopy.position.set(0, 2.7, 0);
+    this.canopy.visible = false;
+    this.group.add(this.canopy);
   };
 
 BotAgent.prototype._playAnim = function (name, loopOnce = false) {

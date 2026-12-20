@@ -8,6 +8,7 @@ import { mat } from '../entities/weapons/helpers.js';
 StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (this.phase !== 'live') return;
     const p = this.player;
+    if (p.dropState) return; // pas de tir pendant le largage
     const w = WEAPONS[p.activeId];
     if (!w || p.fireCooldown > 0 || p.reloadTimer > 0) return;
     // Tirer interrompt le sprint (tactique)
@@ -133,6 +134,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee) {
 StrikeArenaGame.prototype._throwGrenade = function (type) {
     if (this.phase !== 'live') return;
     const p = this.player;
+    if (p.dropState) return; // pas de grenade pendant le largage
     if (type === 'he' && p.heCount <= 0) return;
     if (type === 'flash' && p.flashCount <= 0) return;
     if (type === 'he') p.heCount--;
@@ -353,6 +355,14 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       p.hasBomb = false;
       p.armor = 0;
       p.hasHelmet = false;
+      // Mort en plein largage : on coupe le parachute et on masque l'interface dédiée
+      if (p.dropState) {
+        p.dropState = null;
+        if (this.canopyMesh) this.canopyMesh.visible = false;
+        $('drop-hud').classList.add('hidden');
+        $('weapon-strip').classList.remove('hidden');
+        $('ammo-panel').classList.remove('hidden');
+      }
       this._onKill(attacker, p, weapon, isHead);
     }
     this._updateHUD();

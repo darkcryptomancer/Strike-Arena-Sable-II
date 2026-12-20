@@ -1,7 +1,7 @@
 // IA du bot : détection des ennemis, navigation et tir
 import * as THREE from 'three';
 import { BotAgent } from './BotAgent.js';
-import { GAME_CONFIG, WEAPONS } from '../../core/config.js';
+import { DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../../core/config.js';
 
 BotAgent.prototype._chooseObjectiveNode = function (ctx) {
     if (ctx.bombState.planted) {
@@ -100,10 +100,11 @@ BotAgent.prototype.update = function (dt, ctx) {
 
     // 1. Détection d'ennemis (ligne de vue + champ de vision / proximité)
     // Le test de ligne de vue est limité à ~6-8 Hz par bot pour épargner le CPU.
+    // Un bot encore en l'air (largage parachute) ne détecte pas et ne tire pas.
     const eye = this.getEyePos();
     let bestEnemy = null;
 
-    if (this.blindTimer <= 0.15) {
+    if (this.onGround && this.blindTimer <= 0.15) {
       this._detectTimer -= dt;
       const cached = this._detectedEnemy;
       if (this._detectTimer <= 0 || (cached && !cached.alive)) {
@@ -332,11 +333,16 @@ BotAgent.prototype.update = function (dt, ctx) {
       this.walkPhase = 0;
     }
 
-    // Gravité & collisions
+    // Gravité & collisions (descente ralentie façon parachute pendant un largage)
+    if (!this.onGround && this.velY < -DROP_CONFIG.botDescentSpeed) {
+      this.velY = -DROP_CONFIG.botDescentSpeed;
+    }
     this.velY -= GAME_CONFIG.gravity * dt;
     this.pos.y += this.velY * dt;
     const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+    this.onGround = col.onGround;
     if (col.onGround) this.velY = 0;
+    if (this.canopy) this.canopy.visible = !this.onGround && this.pos.y > 1.0;
 
     // Animation jambes (fallback) ou clips GLB + position visuelle
     if (this.leftLeg && this.rightLeg) {
@@ -345,7 +351,8 @@ BotAgent.prototype.update = function (dt, ctx) {
       this.rightLeg.rotation.x = -swing;
     } else if (this.mixer) {
       const isMoving = this.walkPhase !== 0;
-      if (this.enemyTarget && this.actions.Walk_Shoot && isMoving) this._playAnim('Walk_Shoot');
+      if (!this.onGround) this._playAnim('Idle');
+      else if (this.enemyTarget && this.actions.Walk_Shoot && isMoving) this._playAnim('Walk_Shoot');
       else if (this.enemyTarget && this.actions.Idle_Shoot) this._playAnim('Idle_Shoot');
       else if (isMoving && this.actions.Run_Gun) this._playAnim('Run_Gun');
       else if (isMoving && this.actions.Walk) this._playAnim('Walk');

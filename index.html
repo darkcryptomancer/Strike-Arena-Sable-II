@@ -93,6 +93,21 @@
       </div>
     </div>
 
+    <!-- Largage en parachute (Battle Royale) -->
+    <div id="drop-hud" class="drop-hud hidden">
+      <div class="drop-stats">
+        <div class="drop-stat">
+          <span class="drop-label">ALTITUDE</span>
+          <span id="drop-altitude" class="drop-value">0 m</span>
+        </div>
+        <div class="drop-stat">
+          <span class="drop-label">VITESSE</span>
+          <span id="drop-speed" class="drop-value">0 m/s</span>
+        </div>
+      </div>
+      <div id="drop-hint" class="drop-hint">[Espace] Ouvrir le parachute</div>
+    </div>
+
     <!-- Bas : Santé / Armure / Argent | Arme / Munitions -->
     <div class="hud-bottom">
       <div class="hud-panel hud-vitals">
@@ -113,7 +128,7 @@
 
       <div class="hud-weapon-strip" id="weapon-strip"></div>
 
-      <div class="hud-panel hud-ammo">
+      <div class="hud-panel hud-ammo" id="ammo-panel">
         <div class="ammo-left">
           <span id="weapon-name" class="weapon-name">USP-Tactique</span>
           <span id="bomb-carry-badge" class="carry-c4 hidden">C4</span>

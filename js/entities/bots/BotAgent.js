@@ -77,6 +77,8 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.lastPos.copy(spawnPos);
     this.lastLastPos.copy(spawnPos);
     this.velY = 0;
+    this.onGround = spawnPos.y <= 0.01;
+    if (this.canopy) this.canopy.visible = false;
     this.yaw = Number.isFinite(spawnPos.x) && Number.isFinite(spawnPos.z)
       ? Math.atan2(-spawnPos.x, -spawnPos.z) // Face au centre de la carte
       : 0;

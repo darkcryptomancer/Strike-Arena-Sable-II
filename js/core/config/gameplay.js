@@ -35,3 +35,18 @@ export const GAME_CONFIG = {
   healthRegenDelay: 5.0,
   healthRegenRate: 10.0,
 };
+
+// Largage en parachute (style Warzone) en Battle Royale
+export const DROP_CONFIG = {
+  startAltitude: 190,     // hauteur de largage (m)
+  autoDeployAltitude: 38, // ouverture automatique du parachute
+  freefallMinSpeed: 21,   // vitesse verticale en plané (regard à l'horizon)
+  freefallMaxSpeed: 58,   // vitesse verticale en piqué
+  freefallGlideSpeed: 19, // vitesse horizontale en plané
+  freefallDiveGlide: 7,   // vitesse horizontale en piqué
+  freefallStrafe: 9,      // déplacement latéral en chute libre
+  chuteFallSpeed: 7.5,    // descente sous voile
+  chuteForwardSpeed: 13,  // avance sous voile
+  chuteStrafe: 6,         // déplacement latéral sous voile
+  botDescentSpeed: 8,     // descente "parachute" simplifiée des bots
+};
