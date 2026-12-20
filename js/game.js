@@ -159,7 +159,11 @@ class StrikeArenaGame {
 
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+    this._maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1);
+    this._pixelRatio = this._maxPixelRatio;
+    this._perfTime = 0;
+    this._perfFrames = 0;
+    this.renderer.setPixelRatio(this._pixelRatio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -186,14 +190,10 @@ class StrikeArenaGame {
     );
     led.position.set(0.08, 0.16, 0.03);
     bombGroup.add(led);
-    const bombLight = new THREE.PointLight(0xff2222, 0, 8);
-    bombLight.position.set(0, 0.35, 0);
-    bombGroup.add(bombLight);
     bombGroup.visible = false;
     this.scene.add(bombGroup);
     this.bombState.mesh = bombGroup;
     this.bombState.led = led;
-    this.bombState.light = bombLight;
 
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -419,7 +419,6 @@ class StrikeArenaGame {
     this.allActors = [this.player];
     this.spectateBot = null;
     this.bombState.mesh.visible = false;
-    this.bombState.light.intensity = 0;
     $('hud').classList.add('hidden');
     $('action-prompt').classList.add('hidden');
     $('scoreboard-overlay').classList.add('hidden');
@@ -995,7 +994,6 @@ class StrikeArenaGame {
     this.bombState.timer = GAME_CONFIG.bombTimer;
     this.bombState.beepAcc = 0;
     this.bombState.mesh.visible = false;
-    this.bombState.light.intensity = 0;
 
     // Reset flags for all actors
     this.allActors.forEach((a) => { a.hasBomb = false; });
@@ -1684,6 +1682,7 @@ class StrikeArenaGame {
     return {
       phase: this.phase,
       mode: this.mode,
+      playerPos: this.player.pos,
       poiNodes: this.map.poiNodes,
       bombState: this.bombState,
       roundSiteTarget: this.roundSiteTarget,
@@ -2336,7 +2335,6 @@ class StrikeArenaGame {
           if (this.bombState.beepAcc >= interval) {
             this.bombState.beepAcc = 0;
             this.bombState.led.visible = !this.bombState.led.visible;
-            this.bombState.light.intensity = this.bombState.led.visible ? 4.5 : 0.2;
             this.audio.playBombBeep(urgency);
           }
           if (this.bombState.timer <= 0) {
@@ -2438,6 +2436,12 @@ class StrikeArenaGame {
     }
   }
 
+  _setHudText(id, value) {
+    const el = $(id);
+    const s = String(value);
+    if (el.textContent !== s) el.textContent = s;
+  }
+
   _updateHUD() {
     const p = this.player;
     const isBR = this.mode === 'br';
@@ -2451,7 +2455,8 @@ class StrikeArenaGame {
       $('t-score').textContent = eliminated;
       $('ct-alive').textContent = p.alive ? 1 : 0;
       $('t-alive').textContent = aliveBots;
-      tEl.textContent = `👥 ${(p.alive ? 1 : 0) + aliveBots}`;
+      const timeTxt = `👥 ${(p.alive ? 1 : 0) + aliveBots}`;
+      if (tEl.textContent !== timeTxt) tEl.textContent = timeTxt;
       tEl.classList.remove('danger');
       $('round-phase').textContent = 'BATTLE ROYALE';
     } else {
@@ -2463,39 +2468,40 @@ class StrikeArenaGame {
       const timerSec = this.bombState.planted ? Math.max(0, this.bombState.timer) : Math.max(0, this.phaseTimer);
       const mm = String(Math.floor(timerSec / 60)).padStart(2, '0');
       const ss = String(Math.floor(timerSec % 60)).padStart(2, '0');
-      tEl.textContent = `${mm}:${ss}`;
+      const timeTxt = `${mm}:${ss}`;
+      if (tEl.textContent !== timeTxt) tEl.textContent = timeTxt;
       tEl.classList.toggle('danger', this.bombState.planted || timerSec <= 15);
       $('round-phase').textContent =
         this.phase === 'buy' ? 'ACHAT' : this.phase === 'post' ? 'FIN ROUND' : `ROUND ${this.roundNumber}`;
     }
 
     const hpEl = $('hp-value');
-    hpEl.textContent = Math.ceil(p.hp);
+    const hpTxt = String(Math.ceil(p.hp));
+    if (hpEl.textContent !== hpTxt) hpEl.textContent = hpTxt;
     hpEl.classList.toggle('low', p.hp <= 25);
-    $('armor-value').textContent = Math.round(p.armor);
-    $('money-value').textContent = `$${p.money}`;
+    this._setHudText('armor-value', Math.round(p.armor));
+    this._setHudText('money-value', `$${p.money}`);
     $('bomb-carry-badge').classList.toggle('hidden', !p.hasBomb);
-    $('zone-label').textContent = this.map.getZoneName(p.pos);
+    this._setHudText('zone-label', this.map.getZoneName(p.pos));
 
     const w = WEAPONS[p.activeId];
     if (w) {
-      $('weapon-name').textContent = w.name;
+      this._setHudText('weapon-name', w.name);
       const st = p.ammo[w.id];
-      $('ammo-mag').textContent = w.magSize > 0 ? (st ? st.mag : 0) : '∞';
-      $('ammo-res').textContent = w.magSize > 0 ? (st ? st.res : 0) : '—';
+      this._setHudText('ammo-mag', w.magSize > 0 ? (st ? st.mag : 0) : '∞');
+      this._setHudText('ammo-res', w.magSize > 0 ? (st ? st.res : 0) : '—');
     } else if (p.activeId === 'he') {
-      $('weapon-name').textContent = 'Grenade HE';
-      $('ammo-mag').textContent = p.heCount;
-      $('ammo-res').textContent = '1';
+      this._setHudText('weapon-name', 'Grenade HE');
+      this._setHudText('ammo-mag', p.heCount);
+      this._setHudText('ammo-res', '1');
     } else if (p.activeId === 'flash') {
-      $('weapon-name').textContent = 'Flashbang';
-      $('ammo-mag').textContent = p.flashCount;
-      $('ammo-res').textContent = '2';
+      this._setHudText('weapon-name', 'Flashbang');
+      this._setHudText('ammo-mag', p.flashCount);
+      this._setHudText('ammo-res', '2');
     }
 
-    // Barre d'armes
+    // Barre d'armes (reconstruite uniquement si son contenu change)
     const strip = $('weapon-strip');
-    strip.innerHTML = '';
     const entries = [
       p.primaryId ? { key: '1', id: p.primaryId, label: WEAPONS[p.primaryId].name } : null,
       { key: '2', id: p.pistolId, label: WEAPONS[p.pistolId].name },
@@ -2503,11 +2509,16 @@ class StrikeArenaGame {
       p.heCount > 0 ? { key: '4', id: 'he', label: `HE (${p.heCount})` } : null,
       p.flashCount > 0 ? { key: '5', id: 'flash', label: `Flash (${p.flashCount})` } : null,
     ].filter(Boolean);
-    for (const en of entries) {
-      const div = document.createElement('div');
-      div.className = `ws-item${p.activeId === en.id ? ' active' : ''}`;
-      div.innerHTML = `<span class="ws-key">${en.key}</span>${en.label}`;
-      strip.appendChild(div);
+    const stripSig = `${p.activeId}|${entries.map((e) => `${e.key}:${e.id}:${e.label}`).join('|')}`;
+    if (stripSig !== this._stripSig) {
+      this._stripSig = stripSig;
+      strip.innerHTML = '';
+      for (const en of entries) {
+        const div = document.createElement('div');
+        div.className = `ws-item${p.activeId === en.id ? ' active' : ''}`;
+        div.innerHTML = `<span class="ws-key">${en.key}</span>${en.label}`;
+        strip.appendChild(div);
+      }
     }
   }
 
@@ -2570,10 +2581,14 @@ class StrikeArenaGame {
     const px = this.player.pos.x;
     const pz = this.player.pos.z;
 
-    // Murs / caisses
+    // Murs / caisses (ne dessine que ceux proches du radar : rayon visible ≈ 44 m)
+    const RADAR_CULL = 60;
     for (const w of this.map.radarWalls) {
+      const rx = w.x - px;
+      const rz = w.z - pz;
+      if (rx > RADAR_CULL || rx + w.w < -RADAR_CULL || rz > RADAR_CULL || rz + w.d < -RADAR_CULL) continue;
       ctx.fillStyle = w.kind === 'crate' ? '#8b6a43' : w.kind === 'door' ? '#9e5c3f' : '#3a4652';
-      ctx.fillRect((w.x - px) * scale, (w.z - pz) * scale, w.w * scale, w.d * scale);
+      ctx.fillRect(rx * scale, rz * scale, w.w * scale, w.d * scale);
     }
 
     // Sites A & B
@@ -2603,10 +2618,16 @@ class StrikeArenaGame {
     for (const b of this.bots) {
       if (!b.alive) continue;
       const isAlly = this.mode !== 'br' && b.team === this.player.team;
+      const dist = b.pos.distanceTo(this.player.pos);
+      if (dist > 44) continue; // hors du cercle du radar : rien à dessiner
       // Les ennemis n'apparaissent que s'ils sont proches ou visibles
-      if (!isAlly) {
-        const dist = b.pos.distanceTo(this.player.pos);
-        if (dist > 28 && !this.map.hasLineOfSight(this.camera.position, b.getEyePos())) continue;
+      // (test de ligne de vue mis en cache 0.25 s)
+      if (!isAlly && dist > 28) {
+        const now = performance.now();
+        if (!b._radarLos || now - b._radarLos.t > 250) {
+          b._radarLos = { t: now, vis: this.map.hasLineOfSight(this.camera.position, b.getEyePos()) };
+        }
+        if (!b._radarLos.vis) continue;
       }
       ctx.fillStyle = isAlly ? '#5ca9e6' : '#ef5350';
       ctx.beginPath();
@@ -2683,6 +2704,24 @@ class StrikeArenaGame {
     }
   }
 
+  // Résolution adaptative : si le GPU peine, on réduit la résolution interne
+  // du canvas (entre 0.55x et la résolution max) pour garder un framerate fluide.
+  _adaptResolution(dt) {
+    this._perfTime += dt;
+    this._perfFrames++;
+    if (this._perfTime < 2) return;
+    const fps = this._perfFrames / this._perfTime;
+    this._perfTime = 0;
+    this._perfFrames = 0;
+    let target = this._pixelRatio;
+    if (fps < 45) target = Math.max(0.55, this._pixelRatio - 0.15);
+    else if (fps > 57) target = Math.min(this._maxPixelRatio, this._pixelRatio + 0.05);
+    if (Math.abs(target - this._pixelRatio) > 0.01) {
+      this._pixelRatio = target;
+      this.renderer.setPixelRatio(target);
+    }
+  }
+
   _loop(now) {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
@@ -2736,6 +2775,7 @@ class StrikeArenaGame {
 
     // En pause / fin de match, le dernier rendu reste affiché : inutile de redessiner.
     if (this.screen !== 'paused' && this.screen !== 'end') {
+      this._adaptResolution(dt);
       this.renderer.render(this.scene, this.camera);
     }
     requestAnimationFrame((t) => this._loop(t));

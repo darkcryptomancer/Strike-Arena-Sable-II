@@ -266,11 +266,10 @@ body {
   justify-self: center;
   display: flex;
   align-items: stretch;
-  background: rgba(10, 14, 19, 0.82);
+  background: rgba(10, 14, 19, 0.88);
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
-  backdrop-filter: blur(6px);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
@@ -537,11 +536,10 @@ body {
 }
 
 .hud-panel {
-  background: rgba(10, 14, 19, 0.8);
+  background: rgba(10, 14, 19, 0.86);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 10px 18px;
-  backdrop-filter: blur(6px);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
@@ -713,8 +711,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: radial-gradient(circle at center, rgba(16, 22, 30, 0.72), rgba(7, 10, 14, 0.92));
-  backdrop-filter: blur(7px);
+  background: radial-gradient(circle at center, rgba(16, 22, 30, 0.78), rgba(7, 10, 14, 0.94));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1142,11 +1139,10 @@ body {
 .score-modal {
   width: 92%;
   max-width: 780px;
-  background: rgba(10, 14, 19, 0.9);
+  background: rgba(10, 14, 19, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
   padding: 18px 22px;
-  backdrop-filter: blur(8px);
 }
 
 .score-header {

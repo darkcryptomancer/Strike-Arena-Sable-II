@@ -331,7 +331,7 @@ export class TacticalMap {
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 220;
-    const d = 62;
+    const d = 46;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
@@ -351,7 +351,7 @@ export class TacticalMap {
   // Retourne true si la zone a bougé (pour ne régénérer la shadow map que dans ce cas).
   updateShadowFocus(pos) {
     if (!this.sun || !pos) return false;
-    if (Math.hypot(pos.x - this._shadowFocus.x, pos.z - this._shadowFocus.z) < 2.5) return false;
+    if (Math.hypot(pos.x - this._shadowFocus.x, pos.z - this._shadowFocus.z) < 5) return false;
     const sx = Math.round(pos.x);
     const sz = Math.round(pos.z);
     this._shadowFocus.x = sx;

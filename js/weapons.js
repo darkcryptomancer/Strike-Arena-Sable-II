@@ -46,8 +46,6 @@ export class WeaponViewModel {
     this.muzzleFlash = new THREE.Mesh(flashGeo, flashMat);
     this.root.add(this.muzzleFlash);
 
-    this.muzzleLight = new THREE.PointLight(0xffc966, 0, 5.5);
-    this.root.add(this.muzzleLight);
     this.flashTimer = 0;
 
     this._buildAll();
@@ -332,7 +330,6 @@ export class WeaponViewModel {
     }
     const off = this.muzzleOffsets[id] || new THREE.Vector3(0, 0, -0.4);
     this.muzzleFlash.position.copy(off);
-    this.muzzleLight.position.copy(off);
     this.isReloading = false;
     this.reloadProgress = 0;
   }
@@ -353,7 +350,6 @@ export class WeaponViewModel {
     this.muzzleFlash.rotation.z = Math.random() * Math.PI;
     const s = 0.75 + Math.random() * 0.65;
     this.muzzleFlash.scale.set(s, s, s);
-    this.muzzleLight.intensity = 3.2;
   }
 
   triggerReload(duration) {
@@ -382,7 +378,6 @@ export class WeaponViewModel {
       this.flashTimer -= dt;
       if (this.flashTimer <= 0) {
         this.muzzleFlash.material.opacity = 0;
-        this.muzzleLight.intensity = 0;
       }
     }
 

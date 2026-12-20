@@ -469,7 +469,18 @@ export class BotAgent {
   }
 
   update(dt, ctx) {
-    if (this.mixer) this.mixer.update(dt);
+    if (this.mixer) {
+      // LOD d'animation : à plus de 50 m du joueur, on anime à ~10 Hz au lieu de chaque frame
+      if (ctx.playerPos && this.pos.distanceToSquared(ctx.playerPos) > 2500) {
+        this._animAcc = (this._animAcc || 0) + dt;
+        if (this._animAcc >= 0.1) {
+          this.mixer.update(this._animAcc);
+          this._animAcc = 0;
+        }
+      } else {
+        this.mixer.update(dt);
+      }
+    }
 
     if (!this.alive) {
       if (!this.actions.Death && this.deathTimer > 0 && this.deathTimer < 0.6) {
