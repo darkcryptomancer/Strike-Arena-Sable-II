@@ -28,23 +28,23 @@ Source : **Poly Haven** — https://polyhaven.com/textures
 - `assets/textures/door_metal.jpg` + `_normal.jpg` — *Rusty Corrugated Iron* (`rusty_corrugated_iron`)
 - `assets/textures/metal_plate.jpg` — *Metal Plate 02* (`metal_plate_02`)
 
-## Effets Sonores (SFX)
-- **Tirs d'armes réels** — *Gunshot Sounds* par **Vincent Sevedge** (OpenGameArt : https://opengameart.org/content/gunshot-sounds) — Licence : **Creative Commons Attribution 3.0 (CC-BY 3.0)**
-  - `assets/sfx/pistol_shot.wav` (extrait de `cz.wav`, découpé et normalisé en coup simple)
-  - `assets/sfx/rifle_t_shot.wav` (extrait de `sks.wav`, découpé et normalisé en coup simple)
-  - `assets/sfx/sniper_shot.wav` (extrait de `mosin.wav`, découpé et normalisé en coup simple)
-  - `assets/sfx/deagle_shot.wav` (extrait de `shotty.wav`, découpé et normalisé en coup simple)
-- **Rechargements & culasse** — *Gun Reload Sounds* par **Joaken** (OpenGameArt : https://opengameart.org/content/gun-reload-sounds) — Licence : **CC0 1.0 (Domaine Public)**
-  - `assets/sfx/reload_pistol.wav` (`gunreload1.wav`)
-  - `assets/sfx/reload_rifle.wav` (`assaultriflereload1_0.wav`)
-  - `assets/sfx/bolt_cock.wav` (`shotguncock_0.wav`)
-- **Tir silencieux** — *Hollywood Style Pistol Silencer Sound Effect* (OpenGameArt : https://opengameart.org/content/hollywood-style-pistol-silencer-sound-effect) — Licence : **CC0 1.0 (Domaine Public)**
-  - `assets/sfx/silencer_shot.wav` (`silencer.wav`)
-- **Bruits de pas (Sable & Pierre)** — *Fantozzi's Footsteps (Grass/Sand & Stone)* (OpenGameArt : https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) — Licence : **CC0 1.0 (Domaine Public)**
-  - `assets/sfx/step_sand_1.ogg`, `step_sand_2.ogg`, `step_sand_3.ogg`
-  - `assets/sfx/step_stone_1.ogg`, `step_stone_2.ogg`, `step_stone_3.ogg`
-- **Explosion** — *Synthesized Explosion* par **megaboots** (OpenGameArt : https://opengameart.org/content/synthesized-explosion) — Licence : **CC0 1.0 (Domaine Public)**
-  - `assets/sfx/explosion.flac` (`synthetic_explosion_1.flac`)
+## Effets Sonores (SFX) — CC BY 4.0
+Source : **vinish.dev — Free Sound Effects** (https://vinish.dev/free-sound-effects) — Licence : **Creative Commons Attribution 4.0 (CC BY 4.0)**
+Crédit : *Sound effects by vinish.dev (https://vinish.dev/free-sound-effects), CC BY 4.0* (pas de modification ; bruits de pas découpés en pas simples)
+- **Armes** (`guns-and-reloads`) :
+  - `assets/sfx/pistol_shot.wav` (`pistol_shot.wav` — Gun - Pistol Shot)
+  - `assets/sfx/silencer_shot.wav` (`pistol_silenced.wav` — Gun - Silenced Pistol)
+  - `assets/sfx/deagle_shot.wav` (`revolver_shot.wav` — Gun - Revolver Shot)
+  - `assets/sfx/rifle_t_shot.wav` (`rifle_shot.wav` — Gun - Rifle Shot)
+  - `assets/sfx/sniper_shot.wav` (`sniper_shot.wav` — Gun - Sniper Shot with Echo)
+  - `assets/sfx/reload_pistol.wav` (`pistol_reload.wav` — Gun - Pistol Reload)
+  - `assets/sfx/reload_rifle.wav` (`rifle_reload.wav` — Gun - Rifle Reload)
+  - `assets/sfx/bolt_cock.wav` (`bolt_action_cycle.wav` — Gun - Bolt Action Cycle)
+- **Bruits de pas** (`stylised-footsteps`) — `steps_sand.wav` et `steps_stone.wav` découpés en 3 pas simples chacun :
+  - `assets/sfx/step_sand_1.wav`, `step_sand_2.wav`, `step_sand_3.wav` (Footsteps - Sand)
+  - `assets/sfx/step_stone_1.wav`, `step_stone_2.wav`, `step_stone_3.wav` (Footsteps - Stone)
+- **Explosion** (`explosions`) :
+  - `assets/sfx/explosion.wav` (`explosion_grenade.wav` — Explosion - Grenade)
 
 ## Musiques (CC0 1.0 — Domaine Public)
 - `assets/music/menu_theme.mp3` — *Cyberpunk Menu Music* (OpenGameArt : https://opengameart.org/content/cyberpunk-menu-music) — Licence : **CC0 1.0**

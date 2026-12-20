@@ -9,13 +9,13 @@ const SFX_URLS = {
   reload_pistol: 'assets/sfx/reload_pistol.wav',
   reload_rifle: 'assets/sfx/reload_rifle.wav',
   bolt_cock: 'assets/sfx/bolt_cock.wav',
-  explosion: 'assets/sfx/explosion.flac',
-  step_sand_1: 'assets/sfx/step_sand_1.ogg',
-  step_sand_2: 'assets/sfx/step_sand_2.ogg',
-  step_sand_3: 'assets/sfx/step_sand_3.ogg',
-  step_stone_1: 'assets/sfx/step_stone_1.ogg',
-  step_stone_2: 'assets/sfx/step_stone_2.ogg',
-  step_stone_3: 'assets/sfx/step_stone_3.ogg',
+  explosion: 'assets/sfx/explosion.wav',
+  step_sand_1: 'assets/sfx/step_sand_1.wav',
+  step_sand_2: 'assets/sfx/step_sand_2.wav',
+  step_sand_3: 'assets/sfx/step_sand_3.wav',
+  step_stone_1: 'assets/sfx/step_stone_1.wav',
+  step_stone_2: 'assets/sfx/step_stone_2.wav',
+  step_stone_3: 'assets/sfx/step_stone_3.wav',
 };
 
 export class AudioEngine {

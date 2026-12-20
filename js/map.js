@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 
 function createDecalTexture(text, bg, fg, border) {
   const c = document.createElement('canvas');
@@ -200,6 +201,7 @@ export class TacticalMap {
     this._buildHillsZone();
     this._buildOutskirts();
     this._buildDecals();
+    this._bakeStatic();
     this._buildNavGraph();
     this.rebuildColliderGrid();
   }
@@ -326,7 +328,7 @@ export class TacticalMap {
     const sun = new THREE.DirectionalLight(0xfff0d0, 1.55);
     sun.position.set(48, 70, 32);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 220;
     const d = 62;
@@ -338,6 +340,7 @@ export class TacticalMap {
     this.scene.add(sun);
     this.scene.add(sun.target);
     this.sun = sun;
+    this._shadowFocus = { x: NaN, z: NaN };
 
     const fill = new THREE.DirectionalLight(0x9bc2ea, 0.35);
     fill.position.set(-40, 28, -32);
@@ -345,13 +348,18 @@ export class TacticalMap {
   }
 
   // Recentre la zone d'ombre autour du joueur (grande carte)
+  // Retourne true si la zone a bougé (pour ne régénérer la shadow map que dans ce cas).
   updateShadowFocus(pos) {
-    if (!this.sun || !pos) return;
+    if (!this.sun || !pos) return false;
+    if (Math.hypot(pos.x - this._shadowFocus.x, pos.z - this._shadowFocus.z) < 2.5) return false;
     const sx = Math.round(pos.x);
     const sz = Math.round(pos.z);
+    this._shadowFocus.x = sx;
+    this._shadowFocus.z = sz;
     this.sun.target.position.set(sx, 0, sz);
     this.sun.position.set(sx + 48, 70, sz + 32);
     this.sun.target.updateMatrixWorld();
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -1788,19 +1796,6 @@ export class TacticalMap {
     this._addPlanter(20, 12.4);
     this._addPlanter(-20, -12.4);
 
-    // --- Murets de délimitation des places / marchés (1,3 m, avec ouvertures) ---
-    const lowWallOpts = { radar: false };
-    // Marché Sud-Ouest (z = -54)
-    this._addWallX(-54, -73.5, 9, 1.3, 0.4, 'wallSandstone', [], lowWallOpts);
-    this._addWallX(-54, -60, 8, 1.3, 0.4, 'wallSandstone', [], lowWallOpts);
-    this._addWallX(-54, -47, 10, 1.3, 0.4, 'wallSandstone', [], lowWallOpts);
-    // Place Nord-Est (z = 52)
-    this._addWallX(52, 52, 16, 1.3, 0.4, 'wallSandstone', [], lowWallOpts);
-    this._addWallX(52, 74, 8, 1.3, 0.4, 'wallSandstone', [], lowWallOpts);
-    // Place Nord-Ouest (z = 52)
-    this._addWallX(52, -68, 16, 1.3, 0.4, 'wallSandstone', [], lowWallOpts);
-    this._addWallX(52, -36, 16, 1.3, 0.4, 'wallSandstone', [], lowWallOpts);
-
     // --- Détritus / petits détails visuels ---
     this._addDumpster(41, 16, false);
     this._addDumpster(-58, 12.5, true);
@@ -2093,6 +2088,152 @@ export class TacticalMap {
       }
     }
     return [];
+  }
+
+  // -------------------------------------------------------------------------
+  // Optimisation : fusion des maillages statiques par matériau
+  // Réduit le nombre de draw calls (plusieurs centaines -> quelques dizaines).
+  // -------------------------------------------------------------------------
+
+  _deinterleaveAttribute(attr) {
+    if (!attr.isInterleavedBufferAttribute) return attr;
+    const Ctor = attr.array ? attr.array.constructor : Float32Array;
+    const arr = new Ctor(attr.count * attr.itemSize);
+    for (let i = 0; i < attr.count; i++) {
+      for (let c = 0; c < attr.itemSize; c++) {
+        arr[i * attr.itemSize + c] = attr.getComponent(i, c);
+      }
+    }
+    return new THREE.BufferAttribute(arr, attr.itemSize, attr.normalized);
+  }
+
+  _bakeStatic() {
+    this.group.updateMatrixWorld(true);
+    const buckets = new Map();
+    const meshToKey = new Map();
+    const meshes = [];
+    const skipped = [];
+    this.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+
+    for (const mesh of meshes) {
+      if (mesh.isSkinnedMesh || mesh.isInstancedMesh || Array.isArray(mesh.material)) {
+        skipped.push(mesh);
+        continue;
+      }
+      const geo = mesh.geometry;
+      if (!geo || !geo.attributes || !geo.attributes.position) {
+        skipped.push(mesh);
+        continue;
+      }
+      if (geo.morphAttributes && Object.keys(geo.morphAttributes).length) {
+        skipped.push(mesh);
+        continue;
+      }
+      const shootable = this.shootMeshes.includes(mesh);
+      const surface = mesh.userData?.surface || '';
+      const attrsSig = Object.keys(geo.attributes).sort().map((k) => {
+        const a = geo.attributes[k];
+        const ctor = a.array ? a.array.constructor.name : 'x';
+        return `${k}:${a.itemSize}:${a.normalized ? 1 : 0}:${ctor}`;
+      }).join(',');
+      const key = `${mesh.material.uuid}|${mesh.castShadow ? 1 : 0}|${mesh.receiveShadow ? 1 : 0}|${surface}|${shootable ? 1 : 0}|${geo.index ? 'i' : 'n'}|${attrsSig}`;
+
+      let g;
+      try {
+        g = geo.clone();
+        for (const name of Object.keys(g.attributes)) {
+          g.setAttribute(name, this._deinterleaveAttribute(g.attributes[name]));
+        }
+        g.applyMatrix4(mesh.matrixWorld);
+      } catch (e) {
+        continue;
+      }
+      let b = buckets.get(key);
+      if (!b) {
+        b = {
+          material: mesh.material,
+          castShadow: mesh.castShadow,
+          receiveShadow: mesh.receiveShadow,
+          surface,
+          shootable,
+          geos: [],
+          srcMeshes: [],
+        };
+        buckets.set(key, b);
+      }
+      b.geos.push(g);
+      b.srcMeshes.push(mesh);
+      meshToKey.set(mesh, key);
+    }
+
+    const mergedByKey = new Map();
+    const fallbackKeys = new Set();
+    for (const [key, b] of buckets) {
+      let mergedGeo = null;
+      if (b.geos.length === 1) {
+        mergedGeo = b.geos[0];
+      } else {
+        try {
+          mergedGeo = mergeGeometries(b.geos, false);
+        } catch (e) {
+          mergedGeo = null;
+        }
+        if (!mergedGeo) {
+          fallbackKeys.add(key);
+          for (const g of b.geos) g.dispose?.();
+          continue;
+        }
+        for (const g of b.geos) g.dispose?.();
+      }
+      mergedGeo.computeBoundingBox();
+      mergedGeo.computeBoundingSphere();
+      const m = new THREE.Mesh(mergedGeo, b.material);
+      m.castShadow = b.castShadow;
+      m.receiveShadow = b.receiveShadow;
+      m.matrixAutoUpdate = false;
+      m.userData.surface = b.surface || undefined;
+      mergedByKey.set(key, m);
+    }
+
+    // Remplace tout le contenu statique du groupe par les maillages fusionnés
+    for (const c of [...this.group.children]) this.group.remove(c);
+    for (const m of mergedByKey.values()) this.group.add(m);
+
+    // Maillages non fusionnables (rare) : réattachés tels quels en coordonnées monde
+    for (const mesh of skipped) {
+      mesh.updateWorldMatrix(true, false);
+      mesh.matrix.copy(mesh.matrixWorld);
+      mesh.matrixAutoUpdate = false;
+      mesh.matrixWorldNeedsUpdate = true;
+      this.group.add(mesh);
+    }
+    for (const key of fallbackKeys) {
+      const b = buckets.get(key);
+      for (const mesh of b.srcMeshes) {
+        mesh.updateWorldMatrix(true, false);
+        mesh.matrix.copy(mesh.matrixWorld);
+        mesh.matrixAutoUpdate = false;
+        mesh.matrixWorldNeedsUpdate = true;
+        this.group.add(mesh);
+      }
+    }
+
+    // Remappe les références de raycast vers les maillages fusionnés
+    const newShoot = new Set();
+    for (const old of this.shootMeshes) {
+      const key = meshToKey.get(old);
+      if (!key) {
+        newShoot.add(old);
+        continue;
+      }
+      if (fallbackKeys.has(key)) {
+        newShoot.add(old);
+      } else {
+        const mm = mergedByKey.get(key);
+        if (mm) newShoot.add(mm);
+      }
+    }
+    this.shootMeshes = [...newShoot];
   }
 
   getZoneName(pos) {

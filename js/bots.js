@@ -65,6 +65,8 @@ export class BotAgent {
     this.strafeDir = Math.random() < 0.5 ? -1 : 1;
     this.strafeTimer = 1.2;
     this.enemyTarget = null;
+    this._detectedEnemy = null;
+    this._detectTimer = 0;
     this.seeEnemyTimer = 0;
     this.blindTimer = 0;
     this.hitFlashTimer = 0;
@@ -339,6 +341,8 @@ export class BotAgent {
     this.path = [];
     this.targetNodeId = null;
     this.enemyTarget = null;
+    this._detectedEnemy = null;
+    this._detectTimer = 0;
     this.seeEnemyTimer = 0;
     this.blindTimer = 0;
     this.fireCooldown = 0.25;
@@ -518,21 +522,33 @@ export class BotAgent {
     }
 
     // 1. Détection d'ennemis (ligne de vue + champ de vision / proximité)
+    // Le test de ligne de vue est limité à ~6-8 Hz par bot pour épargner le CPU.
     const eye = this.getEyePos();
     let bestEnemy = null;
-    let bestDist = Infinity;
 
     if (this.blindTimer <= 0.15) {
-      // Pass 'this' as the second argument (caller) to getEnemies
-      for (const e of ctx.getEnemies(this.team, this)) {
+      this._detectTimer -= dt;
+      const cached = this._detectedEnemy;
+      if (this._detectTimer <= 0 || (cached && !cached.alive)) {
+        let bestDist = Infinity;
+        this._detectedEnemy = null;
+        for (const e of ctx.getEnemies(this.team, this)) {
+          const eEye = e.isPlayer ? e.pos.clone().add(new THREE.Vector3(0, 1.45, 0)) : e.getEyePos();
+          const dist = eye.distanceTo(eEye);
+          if (dist > 64) continue;
+          if (!this.map.hasLineOfSight(eye, eEye)) continue;
+          if (dist < bestDist) {
+            bestDist = dist;
+            this._detectedEnemy = e;
+          }
+        }
+        this._detectTimer = 0.12 + Math.random() * 0.08;
+      }
+      if (this._detectedEnemy && this._detectedEnemy.alive) {
+        const e = this._detectedEnemy;
         const eEye = e.isPlayer ? e.pos.clone().add(new THREE.Vector3(0, 1.45, 0)) : e.getEyePos();
         const dist = eye.distanceTo(eEye);
-        if (dist > 64) continue;
-        if (!this.map.hasLineOfSight(eye, eEye)) continue;
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestEnemy = { entity: e, eye: eEye, dist };
-        }
+        if (dist <= 64) bestEnemy = { entity: e, eye: eEye, dist };
       }
     }
 

@@ -157,13 +157,17 @@ class StrikeArenaGame {
     this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 800);
     this.scene.add(this.camera);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    this._hudTimer = 0;
+    this._radarTimer = 0;
     this.container.appendChild(this.renderer.domElement);
 
     this.viewModel = new WeaponViewModel(this.camera);
@@ -2693,28 +2697,47 @@ class StrikeArenaGame {
     } else if (this.screen === 'playing') {
       this._updateTimers(dt);
       this._updatePlayer(dt);
-      if (this.map?.updateShadowFocus) this.map.updateShadowFocus(this.player.pos);
+      if (this.map?.updateShadowFocus && this.map.updateShadowFocus(this.player.pos)) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
       const ctx = this._botContext();
       for (const b of this.bots) b.update(dt, ctx);
       this._updateLoot(dt);
       this._updateFX(dt);
-      this._updateHUD();
-      this._renderRadar();
+      this._hudTimer += dt;
+      if (this._hudTimer >= 0.1) {
+        this._hudTimer = 0;
+        this._updateHUD();
+      }
+      this._radarTimer += dt;
+      if (this._radarTimer >= 0.08) {
+        this._radarTimer = 0;
+        this._renderRadar();
+      }
     } else if (this.screen === 'buy') {
       this._handleGamepadMenus(dt);
       // Les bots et timers continuent pendant l'achat
       this._updateTimers(dt);
-      if (this.map?.updateShadowFocus) this.map.updateShadowFocus(this.player.pos);
+      if (this.map?.updateShadowFocus && this.map.updateShadowFocus(this.player.pos)) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
       const ctx = this._botContext();
       for (const b of this.bots) b.update(dt, ctx);
       this._updateLoot(dt);
       this._updateFX(dt);
-      this._updateHUD();
+      this._hudTimer += dt;
+      if (this._hudTimer >= 0.1) {
+        this._hudTimer = 0;
+        this._updateHUD();
+      }
     } else {
       this._handleGamepadMenus(dt);
     }
 
-    this.renderer.render(this.scene, this.camera);
+    // En pause / fin de match, le dernier rendu reste affiché : inutile de redessiner.
+    if (this.screen !== 'paused' && this.screen !== 'end') {
+      this.renderer.render(this.scene, this.camera);
+    }
     requestAnimationFrame((t) => this._loop(t));
   }
 }

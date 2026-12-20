@@ -59,11 +59,7 @@ export const ASSETS_CREDITS = {
     { name: 'beige_wall_001, sandstone_blocks_04, yellow_plaster, concrete_floor_worn_001, coast_sand_01, wooden_planks, rusty_corrugated_iron, metal_plate_02', source: 'Poly Haven (polyhaven.com)', license: 'CC0 1.0 (Domaine Public)' },
   ],
   sfx: [
-    { name: 'Tirs (cz.wav, sks.wav, mosin.wav, shotty.wav — découpés en coups simples)', source: 'OpenGameArt — Gunshot Sounds (Vincent Sevedge)', license: 'CC-BY 3.0' },
-    { name: 'Rechargements (gunreload1.wav, assaultriflereload1_0.wav, shotguncock_0.wav)', source: 'OpenGameArt — Gun Reload Sounds (Joaken)', license: 'CC0 1.0 (Domaine Public)' },
-    { name: 'Tir silencieux (silencer.wav)', source: 'OpenGameArt — Hollywood Style Pistol Silencer', license: 'CC0 1.0 (Domaine Public)' },
-    { name: 'Bruits de pas sable & pierre (Fantozzi-footsteps)', source: 'OpenGameArt — Fantozzi\'s Footsteps (Raassh / Fantozzi)', license: 'CC0 1.0 (Domaine Public)' },
-    { name: 'Explosion (synthetic_explosion_1.flac)', source: 'OpenGameArt — Synthesized Explosion (megaboots)', license: 'CC0 1.0 (Domaine Public)' },
+    { name: 'Tirs, rechargements, culasse, pas (sable/pierre) et explosion', source: 'vinish.dev — Free Sound Effects (https://vinish.dev/free-sound-effects)', license: 'CC BY 4.0' },
   ],
   music: [
     { name: 'Thème du menu (cyberpunkmenu.mp3)', source: 'OpenGameArt — Cyberpunk Menu Music', license: 'CC0 1.0 (Domaine Public)' },
