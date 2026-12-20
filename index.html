@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STRIKE ARENA — Sable II</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/examples/jsm/loaders/GLTFLoader.js": "./vendor/three/examples/jsm/loaders/GLTFLoader.js",
+        "three/examples/jsm/utils/SkeletonUtils.js": "./vendor/three/examples/jsm/utils/SkeletonUtils.js"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div id="game-container"></div>
+
+  <!-- Effets plein écran -->
+  <div id="damage-vignette" class="fx-layer"></div>
+  <div id="flash-overlay" class="fx-layer"></div>
+  <div id="scope-overlay" class="fx-layer hidden">
+    <div class="scope-circle">
+      <div class="scope-line-h"></div>
+      <div class="scope-line-v"></div>
+      <div class="scope-dot"></div>
+    </div>
+  </div>
+
+  <!-- Réticule dynamique -->
+  <div id="crosshair" class="hidden">
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bottom"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+    <div class="ch-dot"></div>
+  </div>
+  <div id="hitmarker" class="hidden">
+    <span class="hm-seg hm-1"></span>
+    <span class="hm-seg hm-2"></span>
+    <span class="hm-seg hm-3"></span>
+    <span class="hm-seg hm-4"></span>
+  </div>
+
+  <!-- HUD en jeu -->
+  <div id="hud" class="hidden">
+    <!-- Haut : Score, Chrono, Statut -->
+    <div class="hud-top">
+      <div class="radar-wrap">
+        <canvas id="radar-canvas" width="168" height="168"></canvas>
+        <div id="zone-label" class="zone-label">Spawn</div>
+      </div>
+
+      <div class="scoreboard-mini">
+        <div class="sb-side sb-ct">
+          <div class="sb-alive" id="ct-alive">4</div>
+          <div class="sb-score" id="ct-score">0</div>
+          <div class="sb-tag">CT</div>
+        </div>
+        <div class="sb-center">
+          <div id="round-timer" class="sb-timer">01:45</div>
+          <div id="round-phase" class="sb-phase">ROUND 1</div>
+          <div id="bomb-badge" class="bomb-badge hidden">⚠ C4 AMORCÉE</div>
+        </div>
+        <div class="sb-side sb-t">
+          <div class="sb-tag">T</div>
+          <div class="sb-score" id="t-score">0</div>
+          <div class="sb-alive" id="t-alive">4</div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div id="gp-hud-badge" class="gp-hud-badge hidden">🎮 Manette</div>
+        <div id="killfeed" class="killfeed"></div>
+      </div>
+    </div>
+
+    <!-- Bannière centrale de round / notifications -->
+    <div id="round-banner" class="round-banner hidden">
+      <div id="round-banner-title" class="rb-title"></div>
+      <div id="round-banner-sub" class="rb-sub"></div>
+    </div>
+
+    <!-- Action contextuelle (Planter / Désamorcer / Acheter) -->
+    <div id="action-prompt" class="action-prompt hidden">
+      <div id="action-text" class="action-text"></div>
+      <div id="action-bar-wrap" class="action-bar-wrap hidden">
+        <div id="action-bar" class="action-bar"></div>
+      </div>
+    </div>
+
+    <!-- Bas : Santé / Armure / Argent | Arme / Munitions -->
+    <div class="hud-bottom">
+      <div class="hud-panel hud-vitals">
+        <div class="vital-block">
+          <span class="vital-icon">✚</span>
+          <span id="hp-value" class="vital-num">100</span>
+        </div>
+        <div class="vital-sep"></div>
+        <div class="vital-block armor">
+          <span class="vital-icon">🛡</span>
+          <span id="armor-value" class="vital-num">0</span>
+        </div>
+        <div class="vital-sep"></div>
+        <div class="money-block">
+          <span id="money-value" class="money-num">$800</span>
+        </div>
+      </div>
+
+      <div class="hud-weapon-strip" id="weapon-strip"></div>
+
+      <div class="hud-panel hud-ammo">
+        <div class="ammo-left">
+          <span id="weapon-name" class="weapon-name">USP-Tactique</span>
+          <span id="bomb-carry-badge" class="carry-c4 hidden">C4</span>
+        </div>
+        <div class="ammo-nums">
+          <span id="ammo-mag" class="ammo-mag">12</span>
+          <span class="ammo-slash">/</span>
+          <span id="ammo-res" class="ammo-res">36</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indicateur rapide de touches -->
+    <div class="hud-hints">
+      <span>ZQSD/WASD</span> Bouger
+      <span>Shift</span> Sprint
+      <span>2×Shift</span> Tac
+      <span>Alt</span> Marche
+      <span>Souris</span> Viser/Tirer
+      <span>R</span> Recharger
+      <span>1-5</span> Armes
+      <span>Tab</span> Scores
+      <span>M</span> Musique
+    </div>
+  </div>
+
+  <!-- Écran de chargement -->
+  <div id="loading-screen" class="overlay">
+    <div class="loading-box">
+      <div class="brand-kicker">OPÉRATION TACTIQUE • 4V4</div>
+      <h1 class="brand-title">STRIKE ARENA</h1>
+      <div class="brand-sub">CARTE : SABLE II</div>
+      <div class="loading-bar-bg">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+      <div id="loading-status" class="loading-status">Initialisation des textures et audio libre de droit...</div>
+    </div>
+  </div>
+
+  <!-- Page de présentation (Splash Screen) -->
+  <div id="splash-screen" class="overlay hidden">
+    <div class="splash-card">
+      <div class="brand-kicker">FPS TACTIQUE IMMERSIF</div>
+      <h1 class="brand-title">STRIKE ARENA</h1>
+      <div class="brand-sub">OPÉRATION : SABLE II</div>
+      <p class="splash-creators">Par Gemma AI</p>
+      <div class="menu-actions">
+        <button id="btn-start" class="btn-primary">COMMENCER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu principal -->
+  <div id="main-menu" class="overlay hidden">
+    <div class="menu-card">
+      <div class="brand-kicker">FPS TACTIQUE LIBRE DE DROIT</div>
+      <h1 class="brand-title">STRIKE ARENA</h1>
+      <div class="brand-sub">SABLE II — POSE &amp; DÉSAMORÇAGE (C4)</div>
+
+      <div class="menu-section">
+        <div class="section-label">MODE DE JEU</div>
+        <div class="seg-group" id="mode-group">
+          <button class="seg-btn active" data-mode="br">Battle Royale (FFA)</button>
+          <button class="seg-btn" data-mode="4v4">4v4 Tactique (C4)</button>
+        </div>
+        <div class="mode-info">
+          <p id="mode-desc">Battle Royale : 8 combattants en free-for-all sur Sable II. Le dernier survivant l'emporte. Aucun achat, pas de respawn.</p>
+        </div>
+      </div>
+
+      <div class="menu-section row-split">
+        <div class="sub-col">
+          <div class="section-label">NIVEAU DES BOTS</div>
+          <div class="seg-group" id="diff-group">
+            <button class="seg-btn active" data-diff="easy">Recrue</button>
+            <button class="seg-btn" data-diff="normal">Vétéran</button>
+            <button class="seg-btn" data-diff="hard">Élite</button>
+          </div>
+          <div id="gp-status-badge" class="gp-status-badge">
+            🎮 Aucune manette détectée (appuyez sur un bouton)
+          </div>
+        </div>
+        <div class="sub-col">
+          <div class="section-label">AUDIO &amp; MANETTE</div>
+          <div class="audio-controls">
+            <label class="vol-row"><span>SFX</span><input id="sfx-volume" type="range" min="0" max="1" step="0.05"
+                value="0.75" /></label>
+            <label class="vol-row"><span>Musique</span><input id="music-volume" type="range" min="0" max="1" step="0.05"
+                value="0.32" /></label>
+            <label class="vol-row"><span>Sensi. manette</span><input id="gp-sens" type="range" min="0.5" max="4.5"
+                step="0.1" value="2.2" /></label>
+            <label class="vol-row check-row"><span>Aide à la visée (manette)</span><input id="gp-aim-assist"
+                type="checkbox" checked /></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-play" class="btn-primary">REJOINDRE UN MATCH</button>
+        <button id="btn-credits" class="btn-secondary">Crédits</button>
+      </div>
+
+      <div class="controls-strip">
+        <span><b>ZQSD / Stick G</b> Déplacement</span>
+        <span><b>Shift / L3</b> Sprint (×2 tactique)</span>
+        <span><b>Alt / Stick doux</b> Marche silencieuse</span>
+        <span><b>Souris / Stick D</b> Visée</span>
+        <span><b>RT / Clic G</b> Tir</span>
+        <span><b>LT / Clic D</b> Viser / Lunette</span>
+        <span><b>X / R,E</b> Recharger &amp; C4</span>
+        <span><b>Y / B</b> Achat</span>
+        <span><b>A / Espace</b> Saut</span>
+        <span><b>B / Ctrl</b> Accroupi</span>
+        <span><b>LB-RB / 1-5</b> Armes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu Pause -->
+  <div id="pause-menu" class="overlay hidden">
+    <div class="pause-card">
+      <h2>PAUSE</h2>
+      <p class="pause-hint">Cliquez sur Reprendre pour verrouiller la souris</p>
+      <div class="audio-controls pause-audio">
+        <label class="vol-row"><span>Volume SFX</span><input id="pause-sfx-volume" type="range" min="0" max="1"
+            step="0.05" value="0.75" /></label>
+        <label class="vol-row"><span>Volume Musique</span><input id="pause-music-volume" type="range" min="0" max="1"
+            step="0.05" value="0.32" /></label>
+        <label class="vol-row"><span>Sensi. manette</span><input id="pause-gp-sens" type="range" min="0.5" max="4.5"
+            step="0.1" value="2.2" /></label>
+        <label class="vol-row check-row"><span>Aide à la visée (manette)</span><input id="pause-gp-aim-assist"
+            type="checkbox" checked /></label>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-primary">REPRENDRE</button>
+        <button id="btn-restart" class="btn-secondary">Nouvelle partie</button>
+        <button id="btn-to-menu" class="btn-secondary">Menu principal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu d'achat (touche B) -->
+  <div id="buy-menu" class="overlay hidden">
+    <div class="buy-card">
+      <div class="buy-header">
+        <div>
+          <h2>MENU D’ACHAT</h2>
+          <div id="buy-phase-note" class="buy-note">Achetez votre équipement avant la fin du temps de préparation</div>
+        </div>
+        <div class="buy-wallet">
+          <span class="wallet-label">SOLDE</span>
+          <span id="buy-money" class="wallet-val">$800</span>
+        </div>
+      </div>
+
+      <div class="buy-grid">
+        <div class="buy-col">
+          <h3>ARMES PRINCIPALES</h3>
+          <div id="buy-primary-list" class="buy-list"></div>
+        </div>
+        <div class="buy-col">
+          <h3>PISTOLETS</h3>
+          <div id="buy-pistol-list" class="buy-list"></div>
+        </div>
+        <div class="buy-col">
+          <h3>ÉQUIPEMENT &amp; GRENADES</h3>
+          <div id="buy-util-list" class="buy-list"></div>
+        </div>
+      </div>
+
+      <div class="buy-footer">
+        <span class="buy-tip">Clavier : <b>B</b> / <b>Échap</b> • Manette : <b>D-Pad</b> choisir, <b>A</b> acheter, <b>B
+            / Y</b> fermer</span>
+        <button id="btn-close-buy" class="btn-secondary small">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau des scores (Tab) -->
+  <div id="scoreboard-overlay" class="overlay-passive hidden">
+    <div class="score-modal">
+      <div class="score-header">
+        <div class="sh-team ct">DÉFENSEURS — <span id="sb-full-ct">0</span></div>
+        <div class="sh-mid">SABLE II • ROUND <span id="sb-full-round">1</span></div>
+        <div class="sh-team t"><span id="sb-full-t">0</span> — ASSAILLANTS</div>
+      </div>
+      <div class="score-tables">
+        <table class="st-table ct">
+          <thead>
+            <tr>
+              <th>Joueur</th>
+              <th>Statut</th>
+              <th>K</th>
+              <th>D</th>
+              <th>$</th>
+            </tr>
+          </thead>
+          <tbody id="sb-ct-body"></tbody>
+        </table>
+        <table class="st-table t">
+          <thead>
+            <tr>
+              <th>Joueur</th>
+              <th>Statut</th>
+              <th>K</th>
+              <th>D</th>
+              <th>$</th>
+            </tr>
+          </thead>
+          <tbody id="sb-t-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fin de match -->
+  <div id="match-end" class="overlay hidden">
+    <div class="pause-card match-end-card">
+      <div id="me-kicker" class="brand-kicker">FIN DE MATCH</div>
+      <h2 id="me-title">VICTOIRE</h2>
+      <div id="me-score" class="me-score">5 — 2</div>
+      <div id="me-stats" class="me-stats"></div>
+      <div class="pause-actions">
+        <button id="btn-rematch" class="btn-primary">REJOUER</button>
+        <button id="btn-end-menu" class="btn-secondary">Menu principal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Crédits / Licences -->
+  <div id="credits-modal" class="overlay hidden">
+    <div class="buy-card credits-card">
+      <div class="buy-header">
+        <div>
+          <h2>CRÉDITS &amp; ASSETS LIBRES DE DROIT</h2>
+          <div class="buy-note">Toutes les textures, effets sonores et musiques proviennent de sources CC0 / Domaine
+            Public</div>
+        </div>
+        <button id="btn-close-credits" class="btn-secondary small">Fermer</button>
+      </div>
+      <div id="credits-content" class="credits-content"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+
+</html>

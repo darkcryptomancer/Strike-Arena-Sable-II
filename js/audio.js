@@ -1,0 +1,366 @@
+// Moteur audio Web Audio API spatialisé (samples CC0/CC-BY + synthèse tactique)
+
+const SFX_URLS = {
+  pistol: 'assets/sfx/pistol_shot.wav',
+  silencer: 'assets/sfx/silencer_shot.wav',
+  deagle: 'assets/sfx/deagle_shot.wav',
+  rifle_t: 'assets/sfx/rifle_t_shot.wav',
+  sniper: 'assets/sfx/sniper_shot.wav',
+  reload_pistol: 'assets/sfx/reload_pistol.wav',
+  reload_rifle: 'assets/sfx/reload_rifle.wav',
+  bolt_cock: 'assets/sfx/bolt_cock.wav',
+  explosion: 'assets/sfx/explosion.flac',
+  step_sand_1: 'assets/sfx/step_sand_1.ogg',
+  step_sand_2: 'assets/sfx/step_sand_2.ogg',
+  step_sand_3: 'assets/sfx/step_sand_3.ogg',
+  step_stone_1: 'assets/sfx/step_stone_1.ogg',
+  step_stone_2: 'assets/sfx/step_stone_2.ogg',
+  step_stone_3: 'assets/sfx/step_stone_3.ogg',
+};
+
+export class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.sfxGain = null;
+    this.buffers = {};
+    this.sfxVolume = 0.75;
+    this.musicVolume = 0.32;
+    this.musicMuted = false;
+    this.loaded = false;
+
+    this.menuMusic = new Audio('assets/music/menu_theme.mp3');
+    this.menuMusic.loop = true;
+    this.menuMusic.volume = this.musicVolume;
+
+    this.gameMusic = new Audio('assets/music/tactical_loop.ogg');
+    this.gameMusic.loop = true;
+    this.gameMusic.volume = this.musicVolume * 0.48;
+
+    this.activeMusicMode = 'none';
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = this.sfxVolume;
+      this.sfxGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  async preload(onProgress) {
+    this.ensureContext();
+    const entries = Object.entries(SFX_URLS);
+    let done = 0;
+
+    await Promise.all(
+      entries.map(async ([key, url]) => {
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error(resp.status);
+          const arr = await resp.arrayBuffer();
+          this.buffers[key] = await this.ctx.decodeAudioData(arr);
+        } catch (err) {
+          console.warn(`Audio non chargé (${key}):`, err);
+        } finally {
+          done++;
+          onProgress?.(done / entries.length, `Audio : ${key}`);
+        }
+      })
+    );
+    this.loaded = true;
+  }
+
+  setSfxVolume(v) {
+    this.sfxVolume = Math.max(0, Math.min(1, v));
+    if (this.sfxGain) this.sfxGain.gain.value = this.sfxVolume;
+  }
+
+  setMusicVolume(v) {
+    this.musicVolume = Math.max(0, Math.min(1, v));
+    this._syncMusicVolume();
+  }
+
+  toggleMusicMute() {
+    this.musicMuted = !this.musicMuted;
+    this._syncMusicVolume();
+    return this.musicMuted;
+  }
+
+  _syncMusicVolume() {
+    const m = this.musicMuted ? 0 : this.musicVolume;
+    this.menuMusic.volume = m * 0.72;
+    this.gameMusic.volume = m * 0.34;
+  }
+
+  setMusicMode(mode) {
+    if (this.activeMusicMode === mode) return;
+    this.activeMusicMode = mode;
+    this._syncMusicVolume();
+    if (mode === 'menu') {
+      this.gameMusic.pause();
+      this.menuMusic.play().catch(() => {});
+    } else if (mode === 'game') {
+      this.menuMusic.pause();
+      this.gameMusic.play().catch(() => {});
+    } else {
+      this.menuMusic.pause();
+      this.gameMusic.pause();
+    }
+  }
+
+  _computeSpatial(sourcePos, listenerPos, listenerRight, maxDist = 70) {
+    if (!sourcePos || !listenerPos || !listenerRight) {
+      return { gain: 1, pan: 0 };
+    }
+    const dx = sourcePos.x - listenerPos.x;
+    const dy = (sourcePos.y || 0) - (listenerPos.y || 0);
+    const dz = sourcePos.z - listenerPos.z;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist <= 0.6) return { gain: 1, pan: 0 };
+    const gain = Math.max(0, Math.pow(1 - Math.min(dist, maxDist) / maxDist, 1.55));
+    const nx = dx / dist;
+    const nz = dz / dist;
+    const pan = Math.max(-0.95, Math.min(0.95, nx * listenerRight.x + nz * listenerRight.z));
+    return { gain, pan };
+  }
+
+  _playBuffer(key, opts = {}) {
+    if (!this.ctx || !this.buffers[key]) return false;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers[key];
+    src.playbackRate.value = opts.rate ?? 1.0;
+
+    let node = src;
+    if (opts.filterFreq) {
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = opts.filterType || 'lowpass';
+      filt.frequency.value = opts.filterFreq;
+      node.connect(filt);
+      node = filt;
+    }
+
+    const gainNode = this.ctx.createGain();
+    gainNode.gain.value = opts.volume ?? 0.8;
+    node.connect(gainNode);
+
+    if (opts.pan !== undefined && this.ctx.createStereoPanner) {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = opts.pan;
+      gainNode.connect(panner);
+      panner.connect(this.sfxGain);
+    } else {
+      gainNode.connect(this.sfxGain);
+    }
+
+    src.start(now + (opts.delay || 0));
+    return true;
+  }
+
+  _playNoiseBurst(duration, freq, volume, pan = 0, type = 'bandpass') {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = type;
+    filt.frequency.value = freq;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    src.connect(filt);
+    filt.connect(gain);
+    if (this.ctx.createStereoPanner) {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = pan;
+      gain.connect(panner);
+      panner.connect(this.sfxGain);
+    } else {
+      gain.connect(this.sfxGain);
+    }
+    src.start(now);
+  }
+
+  _playTone(freqStart, freqEnd, duration, volume, type = 'sine', delay = 0) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+    }
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playGunshot(soundType, spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, soundType === 'sniper' ? 95 : 75)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.02) return;
+
+    const jitter = 0.94 + Math.random() * 0.12;
+    const isRemote = !!spatial;
+    const baseVol = isRemote ? gain * 0.65 : 0.78;
+    const filterFreq = isRemote ? 1600 + gain * 5500 : undefined;
+
+    if (soundType === 'pistol') {
+      const ok = this._playBuffer('pistol', { volume: baseVol * 0.75, rate: jitter * 1.05, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.14, 1400, baseVol * 0.5, pan);
+    } else if (soundType === 'smg') {
+      const ok = this._playBuffer('silencer', { volume: baseVol * 0.55, rate: jitter * 1.24, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.09, 2200, baseVol * 0.4, pan);
+      this._playNoiseBurst(0.05, 950, baseVol * 0.22, pan, 'lowpass');
+    } else if (soundType === 'deagle') {
+      const ok = this._playBuffer('deagle', { volume: baseVol * 0.92, rate: jitter * 1.08, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.24, 900, baseVol * 0.7, pan);
+    } else if (soundType === 'rifle_t') {
+      const ok = this._playBuffer('rifle_t', { volume: baseVol * 0.88, rate: jitter * 0.96, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.18, 1100, baseVol * 0.65, pan);
+    } else if (soundType === 'rifle_ct') {
+      // M4A4 : coup plus sec / claquement légèrement plus aigu
+      const ok = this._playBuffer('rifle_t', { volume: baseVol * 0.76, rate: jitter * 1.24, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.16, 1500, baseVol * 0.58, pan);
+    } else if (soundType === 'sniper') {
+      const ok = this._playBuffer('sniper', { volume: baseVol * 1.08, rate: jitter * 0.92, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.42, 650, baseVol * 0.85, pan, 'lowpass');
+      if (!isRemote) {
+        this._playBuffer('bolt_cock', { volume: 0.45, rate: 0.95, delay: 0.55 });
+      }
+    } else if (soundType === 'knife') {
+      this._playNoiseBurst(0.11, 2400, 0.35 * gain, pan, 'bandpass');
+    }
+  }
+
+  playReload(category) {
+    this.ensureContext();
+    const key = category === 'pistol' ? 'reload_pistol' : 'reload_rifle';
+    if (!this._playBuffer(key, { volume: 0.55, rate: 1.0 })) {
+      this._playTone(420, 260, 0.08, 0.22, 'triangle');
+      this._playTone(280, 520, 0.09, 0.22, 'triangle', 0.45);
+    }
+  }
+
+  playEmptyClick() {
+    this.ensureContext();
+    this._playTone(1300, 620, 0.035, 0.22, 'square');
+  }
+
+  playFootstep(surface = 'sand', spatial = null, volumeMul = 1) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 26)
+      : { gain: 0.38, pan: 0 };
+    if (gain < 0.03) return;
+    const prefix = surface === 'sand' ? 'step_sand_' : 'step_stone_';
+    const idx = 1 + Math.floor(Math.random() * 3);
+    this._playBuffer(`${prefix}${idx}`, {
+      volume: Math.min(0.8, gain * (spatial ? 0.55 : 0.72) * volumeMul),
+      rate: 0.88 + Math.random() * 0.24,
+      pan,
+    });
+  }
+
+  playHit(isHeadshot) {
+    this.ensureContext();
+    if (isHeadshot) {
+      // "Dink" casque iconique
+      this._playTone(1650, 2450, 0.09, 0.42, 'triangle');
+      this._playTone(2900, 1400, 0.14, 0.24, 'sine', 0.01);
+    } else {
+      this._playTone(540, 260, 0.05, 0.26, 'sine');
+    }
+  }
+
+  playHurt() {
+    this.ensureContext();
+    this._playNoiseBurst(0.12, 420, 0.42, 0, 'lowpass');
+    this._playTone(160, 75, 0.14, 0.28, 'sawtooth');
+  }
+
+  playExplosion(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 95)
+      : { gain: 1, pan: 0 };
+    const ok = this._playBuffer('explosion', { volume: Math.max(0.25, gain * 0.95), rate: 0.92 + Math.random() * 0.12, pan });
+    if (!ok) {
+      this._playNoiseBurst(0.9, 320, Math.max(0.25, gain * 0.85), pan, 'lowpass');
+    }
+    this._playTone(110, 28, 0.65, Math.max(0.15, gain * 0.45), 'sine');
+  }
+
+  playFlashbang(intensity) {
+    this.ensureContext();
+    if (intensity > 0.25) {
+      this._playNoiseBurst(0.18, 2200, 0.55 * intensity, 0, 'highpass');
+      this._playTone(4150, 3900, Math.min(2.6, 1.2 + intensity * 1.4), 0.14 * intensity, 'sine', 0.05);
+    } else {
+      this._playNoiseBurst(0.16, 1800, 0.25, 0, 'bandpass');
+    }
+  }
+
+  playBombBeep(urgency = 0) {
+    this.ensureContext();
+    const freq = 2350 + urgency * 850;
+    this._playTone(freq, freq, 0.085, 0.22 + urgency * 0.12, 'square');
+  }
+
+  playBombPlant() {
+    this.ensureContext();
+    this._playTone(660, 880, 0.09, 0.28, 'triangle');
+    this._playTone(990, 1320, 0.14, 0.28, 'triangle', 0.11);
+  }
+
+  playBombDefuse() {
+    this.ensureContext();
+    this._playTone(523, 523, 0.1, 0.25, 'triangle');
+    this._playTone(659, 659, 0.1, 0.25, 'triangle', 0.11);
+    this._playTone(784, 1046, 0.22, 0.28, 'triangle', 0.22);
+  }
+
+  playPickup() {
+    this.ensureContext();
+    this._playTone(620, 880, 0.07, 0.2, 'triangle');
+    this._playTone(1180, 1480, 0.09, 0.16, 'sine', 0.06);
+  }
+
+  playBuy() {
+    this.ensureContext();
+    this._playTone(880, 1180, 0.07, 0.2, 'triangle');
+    this._playTone(1320, 1320, 0.09, 0.16, 'sine', 0.06);
+  }
+
+  playRoundResult(won) {
+    this.ensureContext();
+    if (won) {
+      this._playTone(392, 392, 0.14, 0.22, 'triangle', 0);
+      this._playTone(523, 523, 0.14, 0.22, 'triangle', 0.12);
+      this._playTone(659, 659, 0.28, 0.25, 'triangle', 0.24);
+    } else {
+      this._playTone(330, 310, 0.18, 0.22, 'sawtooth', 0);
+      this._playTone(262, 220, 0.34, 0.22, 'sawtooth', 0.18);
+    }
+  }
+}
