@@ -18,7 +18,7 @@ TacticalMap.prototype._buildAirportZone = function () {
 
     // Chaussées : accès + parking + aire de trafic + taxiway + piste
     const flat = { collide: false, castShadow: false, radar: false };
-    this._addBox(121.5, 0.012, 0, 53, 0.025, 16, 'asphalt', flat); // route d'accès x[95,148]
+    this._addBox(121.5, 0.006, 0, 53, 0.025, 16, 'asphalt', flat); // route d'accès x[95,148]
     this._addBox(113, 0.012, -40, 30, 0.025, 56, 'floorConcrete', flat); // parking sud du terminal
     this._addBox(136, 0.014, 0, 16, 0.03, 136, 'floorConcrete', flat); // aire de trafic x[128,144]
     this._addBox(143, 0.014, -90, 18, 0.03, 44, 'floorConcrete', flat); // parvis hangar x[134,152]
@@ -28,15 +28,15 @@ TacticalMap.prototype._buildAirportZone = function () {
     this._addBox(172, 0.012, 0, 24, 0.025, 236, 'asphalt', flat); // piste x[160,184], z[-118,118]
 
     // Marquages de piste
-    this._addBox(160.8, 0.038, 0, 0.35, 0.008, 234, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
-    this._addBox(183.2, 0.038, 0, 0.35, 0.008, 234, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
+    this._addBox(160.8, 0.05, 0, 0.35, 0.012, 234, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
+    this._addBox(183.2, 0.05, 0, 0.35, 0.012, 234, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
     for (let z = -98; z <= 98; z += 12) {
-      this._addBox(172, 0.038, z, 0.55, 0.008, 5, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
+      this._addBox(172, 0.05, z, 0.55, 0.012, 5, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
     }
     for (const zEnd of [-110, 110]) {
       for (let i = 0; i < 6; i++) {
         const bx = 163.5 + i * 3.4;
-        this._addBox(bx, 0.038, zEnd, 1.5, 0.008, 7, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
+        this._addBox(bx, 0.05, zEnd, 1.5, 0.012, 7, 'runwayMark', { collide: false, castShadow: false, radar: false, shootable: false });
       }
     }
     // Feux de piste (visuels)

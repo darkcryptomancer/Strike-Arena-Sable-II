@@ -74,6 +74,21 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   const p = this.player;
   const cfg = DROP_CONFIG;
 
+  // Manette : stick droit = caméra, Start = pause (la branche manette habituelle
+  // de _updatePlayer n'est pas atteinte pendant le largage)
+  if (this.gamepad.connected) {
+    if (this.gamepad.look.mag > 0) {
+      const speedRad = this.gpSens;
+      p.yaw -= this.gamepad.look.x * speedRad * dt;
+      p.pitch -= this.gamepad.look.y * speedRad * 0.78 * dt;
+      p.pitch = Math.max(-1.42, Math.min(1.42, p.pitch));
+    }
+    if (this.gamepad.pressed(GP.START)) {
+      this._openPause();
+      return;
+    }
+  }
+
   // Entrées : mêmes touches que le jeu + stick gauche
   let fwd = 0;
   let strafe = 0;

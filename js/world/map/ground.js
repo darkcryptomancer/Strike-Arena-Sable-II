@@ -51,7 +51,7 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
     // Promenade de la plage (E-O) sur toute la largeur
     this._addBox(0, 0.01, -119, 380, 0.02, 10, 'asphalt', { collide: false, castShadow: false, radar: false });
     // Axe avant-poste ouest -> promenade
-    this._addBox(-156, 0.01, -59.5, 8, 0.02, 119, 'asphalt', { collide: false, castShadow: false, radar: false });
+    this._addBox(-156, 0.006, -59.5, 8, 0.02, 119, 'asphalt', { collide: false, castShadow: false, radar: false });
 
     // Trottoirs (visuels, non bloquants)
     const swOpts = { collide: false, castShadow: false, radar: false };
@@ -88,4 +88,46 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
       if (Math.abs(x - 0) < 6) continue;
       this._addMark(x, -119, 3.0, 0.16, 'markYellow');
     }
+
+    this._buildGroundVariation();
+  };
+
+  // Tache de sol organique (polygone irrégulier) posée sur le sable.
+  // Déterministe (graine) pour que la carte soit identique à chaque chargement.
+TacticalMap.prototype._addGroundPatch = function (cx, cz, radius, matKey, seed = 1, y = 0.006) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    const rand = () => {
+      s = (s * 16807) % 2147483647;
+      return s / 2147483647;
+    };
+    const shape = new THREE.Shape();
+    const n = 16;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const r = radius * (0.7 + rand() * 0.55);
+      const px = Math.cos(a) * r;
+      const pz = Math.sin(a) * r;
+      if (i === 0) shape.moveTo(px, pz);
+      else shape.lineTo(px, pz);
+    }
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, this.matCache[matKey]);
+    mesh.position.set(cx, y, cz);
+    mesh.receiveShadow = true;
+    mesh.userData.surface = 'sand';
+    this.group.add(mesh);
+  };
+
+  // Variations de surface au sol pour éviter le « tout sable »
+TacticalMap.prototype._buildGroundVariation = function () {
+    this._addGroundPatch(-140, 62, 78, 'groundGrass', 7);   // quartier résidentiel
+    this._addGroundPatch(-20, 106, 24, 'groundGrass', 11);  // pied des collines
+    this._addGroundPatch(-70, -140, 22, 'groundGrass', 13); // palmiers de la plage
+    this._addGroundPatch(70, 142, 50, 'groundGravel', 23);  // parc industriel
+    this._addGroundPatch(-160, -2, 40, 'groundDirt', 31);   // avant-poste
+    this._addGroundPatch(-150, -80, 44, 'groundRock', 41);  // désert ouest
+    this._addGroundPatch(128, 142, 46, 'groundRock', 43);   // désert nord-est
+    this._addGroundPatch(150, -140, 38, 'groundRock', 53);  // côte rocheuse est
   };

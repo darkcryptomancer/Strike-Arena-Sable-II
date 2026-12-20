@@ -9,8 +9,8 @@ import { door, win } from '../openings.js';
 TacticalMap.prototype._buildBeachZone = function () {
     // Mer (au-dessus du sol, eau peu profonde) + écume
     this._addBox(0, 0.04, -176, 424, 0.05, 52, 'water', { collide: false, castShadow: false, radar: false, shootable: false });
-    this._addBox(0, 0.035, -197, 424, 0.05, 22, 'waterDeep', { collide: false, castShadow: false, radar: false, shootable: false });
-    this._addBox(0, 0.088, -150.1, 400, 0.01, 1.4, 'foam', { collide: false, castShadow: false, radar: false, shootable: false });
+    this._addBox(0, 0.02, -197, 424, 0.05, 22, 'waterDeep', { collide: false, castShadow: false, radar: false, shootable: false });
+    this._addBox(0, 0.1, -150.1, 400, 0.01, 1.4, 'foam', { collide: false, castShadow: false, radar: false, shootable: false });
     this._addBox(0, 0.012, -151.4, 400, 0.02, 2.8, 'wetSand', { collide: false, castShadow: false, radar: false });
 
     // Trottoir nord de la promenade + lampadaires

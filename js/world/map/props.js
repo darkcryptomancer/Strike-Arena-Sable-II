@@ -215,7 +215,7 @@ TacticalMap.prototype._addLamp = function (x, z, armDx, armDz) {
   };
 
 TacticalMap.prototype._addMark = function (x, z, w, d, matKey = 'markWhite') {
-    this._addBox(x, 0.034, z, w, 0.006, d, matKey, { collide: false, shootable: false, radar: false, castShadow: false });
+    this._addBox(x, 0.042, z, w, 0.006, d, matKey, { collide: false, shootable: false, radar: false, castShadow: false });
   };
 
 TacticalMap.prototype._addCar = function (x, z, alongX, paintKey = 'carRed') {

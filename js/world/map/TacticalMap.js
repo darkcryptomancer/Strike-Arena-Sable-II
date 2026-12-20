@@ -99,6 +99,7 @@ export class TacticalMap {
     this._buildGroundAndStreets();
     this._buildBuildings();
     this._buildProps();
+    this._buildKitDistricts();
     this._buildBeachZone();
     this._buildAirportZone();
     this._buildHillsZone();

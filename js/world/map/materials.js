@@ -80,8 +80,8 @@ TacticalMap.prototype._initMaterials = function () {
       dumpster: this._makeMat('metal_plate', 2, 1, { roughness: 0.72, metalness: 0.12, tint: 0x466a55, fallback: 0x466a55 }),
       lampPole: new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.5, metalness: 0.6 }),
       lampGlow: new THREE.MeshBasicMaterial({ color: 0xfff0c4 }),
-      markWhite: new THREE.MeshBasicMaterial({ color: 0xd9d6c8 }),
-      markYellow: new THREE.MeshBasicMaterial({ color: 0xc9b56a }),
+      markWhite: new THREE.MeshBasicMaterial({ color: 0xd9d6c8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+      markYellow: new THREE.MeshBasicMaterial({ color: 0xc9b56a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
       woodDark: new THREE.MeshStandardMaterial({ color: 0x5a4128, roughness: 0.9 }),
       leaf: new THREE.MeshStandardMaterial({ color: 0x4f7a3f, roughness: 0.9 }),
       awningRed: new THREE.MeshStandardMaterial({ color: 0xa34a3a, roughness: 0.85 }),
@@ -101,8 +101,21 @@ TacticalMap.prototype._initMaterials = function () {
       planeBody: new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.4, metalness: 0.35 }),
       planeStripe: new THREE.MeshStandardMaterial({ color: 0xb23a32, roughness: 0.5, metalness: 0.2 }),
       planeDark: new THREE.MeshStandardMaterial({ color: 0x20262c, roughness: 0.5, metalness: 0.4 }),
-      runwayMark: new THREE.MeshBasicMaterial({ color: 0xe8e6dc }),
+      runwayMark: new THREE.MeshBasicMaterial({ color: 0xe8e6dc, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+      // Variations de sol (taches posées sur le sable)
+      groundGrass: this._makeMat('ground_sparse_grass', 0.12, 0.12, { roughness: 0.96 }),
+      groundDirt: this._makeMat('ground_dirt', 0.1, 0.1, { roughness: 0.97 }),
+      groundGravel: this._makeMat('ground_gravel', 0.12, 0.12, { roughness: 0.95 }),
+      groundRock: this._makeMat('ground_aerial_rocks_01', 0.08, 0.08, { roughness: 0.96 }),
     };
+
+    // Les taches de sol affleurent le sable : polygonOffset évite le z-fighting
+    for (const key of ['groundGrass', 'groundDirt', 'groundGravel', 'groundRock']) {
+      const m = this.matCache[key];
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = -1;
+      m.polygonOffsetUnits = -2;
+    }
   };
 
 TacticalMap.prototype._buildSkyAndLighting = function () {

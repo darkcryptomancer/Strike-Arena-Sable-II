@@ -174,7 +174,7 @@ TacticalMap.prototype._addSign = function (text, x, y, z, rotY, bg, fg, border, 
     const tex = createDecalTexture(text, bg, fg, border);
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(3.4 * scale, 1.7 * scale),
-      new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     );
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;

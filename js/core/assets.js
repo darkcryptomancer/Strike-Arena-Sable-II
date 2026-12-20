@@ -14,6 +14,10 @@ const TEXTURE_LIST = [
   'door_metal',
   'door_metal_normal',
   'metal_plate',
+  'ground_sparse_grass',
+  'ground_dirt',
+  'ground_gravel',
+  'ground_aerial_rocks_01',
 ];
 
 const MODEL_LIST = [
@@ -51,6 +55,40 @@ const PROP_MODEL_PATHS = {
   toon_tree_1: 'toon/Tree_1.gltf', toon_tree_2: 'toon/Tree_2.gltf', toon_tree_3: 'toon/Tree_3.gltf', toon_tree_4: 'toon/Tree_4.gltf',
   toon_sofa: 'toon/Sofa.gltf',
   toon_structure_1: 'toon/Structure_1.gltf',
+  toon_watertank: 'toon/WaterTank.glb',
+
+  // Kit de bâtiments/structures CC0 (Kenney via shooter-asset-library) - assets/models/props/kit/
+  bld_shop_a: 'kit/city-commercial-building-a.glb', bld_shop_b: 'kit/city-commercial-building-b.glb',
+  bld_shop_c: 'kit/city-commercial-building-c.glb', bld_shop_d: 'kit/city-commercial-building-d.glb',
+  bld_shop_e: 'kit/city-commercial-building-e.glb', bld_shop_f: 'kit/city-commercial-building-f.glb',
+  bld_shop_g: 'kit/city-commercial-building-g.glb', bld_shop_h: 'kit/city-commercial-building-h.glb',
+  bld_shop_i: 'kit/city-commercial-building-i.glb', bld_shop_j: 'kit/city-commercial-building-j.glb',
+  bld_shop_k: 'kit/city-commercial-building-k.glb', bld_shop_l: 'kit/city-commercial-building-l.glb',
+  bld_shop_m: 'kit/city-commercial-building-m.glb', bld_shop_n: 'kit/city-commercial-building-n.glb',
+  bld_tower_a: 'kit/city-commercial-building-skyscraper-a.glb', bld_tower_b: 'kit/city-commercial-building-skyscraper-b.glb',
+  bld_tower_c: 'kit/city-commercial-building-skyscraper-c.glb', bld_tower_d: 'kit/city-commercial-building-skyscraper-d.glb',
+  bld_tower_e: 'kit/city-commercial-building-skyscraper-e.glb',
+  bld_factory_a: 'kit/city-industrial-building-a.glb', bld_factory_b: 'kit/city-industrial-building-b.glb',
+  bld_factory_c: 'kit/city-industrial-building-c.glb', bld_factory_d: 'kit/city-industrial-building-d.glb',
+  bld_factory_e: 'kit/city-industrial-building-e.glb', bld_factory_f: 'kit/city-industrial-building-f.glb',
+  bld_factory_g: 'kit/city-industrial-building-g.glb', bld_factory_h: 'kit/city-industrial-building-h.glb',
+  bld_house_a: 'kit/city-suburban-building-type-a.glb', bld_house_b: 'kit/city-suburban-building-type-b.glb',
+  bld_house_c: 'kit/city-suburban-building-type-c.glb', bld_house_d: 'kit/city-suburban-building-type-d.glb',
+  bld_house_e: 'kit/city-suburban-building-type-e.glb', bld_house_f: 'kit/city-suburban-building-type-f.glb',
+  bld_house_g: 'kit/city-suburban-building-type-g.glb', bld_house_h: 'kit/city-suburban-building-type-h.glb',
+  bld_house_i: 'kit/city-suburban-building-type-i.glb', bld_house_j: 'kit/city-suburban-building-type-j.glb',
+  bld_block: 'kit/modular-buildings-building-block.glb',
+  road_straight: 'kit/city-roads-road-straight.glb', road_intersection: 'kit/city-roads-road-intersection.glb',
+  road_crossing: 'kit/city-roads-road-crossing.glb', road_bend: 'kit/city-roads-road-bend.glb',
+  road_cone: 'kit/city-roads-construction-cone.glb',
+  fence_wood: 'kit/city-suburban-fence.glb', planter_wood: 'kit/city-suburban-planter.glb',
+  fac_short: 'kit/factory-structure-short.glb', fac_medium: 'kit/factory-structure-medium.glb',
+  fac_high: 'kit/factory-structure-high.glb', fac_tall: 'kit/factory-structure-tall.glb',
+  fac_wall: 'kit/factory-structure-wall.glb', fac_doorway: 'kit/factory-structure-doorway.glb',
+  fac_window: 'kit/factory-structure-window.glb', fac_machine: 'kit/factory-machine.glb',
+  fac_machine_fort: 'kit/factory-machine-fortified.glb',
+  fac_cog_a: 'kit/factory-cog-a.glb', fac_cog_b: 'kit/factory-cog-b.glb', fac_cog_c: 'kit/factory-cog-c.glb',
+  fac_pipe: 'kit/factory-pipe-large.glb', fac_hopper: 'kit/factory-hopper-square.glb',
 };
 const PROP_MODEL_LIST = Object.keys(PROP_MODEL_PATHS);
 
@@ -92,7 +130,7 @@ export async function loadAllAssets(onProgress) {
         (tex) => {
           tex.wrapS = THREE.RepeatWrapping;
           tex.wrapT = THREE.RepeatWrapping;
-          tex.anisotropy = 4;
+          tex.anisotropy = 8;
           tex.colorSpace = isNormal ? THREE.NoColorSpace : THREE.SRGBColorSpace;
           assets.textures[key] = tex;
           loaded++;

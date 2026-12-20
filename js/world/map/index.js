@@ -9,6 +9,7 @@ import './zones/airport.js';
 import './zones/hills.js';
 import './zones/outskirts.js';
 import './zones/city.js';
+import './zones/districts.js';
 import './nav.js';
 import './optimize.js';
 
