@@ -46,7 +46,7 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
     // Recul progressif
     p.recoilPitch = Math.min(0.18, p.recoilPitch + w.recoilPitch);
     p.recoilYaw += (Math.random() - 0.5) * w.recoilYaw * 2;
-    p.spreadExtra = Math.min(0.06, p.spreadExtra + w.recoilPitch * 0.45);
+    p.spreadExtra = Math.min(0.04, p.spreadExtra + w.recoilPitch * 0.3);
 
     if (st.mag === 0 && st.res > 0) {
       this._startReload();
@@ -56,8 +56,18 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
 
 StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee) {
     const p = this.player;
-    const origin = this.camera.position.clone();
-    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion).normalize();
+    // Origine et direction calculées depuis l'état de visée courant (et non depuis
+    // la caméra, mise à jour en fin de frame) : le tir part exactement là où pointe
+    // le réticule au moment du clic / de la gâchette, même en flick rapide.
+    const eyeH = p.crouching ? GAME_CONFIG.playerCrouchEyeHeight : GAME_CONFIG.playerEyeHeight;
+    const origin = new THREE.Vector3(p.pos.x, p.pos.y + eyeH, p.pos.z);
+    const aimEuler = new THREE.Euler(
+      Math.max(-1.45, Math.min(1.45, p.pitch + p.recoilPitch)),
+      p.yaw + p.recoilYaw,
+      0,
+      'YXZ'
+    );
+    const dir = new THREE.Vector3(0, 0, -1).applyEuler(aimEuler).normalize();
 
     if (!isMelee) {
       const moving = this.keys.has('KeyW') || this.keys.has('KeyZ') || this.keys.has('KeyS')
@@ -75,7 +85,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee) {
       if (w.hasScope && !p.scoped) spread += w.unscopedSpread;
       if (!p.onGround) spread += 0.055;
       // Visée (ADS) : précision accrue (la lunette AWP a déjà son propre réglage)
-      if (p.ads && !p.scoped) spread *= 0.58;
+      if (p.ads && !p.scoped) spread *= 0.45;
       dir.x += (Math.random() - 0.5) * spread;
       dir.y += (Math.random() - 0.5) * spread;
       dir.z += (Math.random() - 0.5) * spread;
