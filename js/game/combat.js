@@ -481,7 +481,9 @@ StrikeArenaGame.prototype._botContext = function () {
         this._spawnTracer(origin.clone().add(new THREE.Vector3(0, -0.18, 0)), endPt, 0xffd07a);
 
         if (closestActor) {
-          const dmg = Math.round(w.damage * (isHeadHit ? 2.1 : 1) * (bot.difficultyKey === 'easy' ? 0.58 : bot.difficultyKey === 'normal' ? 0.72 : 0.9));
+          // Les bots s'entretuent moins vite qu'ils ne blessent le joueur
+          const victimMult = closestActor.isPlayer ? 1 : 0.55;
+          const dmg = Math.round(w.damage * (isHeadHit ? 2.1 : 1) * victimMult * (bot.difficultyKey === 'easy' ? 0.58 : bot.difficultyKey === 'normal' ? 0.72 : 0.9));
           if (closestActor.isPlayer) {
             this._damagePlayer(dmg, bot, w, isHeadHit);
           } else {

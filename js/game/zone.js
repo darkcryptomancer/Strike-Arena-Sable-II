@@ -13,9 +13,9 @@ StrikeArenaGame.prototype._initGasMeshes = function () {
   this.gasWall = new THREE.Mesh(
     wallGeo,
     new THREE.MeshBasicMaterial({
-      color: 0x74c47a,
+      color: 0x7ad982,
       transparent: true,
-      opacity: 0.13,
+      opacity: 0.22,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
@@ -24,14 +24,14 @@ StrikeArenaGame.prototype._initGasMeshes = function () {
   this.gasWall.renderOrder = 3;
   this.scene.add(this.gasWall);
 
-  const ringGeo = new THREE.RingGeometry(0.985, 1, 96);
+  const ringGeo = new THREE.RingGeometry(0.96, 1, 96);
   ringGeo.rotateX(-Math.PI / 2);
   this.gasRing = new THREE.Mesh(
     ringGeo,
     new THREE.MeshBasicMaterial({
-      color: 0x9cf0a0,
+      color: 0xa8ffb0,
       transparent: true,
-      opacity: 0.8,
+      opacity: 0.95,
       depthWrite: false,
       side: THREE.DoubleSide,
     })
@@ -55,7 +55,7 @@ StrikeArenaGame.prototype._startGasZone = function () {
   this._initGasMeshes();
   const cfg = ZONE_CONFIG;
   this.zone = {
-    center: new THREE.Vector3((Math.random() - 0.5) * 120, 0, (Math.random() - 0.5) * 120),
+    center: new THREE.Vector3((Math.random() - 0.5) * 40, 0, (Math.random() - 0.5) * 40),
     radius: cfg.startRadius,
     phaseIndex: 0,
     mode: 'wait', // wait | shrink | final
@@ -96,7 +96,7 @@ StrikeArenaGame.prototype._updateGasVisuals = function () {
 
   const p = this.player;
   const outside = p.alive && Math.hypot(p.pos.x - z.center.x, p.pos.z - z.center.z) > z.radius;
-  const target = outside ? 0.6 : 0;
+  const target = outside ? 0.75 : 0;
   if (this._gasOverlay !== target) {
     this._gasOverlay = target;
     const overlay = $('gas-overlay');
