@@ -30,16 +30,7 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
     this._addBox(0, 0, -201, 404, outerH, 2, 'wallSandstone', { radar: false });
     this._addBox(0, 0, 201, 404, outerH, 2, 'wallSandstone', { radar: false });
 
-    // Enceinte de la vieille ville avec 4 portes (une par rue principale)
-    const wallH = 5.2;
-    this._addBox(-81, 0, -49.5, 2, wallH, 83, 'wallSandstone', { radar: false });
-    this._addBox(-81, 0, 49.5, 2, wallH, 83, 'wallSandstone', { radar: false });
-    this._addBox(81, 0, -49.5, 2, wallH, 83, 'wallSandstone', { radar: false });
-    this._addBox(81, 0, 49.5, 2, wallH, 83, 'wallSandstone', { radar: false });
-    this._addBox(-45, 0, -89, 74, wallH, 2, 'wallSandstone', { radar: false });
-    this._addBox(45, 0, -89, 74, wallH, 2, 'wallSandstone', { radar: false });
-    this._addBox(-45, 0, 89, 74, wallH, 2, 'wallSandstone', { radar: false });
-    this._addBox(45, 0, 89, 74, wallH, 2, 'wallSandstone', { radar: false });
+    // (l'ancienne enceinte de la vieille ville a été retirée : trop bloquante)
 
     // Asphalte : Rue du Marché (E-O) + Rue Centrale (N-S, coupée à l'intersection)
     this._addBox(0, 0.01, 0, 160, 0.02, 16, 'asphalt', { collide: false, castShadow: false, radar: false });
