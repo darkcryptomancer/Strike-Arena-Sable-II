@@ -47,7 +47,7 @@ export class BotAgent {
     this.velY = 0;
     this.yaw = 0;
     this.pitch = 0;
-    this.speed = 4.9 * this.diff.speedMult;
+    this.speed = 4.0 * this.diff.speedMult;
 
     this.path = [];
     this.pathRecalcTimer = 0;

@@ -398,7 +398,8 @@ BotAgent.prototype.update = function (dt, ctx) {
       const movingFinal = Math.hypot(moveX, moveZ) > 0.05;
       if (movingFinal) {
         const len = Math.hypot(moveX, moveZ);
-        const speedNow = this.speed * (this.blindTimer > 0 ? 0.55 : 1);
+        // La vitesse suit l'amplitude du vecteur : un strafe léger reste lent
+        const speedNow = this.speed * Math.min(1, len) * (this.blindTimer > 0 ? 0.55 : 1);
         this.pos.x += (moveX / len) * speedNow * dt;
         this.pos.z += (moveZ / len) * speedNow * dt;
 
