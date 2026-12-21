@@ -1,7 +1,7 @@
 // Agent IA : état, dégâts et cycle de vie du bot
 import * as THREE from 'three';
 import { BUY_ORDER_BY_TEAM, DIFFICULTY_PRESETS, GAME_CONFIG, WEAPONS } from '../../core/config.js';
-import { ENEMY_GLB_WEAPONS } from './constants.js';
+import { ENEMY_GLB_WEAPONS, ENEMY_MODEL_VARIANTS } from './constants.js';
 
 export class BotAgent {
   constructor(id, name, team, scene, map, difficultyKey, textures, models, modelAnimations) {
@@ -16,6 +16,8 @@ export class BotAgent {
     this.actions = {};
     this.currentAnim = null;
     this.tintMaterials = [];
+    // Apparence variée : chaque bot reçoit un des personnages ennemis disponibles
+    this.modelVariant = ENEMY_MODEL_VARIANTS[Math.floor(Math.random() * ENEMY_MODEL_VARIANTS.length)];
 
     this.isPlayer = false;
     this.alive = true;

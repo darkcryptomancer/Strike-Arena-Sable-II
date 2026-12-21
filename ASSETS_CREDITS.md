@@ -5,6 +5,8 @@ Tous les assets graphiques, sonores, musicaux et moteurs utilisés dans ce proje
 ## Modèles 3D (CC0 1.0 — Domaine Public)
 Source : **Quaternius** via **Touhid-HZ/shooter-asset-library** — https://github.com/Touhid-HZ/shooter-asset-library
 - `assets/models/enemy.glb` — `q-toonshooter-character-enemy.glb` (personnage riggé avec 17 animations et variantes d'armes)
+- `assets/models/enemy_soldier.glb` — `q-toonshooter-character-soldier.glb` (variante soldat, 17 animations et variantes d'armes)
+- `assets/models/enemy_hazmat.glb` — `q-toonshooter-character-hazmat.glb` (variante combinaison hazmat, 17 animations et variantes d'armes)
 - `assets/models/weapon_rifle.glb` — `q-guns50-assaultrifle-2.glb` (fusil d'assaut style AK-47)
 
 ### Décor GLB CC0 (Kenney / Quaternius via shooter-asset-library)

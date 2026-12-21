@@ -1,5 +1,8 @@
 // Constantes partagées par les modules des bots
 
+// Variantes de personnages ennemis (CC0 Quaternius Toon Shooter) chargées dans assets/models/
+export const ENEMY_MODEL_VARIANTS = ['enemy', 'enemy_soldier', 'enemy_hazmat'];
+
 // Armes présentes dans le GLB du personnage ennemi
 export const ENEMY_GLB_WEAPONS = [
   'AK', 'GrenadeLauncher', 'Knife_1', 'Knife_2', 'Pistol', 'Revolver',

@@ -17,9 +17,15 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
-    if (models && models.enemy) {
+    // Chaque bot utilise une apparence différente (variantes CC0), avec retour au modèle de base
+    const variantKey = this.modelVariant && models && models[this.modelVariant] ? this.modelVariant : 'enemy';
+
+    if (models && models[variantKey]) {
       // Clonage sécurisé du squelette (SkinnedMesh) pour chaque bot
-      this.characterModel = cloneSkinned(models.enemy);
+      this.characterModel = cloneSkinned(models[variantKey]);
+
+      // Matériaux principaux à teinter selon l'équipe (un par variante)
+      const TEAM_TINT_MATERIALS = new Set(['Enemy_Red', 'Character_Main', 'Hazmat_Main', 'Red']);
 
       this.characterModel.traverse((child) => {
         if (child.isMesh) {
@@ -28,7 +34,7 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
           // Clone les matériaux pour permettre le flash de dégât & teinte CT/T
           if (child.material) {
             const m = child.material.clone();
-            if (m.name === 'Enemy_Red' || m.name === 'Red') {
+            if (TEAM_TINT_MATERIALS.has(m.name)) {
               m.color.setHex(this.team === 'CT' ? 0x3b7ec2 : 0xc44b32);
               this.tintMaterials.push(m);
             }
@@ -49,7 +55,7 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
       this.group.add(this.characterModel);
 
       // Animations natives du GLB (Idle, Run_Gun, Walk_Shoot, Death...)
-      const clips = modelAnimations?.enemy || [];
+      const clips = modelAnimations?.[variantKey] || [];
       if (clips.length > 0) {
         this.mixer = new THREE.AnimationMixer(this.characterModel);
         for (const clip of clips) {

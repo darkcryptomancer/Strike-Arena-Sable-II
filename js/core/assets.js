@@ -22,6 +22,8 @@ const TEXTURE_LIST = [
 
 const MODEL_LIST = [
   'enemy',
+  'enemy_soldier',
+  'enemy_hazmat',
   'weapon_rifle'
 ];
 
@@ -108,6 +110,7 @@ export const ASSETS_CREDITS = {
   ],
   models: [
     { name: 'enemy.glb (q-toonshooter-character-enemy.glb, 17 animations)', source: 'Quaternius via Touhid-HZ/shooter-asset-library (GitHub)', license: 'CC0 1.0 (Domaine Public)' },
+    { name: 'enemy_soldier.glb (q-toonshooter-character-soldier.glb) et enemy_hazmat.glb (q-toonshooter-character-hazmat.glb) — variantes d\'ennemis', source: 'Quaternius via Touhid-HZ/shooter-asset-library (GitHub)', license: 'CC0 1.0 (Domaine Public)' },
     { name: 'weapon_rifle.glb (q-guns50-assaultrifle-2.glb — AK-47)', source: 'Quaternius via Touhid-HZ/shooter-asset-library (GitHub)', license: 'CC0 1.0 (Domaine Public)' },
     { name: 'assets/models/props/*.glb + car/, watercraft/, survival/, retro/ — palmiers, arbres, cactus, poubelle ; voitures, bateaux, baril, caisse, benne, banc, palette, barrière', source: 'Kenney via Touhid-HZ/shooter-asset-library (GitHub)', license: 'CC0 1.0 (Domaine Public)' },
     { name: 'assets/models/props/quat/*.glb — arbres rouges tordus, arbres morts, arbres verts, pins, buissons, agave, herbes sèches/vertes, rochers, galets (Stylized Nature MegaKit — édition Standard gratuite)', source: 'Quaternius via Touhid-HZ/shooter-asset-library (GitHub)', license: 'CC0 1.0 (Domaine Public)' },
