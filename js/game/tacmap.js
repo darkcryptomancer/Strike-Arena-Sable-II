@@ -118,6 +118,17 @@ StrikeArenaGame.prototype._renderTacMap = function () {
     }
   }
 
+  // Ennemis en Battle Royale : tous les bots survivants
+  if (this.mode === 'br') {
+    for (const bot of this.bots) {
+      if (!bot.alive) continue;
+      ctx.fillStyle = bot._tintColor ? `#${bot._tintColor().toString(16).padStart(6, '0')}` : '#ef5350';
+      ctx.beginPath();
+      ctx.arc(mx(bot.pos.x), mz(bot.pos.z), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // Joueur : triangle orienté par le regard
   const px = mx(this.player.pos.x);
   const pz = mz(this.player.pos.z);

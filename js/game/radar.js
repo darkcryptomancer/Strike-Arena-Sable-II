@@ -72,23 +72,42 @@ StrikeArenaGame.prototype._renderRadar = function () {
     }
 
     // Bots
+    const isBR = this.mode === 'br';
     for (const b of this.bots) {
       if (!b.alive) continue;
-      const isAlly = this.mode !== 'br' && b.team === this.player.team;
+      const isAlly = !isBR && b.team === this.player.team;
       const dist = b.pos.distanceTo(this.player.pos);
-      if (dist > 44) continue; // hors du cercle du radar : rien à dessiner
-      // Les ennemis n'apparaissent que s'ils sont proches ou visibles
-      // (test de ligne de vue mis en cache 0.25 s)
-      if (!isAlly && dist > 28) {
-        const now = performance.now();
-        if (!b._radarLos || now - b._radarLos.t > 250) {
-          b._radarLos = { t: now, vis: this.map.hasLineOfSight(this.camera.position, b.getEyePos()) };
+      let bx = (b.pos.x - px) * scale;
+      let bz = (b.pos.z - pz) * scale;
+
+      if (isBR) {
+        // Battle Royale : tous les bots sont indiqués, ceux hors du radar
+        // sont ramenés sur le bord dans leur direction.
+        const R = 78;
+        const d = Math.hypot(bx, bz);
+        if (d > R) {
+          bx = (bx / d) * R;
+          bz = (bz / d) * R;
         }
-        if (!b._radarLos.vis) continue;
+      } else {
+        if (dist > 44) continue; // hors du cercle du radar : rien à dessiner
+        // Les ennemis n'apparaissent que s'ils sont proches ou visibles
+        // (test de ligne de vue mis en cache 0.25 s)
+        if (!isAlly && dist > 28) {
+          const now = performance.now();
+          if (!b._radarLos || now - b._radarLos.t > 250) {
+            b._radarLos = { t: now, vis: this.map.hasLineOfSight(this.camera.position, b.getEyePos()) };
+          }
+          if (!b._radarLos.vis) continue;
+        }
       }
-      ctx.fillStyle = isAlly ? '#5ca9e6' : '#ef5350';
+
+      const color = isAlly ? '#5ca9e6'
+        : isBR && b._tintColor ? `#${b._tintColor().toString(16).padStart(6, '0')}`
+        : '#ef5350';
+      ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc((b.pos.x - px) * scale, (b.pos.z - pz) * scale, 3.6, 0, Math.PI * 2);
+      ctx.arc(bx, bz, Math.hypot(bx, bz) >= 77.5 ? 2.6 : 3.6, 0, Math.PI * 2);
       ctx.fill();
     }
 

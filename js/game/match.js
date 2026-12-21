@@ -31,9 +31,9 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     let idCounter = 1;
 
     if (isBR) {
-      // Battle Royale : 7 bots en free-for-all (équipe 'BR')
+      // Battle Royale : 30 bots en free-for-all (équipe 'BR')
       const names = [...BOT_NAMES.CT, ...BOT_NAMES.T].sort(() => Math.random() - 0.5);
-      for (let i = 0; i < GAME_CONFIG.teamSize * 2 - 1; i++) {
+      for (let i = 0; i < GAME_CONFIG.brBotCount; i++) {
         this.bots.push(
           new BotAgent(
             idCounter++,
@@ -334,7 +334,7 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     this._exitLock();
     this.screen = 'end';
     this.phase = 'post';
-    const total = GAME_CONFIG.teamSize * 2;
+    const total = GAME_CONFIG.brBotCount + 1;
     const rank = won ? 1 : Math.min(total, aliveBots + 1);
     $('me-kicker').textContent = 'BATTLE ROYALE — TERMINÉ';
     $('me-title').textContent = won ? 'VICTOIRE' : 'ÉLIMINÉ';

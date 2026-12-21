@@ -15,6 +15,7 @@ export const GAME_CONFIG = {
   plantReward: 300,
   defuseReward: 300,
   teamSize: 4, // 4v4 (joueur + 3 bots vs 4 bots)
+  brBotCount: 30, // nombre de bots en Battle Royale
   playerEyeHeight: 1.65,
   playerCrouchEyeHeight: 1.12,
   playerRadius: 0.42,
