@@ -19,6 +19,7 @@ const SFX_URLS = {
   open_crate: 'assets/sfx/open_crate.wav',
   parachute_opened: 'assets/sfx/parachute_opened.wav',
   bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
+  bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
 };
 
 export class AudioEngine {
@@ -347,6 +348,13 @@ export class AudioEngine {
     this.ensureContext();
     this._playTone(620, 880, 0.07, 0.2, 'triangle');
     this._playTone(1180, 1480, 0.09, 0.16, 'sine', 0.06);
+  }
+
+  // Impact de balle sur le corps du joueur
+  playBodyHit() {
+    this.ensureContext();
+    const ok = this._playBuffer('bullet_hit_on_body', { volume: 0.85, rate: 0.96 + Math.random() * 0.08 });
+    if (!ok) this.playHurt();
   }
 
   // Impact de balle sur du métal

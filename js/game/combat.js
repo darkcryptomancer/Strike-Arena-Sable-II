@@ -370,7 +370,7 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       this.announcer.say('Santé critique.', { key: 'lowhp', cooldown: 8000 });
     }
     this.damageVignette = Math.min(1, this.damageVignette + 0.65);
-    this.audio.playHurt();
+    this.audio.playBodyHit();
     if (this.gamepad.isRecentlyActive()) {
       this.gamepad.rumble(135, 0.35, 0.78);
     }
