@@ -13,6 +13,13 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
     const ground = new THREE.Mesh(groundGeo, this._cachedMat('floor_sand', 42, 42, { roughness: 0.95 }));
     ground.receiveShadow = true;
     ground.userData.surface = 'sand';
+    // Le sol est la surface la plus lointaine de la scène : on le repousse
+    // légèrement dans le depth buffer pour éviter le z-fighting avec tous les
+    // calques posés dessus (routes, trottoirs, taches, marquages), surtout
+    // visible à distance quand on regarde la carte du ciel.
+    ground.material.polygonOffset = true;
+    ground.material.polygonOffsetFactor = 0;
+    ground.material.polygonOffsetUnits = 8;
     this.group.add(ground);
     this.shootMeshes.push(ground);
 
