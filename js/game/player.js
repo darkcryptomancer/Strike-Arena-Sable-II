@@ -634,14 +634,16 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       }
     }
 
-    // Invite de ramassage quand on vise une caisse ou une arme au sol
+    // Invite de ramassage quand on vise une caisse, une arme ou des munitions au sol
     if (!promptText && this.screen === 'playing') {
       const tl = this._getTargetedLoot();
       if (tl) {
-        const lw = WEAPONS[tl.weaponId];
-        if (lw) {
-          const key = this.gamepad.isRecentlyActive() ? '[X]' : '[Clic G]';
-          promptText = `${tl.type === 'crate' ? 'Ouvrir la caisse' : 'Ramasser'} — ${lw.name} ${key}`;
+        const key = this.gamepad.isRecentlyActive() ? '[X]' : '[Clic G]';
+        if (tl.type === 'ammo') {
+          promptText = `Munitions ${key}`;
+        } else {
+          const lw = WEAPONS[tl.weaponId];
+          if (lw) promptText = `${tl.type === 'crate' ? 'Ouvrir la caisse' : 'Ramasser'} — ${lw.name} ${key}`;
         }
       }
     }

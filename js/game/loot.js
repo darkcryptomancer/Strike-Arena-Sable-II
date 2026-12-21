@@ -19,6 +19,8 @@ StrikeArenaGame.prototype._getLootAssets = function () {
       ringGeo: new THREE.TorusGeometry(0.62, 0.032, 6, 26),
       ringGold: new THREE.MeshBasicMaterial({ color: 0xffc857, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
       ringCyan: new THREE.MeshBasicMaterial({ color: 0x6fd3ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+      ammoBoxMat: new THREE.MeshStandardMaterial({ color: 0x4d5a34, roughness: 0.65, metalness: 0.25 }),
+      ammoBandMat: new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.4, metalness: 0.5, emissive: 0x2e2308 }),
     };
     return this._lootAssets;
   };
@@ -52,6 +54,7 @@ StrikeArenaGame.prototype._spawnLootCrate = function (x, z, weaponId, baseY = 0)
     const stripL = addPart(new THREE.BoxGeometry(0.07, 0.52, 0.64), A.crateTrimMat, -0.29, 0.3, 0);
     const stripR = addPart(new THREE.BoxGeometry(0.07, 0.52, 0.64), A.crateTrimMat, 0.29, 0.3, 0);
     const latch = addPart(new THREE.BoxGeometry(0.2, 0.13, 0.06), A.crateLatchMat, 0, 0.56, 0.34);
+    pickup.lid = lid;
 
     const ring = new THREE.Mesh(A.ringGeo, A.ringGold.clone());
     ring.rotation.x = -Math.PI / 2;
@@ -167,8 +170,46 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
     return pickup;
   };
 
-StrikeArenaGame.prototype._clearLoot = function () {
-    for (const l of this.lootPickups) {
+StrikeArenaGame.prototype._spawnAmmoLoot = function (pos) {
+    const A = this._getLootAssets();
+    const pickup = { type: 'ammo', opened: false, phase: Math.random() * 6 };
+
+    const g = new THREE.Group();
+    g.position.set(pos.x, pos.y || 0, pos.z);
+
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.26), A.ammoBoxMat);
+    box.position.y = 0.14;
+    box.castShadow = true;
+    box.receiveShadow = true;
+    box.userData.lootRef = pickup;
+    g.add(box);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.28), A.ammoBandMat);
+    band.position.y = 0.19;
+    g.add(band);
+
+    const ring = new THREE.Mesh(A.ringGeo, A.ringGold.clone());
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.07;
+    g.add(ring);
+    pickup.ring = ring;
+    pickup.ringMat = ring.material;
+
+    const hitbox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), A.hitMat);
+    hitbox.position.y = 0.35;
+    hitbox.visible = false;
+    hitbox.userData.lootRef = pickup;
+    g.add(hitbox);
+    pickup.hitbox = hitbox;
+    pickup.mesh = g;
+
+    this.scene.add(g);
+    g.updateMatrixWorld(true);
+    this.lootPickups.push(pickup);
+    this.lootHitMeshes.push(hitbox);
+    return pickup;
+  };
+
+StrikeArenaGame.prototype._clearLoot = function () {    for (const l of this.lootPickups) {
       if (l.mesh) this.scene.remove(l.mesh);
       if (l.ringMat) l.ringMat.dispose();
     }
@@ -231,9 +272,70 @@ StrikeArenaGame.prototype._tryLootInteraction = function () {
 
 StrikeArenaGame.prototype._lootPickup = function (pickup) {
     if (!pickup || pickup.opened) return false;
+    const p = this.player;
+
+    // Caisse : s'ouvre et révèle l'arme proposée + des munitions au sol.
+    // Le joueur choisit ensuite de les ramasser ou non.
+    if (pickup.type === 'crate') {
+      pickup.opened = true;
+      if (pickup.lid) {
+        pickup.lid.rotation.x = -1.05;
+        pickup.lid.position.y = 0.66;
+        pickup.lid.position.z = -0.26;
+      }
+      if (pickup.ringMat) {
+        pickup.ringMat.color.setHex(0x66707a);
+        pickup.ringMat.opacity = 0.22;
+      }
+      pickup.ring = null;
+
+      const dir = new THREE.Vector3(
+        p.pos.x - pickup.mesh.position.x, 0, p.pos.z - pickup.mesh.position.z
+      );
+      if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
+      dir.normalize();
+      const base = pickup.mesh.position.clone();
+      const dropPos = base.clone().addScaledVector(dir, 1.6);
+      dropPos.y = base.y;
+      const perp = new THREE.Vector3(dir.z, 0, -dir.x);
+
+      const w = WEAPONS[pickup.weaponId];
+      if (w) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
+      this._spawnAmmoLoot(dropPos.clone().addScaledVector(perp, 1.25));
+
+      this.audio.playPickup?.();
+      this._showBanner('CAISSE OUVERTE', w ? `${w.name} au sol` : '', 1.5);
+      return true;
+    }
+
+    // Munitions : recharge la réserve des armes à feu possédées
+    if (pickup.type === 'ammo') {
+      pickup.opened = true;
+      this.scene.remove(pickup.mesh);
+      if (pickup.ringMat) pickup.ringMat.dispose();
+      this.lootHitMeshes = this.lootHitMeshes.filter((m) => m !== pickup.hitbox);
+      this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
+
+      let gained = 0;
+      for (const id of [p.primaryId, p.pistolId]) {
+        const w = WEAPONS[id];
+        const st = p.ammo[id];
+        if (!w || !st || w.magSize <= 0) continue;
+        const add = Math.min(w.reserveAmmo - st.res, Math.ceil(w.reserveAmmo * 0.5));
+        if (add > 0) {
+          st.res += add;
+          gained += add;
+        }
+      }
+      this.audio.playPickup?.();
+      this._showBanner('MUNITIONS', gained > 0 ? `+${gained} balles en réserve` : 'Réserve déjà pleine', 1.2);
+      this._updateHUD();
+      return true;
+    }
+
+    // Arme au sol : équipe et échange l'arme du même emplacement
     const w = WEAPONS[pickup.weaponId];
     if (!w || (w.slot !== 1 && w.slot !== 2)) return false;
-    const p = this.player;
     pickup.opened = true;
 
     this.scene.remove(pickup.mesh);
@@ -264,7 +366,7 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
 
     this._equipWeapon(w.id);
     this.audio.playPickup?.();
-    this._showBanner(pickup.type === 'crate' ? 'CAISSE OUVERTE' : 'ARME RÉCUPÉRÉE', w.name, 1.5);
+    this._showBanner('ARME RÉCUPÉRÉE', w.name, 1.5);
     this._updateHUD();
     return true;
   };
