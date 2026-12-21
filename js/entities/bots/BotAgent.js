@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { BUY_ORDER_BY_TEAM, DIFFICULTY_PRESETS, GAME_CONFIG, WEAPONS } from '../../core/config.js';
 import { ENEMY_GLB_WEAPONS, ENEMY_MODEL_VARIANTS } from './constants.js';
 
+// Palette des bots en Battle Royale (chacun une couleur différente)
+const BOT_COLORS = [0xe4572e, 0x2e9be4, 0x7bc043, 0xf3b72f, 0xb05ad2, 0x3fbfae, 0xe05a8e, 0x8d6e4d];
+
 export class BotAgent {
   constructor(id, name, team, scene, map, difficultyKey, textures, models, modelAnimations) {
     this.id = id;
@@ -62,6 +65,7 @@ export class BotAgent {
     this.plantProgress = 0;
     this.defuseProgress = 0;
     this.lastKnownEnemyPos = null;
+    this.chaseTimer = 0;
     this.stuckTimer = 0;
     this.lastPos = new THREE.Vector3();
     this.lastLastPos = new THREE.Vector3();
@@ -98,6 +102,7 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.defuseProgress = 0;
     this.deathTimer = 0;
     this.lastKnownEnemyPos = null;
+    this.chaseTimer = 0;
 
     const w = WEAPONS[this.weaponId] || WEAPONS.usp;
     this.mag = w.magSize;
@@ -139,6 +144,24 @@ BotAgent.prototype.buyForRound = function () {
         break;
       }
     }
+  };
+
+BotAgent.prototype._tintColor = function () {
+    if (this.team !== 'BR') {
+      // 4v4 : on garde la couleur d'équipe, avec une nuance par bot
+      const base = new THREE.Color(this.team === 'CT' ? 0x3b7ec2 : 0xc44b32);
+      return base.offsetHSL(0, 0, ((this.id % 3) - 1) * 0.07).getHex();
+    }
+    // Battle Royale : une couleur franche par combattant
+    return BOT_COLORS[(this.id - 1) % BOT_COLORS.length];
+  };
+
+BotAgent.prototype._wantsWeapon = function (w) {
+    // Un bot préfère toujours mieux : primaire > pistolet, puis la valeur de l'arme
+    const cur = WEAPONS[this.weaponId];
+    if (!cur) return true;
+    if (w.slot < cur.slot) return true;
+    return w.slot === cur.slot && w.price > cur.price;
   };
 
 BotAgent.prototype.takeDamage = function (amount, isHeadshot) {

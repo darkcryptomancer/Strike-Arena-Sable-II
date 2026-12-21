@@ -270,6 +270,16 @@ StrikeArenaGame.prototype._tryLootInteraction = function () {
     return this._lootPickup(ref);
   };
 
+// Retire un butin de la scène et des listes de ramassage.
+StrikeArenaGame.prototype._consumeLootPickup = function (pickup) {
+    if (!pickup || pickup.opened) return;
+    pickup.opened = true;
+    if (pickup.mesh) this.scene.remove(pickup.mesh);
+    if (pickup.ringMat) pickup.ringMat.dispose();
+    this.lootHitMeshes = this.lootHitMeshes.filter((m) => m !== pickup.hitbox);
+    this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
+  };
+
 StrikeArenaGame.prototype._lootPickup = function (pickup) {
     if (!pickup || pickup.opened) return false;
     const p = this.player;
@@ -310,11 +320,7 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
 
     // Munitions : recharge la réserve des armes à feu possédées
     if (pickup.type === 'ammo') {
-      pickup.opened = true;
-      this.scene.remove(pickup.mesh);
-      if (pickup.ringMat) pickup.ringMat.dispose();
-      this.lootHitMeshes = this.lootHitMeshes.filter((m) => m !== pickup.hitbox);
-      this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
+      this._consumeLootPickup(pickup);
 
       let gained = 0;
       for (const id of [p.primaryId, p.pistolId]) {
@@ -336,12 +342,7 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
     // Arme au sol : équipe et échange l'arme du même emplacement
     const w = WEAPONS[pickup.weaponId];
     if (!w || (w.slot !== 1 && w.slot !== 2)) return false;
-    pickup.opened = true;
-
-    this.scene.remove(pickup.mesh);
-    if (pickup.ringMat) pickup.ringMat.dispose();
-    this.lootHitMeshes = this.lootHitMeshes.filter((m) => m !== pickup.hitbox);
-    this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
+    this._consumeLootPickup(pickup);
 
     const newAmmo = {
       mag: Math.max(1, Math.min(w.magSize, pickup.mag ?? w.magSize)),

@@ -409,6 +409,8 @@ StrikeArenaGame.prototype._botContext = function () {
       bombState: this.bombState,
       roundSiteTarget: this.roundSiteTarget,
       zone: this.zone,
+      lootPickups: this.lootPickups,
+      consumeLoot: (l) => this._consumeLootPickup(l),
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
       getEnemies: (team, caller) => this.getEnemies(team, caller),
       plantBomb: (bot, siteId) => this._plantBomb(bot, siteId),

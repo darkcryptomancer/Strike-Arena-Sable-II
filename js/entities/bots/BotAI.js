@@ -137,9 +137,11 @@ BotAgent.prototype.update = function (dt, ctx) {
       this.enemyTarget = bestEnemy.entity;
       this.lastKnownEnemyPos = bestEnemy.entity.pos.clone();
       this.seeEnemyTimer += dt;
+      this.chaseTimer = 4; // continue la poursuite quelques secondes après perte de vue
     } else {
       this.enemyTarget = null;
       this.seeEnemyTimer = Math.max(0, this.seeEnemyTimer - dt * 1.5);
+      this.chaseTimer = Math.max(0, (this.chaseTimer || 0) - dt);
     }
 
     // 1bis. Ramassage de la C4 tombée (équipe T)
@@ -147,6 +149,32 @@ BotAgent.prototype.update = function (dt, ctx) {
       const dBomb = Math.hypot(ctx.bombState.pos.x - this.pos.x, ctx.bombState.pos.z - this.pos.z);
       if (dBomb < 1.8) {
         ctx.pickupBomb(this);
+      }
+    }
+
+    // 1ter. Ramassage du butin à portée : meilleure arme ou munitions si réserve basse
+    if (ctx.lootPickups) {
+      for (const l of [...ctx.lootPickups]) {
+        if (l.opened || l.type === 'crate' || !l.mesh) continue;
+        const dx = l.mesh.position.x - this.pos.x;
+        const dz = l.mesh.position.z - this.pos.z;
+        if (dx * dx + dz * dz > 1.7) continue; // ~1.3 m
+        if (l.type === 'weapon') {
+          const w = WEAPONS[l.weaponId];
+          if (!w || !this._wantsWeapon(w)) continue;
+          this.weaponId = w.id;
+          this.mag = Math.max(1, Math.min(w.magSize, l.mag ?? w.magSize));
+          this.reserve = Math.max(0, l.reserve ?? w.reserveAmmo);
+          this.reloadTimer = 0;
+          this._syncModelWeapon();
+        } else if (l.type === 'ammo') {
+          const w = WEAPONS[this.weaponId];
+          if (!w || w.magSize <= 0 || this.reserve >= w.reserveAmmo * 0.6) continue;
+          this.reserve = Math.min(w.reserveAmmo, this.reserve + Math.ceil(w.reserveAmmo * 0.5));
+        } else {
+          continue;
+        }
+        ctx.consumeLoot(l);
       }
     }
 
@@ -228,6 +256,28 @@ BotAgent.prototype.update = function (dt, ctx) {
         this.pathRecalcTimer -= dt;
         this.pitch += (0 - this.pitch) * Math.min(1, dt * 5);
 
+        // Butin utile le plus proche (meilleure arme ou munitions si réserve basse)
+        let lootTarget = null;
+        if (ctx.lootPickups) {
+          let bestD2 = 22 * 22;
+          for (const l of ctx.lootPickups) {
+            if (l.opened || l.type === 'crate' || !l.mesh) continue;
+            const d2 = (l.mesh.position.x - this.pos.x) ** 2 + (l.mesh.position.z - this.pos.z) ** 2;
+            if (d2 >= bestD2) continue;
+            if (l.type === 'weapon') {
+              const w = WEAPONS[l.weaponId];
+              if (!w || !this._wantsWeapon(w)) continue;
+            } else if (l.type === 'ammo') {
+              const w = WEAPONS[this.weaponId];
+              if (!w || w.magSize <= 0 || this.reserve >= w.reserveAmmo * 0.6) continue;
+            } else {
+              continue;
+            }
+            bestD2 = d2;
+            lootTarget = l;
+          }
+        }
+
         const bombDroppedForT = this.team === 'T' && !this.hasBomb && ctx.bombState.dropped && !ctx.bombState.planted;
         const distDropped = bombDroppedForT
           ? Math.hypot(ctx.bombState.pos.x - this.pos.x, ctx.bombState.pos.z - this.pos.z)
@@ -257,6 +307,27 @@ BotAgent.prototype.update = function (dt, ctx) {
             moveX = dx / dist;
             moveZ = dz / dist;
             this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+          }
+        } else if (this.chaseTimer > 0 && this.lastKnownEnemyPos) {
+          // Poursuite : rejoint la dernière position connue de l'ennemi
+          const chaseNode = this.map.getNearestNavNode(this.lastKnownEnemyPos);
+          if (this.targetNodeId !== chaseNode || !this.path.length) {
+            this.targetNodeId = chaseNode;
+            this.path = this.map.findPath(this.pos, chaseNode);
+          }
+          if (this.path.length <= 1) {
+            // Déjà sur le nœud visé : cap direct sur la position exacte
+            this.path = [new THREE.Vector3(this.lastKnownEnemyPos.x, 0, this.lastKnownEnemyPos.z)];
+          }
+        } else if (lootTarget) {
+          // Va chercher le butin utile repéré
+          const lootNode = this.map.getNearestNavNode(lootTarget.mesh.position);
+          if (this.targetNodeId !== lootNode || !this.path.length) {
+            this.targetNodeId = lootNode;
+            this.path = this.map.findPath(this.pos, lootNode);
+          }
+          if (this.path.length <= 1) {
+            this.path = [new THREE.Vector3(lootTarget.mesh.position.x, 0, lootTarget.mesh.position.z)];
           }
         } else {
           if (bombDroppedForT) {

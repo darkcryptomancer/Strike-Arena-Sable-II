@@ -26,6 +26,7 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
 
       // Matériaux principaux à teinter selon l'équipe (un par variante)
       const TEAM_TINT_MATERIALS = new Set(['Enemy_Red', 'Character_Main', 'Hazmat_Main', 'Red']);
+      const tint = this._tintColor();
 
       this.characterModel.traverse((child) => {
         if (child.isMesh) {
@@ -35,7 +36,7 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
           if (child.material) {
             const m = child.material.clone();
             if (TEAM_TINT_MATERIALS.has(m.name)) {
-              m.color.setHex(this.team === 'CT' ? 0x3b7ec2 : 0xc44b32);
+              m.color.setHex(tint);
               this.tintMaterials.push(m);
             }
             child.material = m;
@@ -112,7 +113,7 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
       const helmetTex = textures?.metal_plate?.clone();
       if (helmetTex) { helmetTex.repeat.set(1.5, 1); helmetTex.needsUpdate = true; }
 
-      this.matUniform = new THREE.MeshStandardMaterial({ color: t.colorHex, roughness: 0.85, metalness: 0.05, map: uniformTex });
+      this.matUniform = new THREE.MeshStandardMaterial({ color: this._tintColor(), roughness: 0.85, metalness: 0.05, map: uniformTex });
       this.matVest = new THREE.MeshStandardMaterial({ color: t.accentHex, roughness: 0.6, metalness: 0.3, map: vestTex });
       this.matSkin = new THREE.MeshStandardMaterial({ color: t.skinHex, roughness: 0.75 });
       this.matHelmet = new THREE.MeshStandardMaterial({ color: t.helmetHex, roughness: 0.5, metalness: 0.4, map: helmetTex });
