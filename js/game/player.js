@@ -60,6 +60,18 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     this.viewModel.setVisible(true);
   };
 
+StrikeArenaGame.prototype._startMantle = function (ledge) {
+    const p = this.player;
+    p.mantleTimer = 0.32;
+    p.mantleDuration = 0.32;
+    p.mantleFrom = p.pos.clone();
+    p.mantleTo = new THREE.Vector3(ledge.x, ledge.y + 0.02, ledge.z);
+    p.velY = 0;
+    p.onGround = false;
+    p.ads = false;
+    this.audio.playFootstep('stone', null, 0.5);
+  };
+
 StrikeArenaGame.prototype._equipWeapon = function (id) {
     if (id === 'he' && this.player.heCount <= 0) return;
     if (id === 'flash' && this.player.flashCount <= 0) return;
@@ -573,14 +585,41 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       }
     }
 
-    // Gravité & collisions
-    p.velY -= GAME_CONFIG.gravity * dt;
-    p.pos.y += p.velY * dt;
-    const h = p.crouching ? 1.26 : GAME_CONFIG.playerHeight;
-    const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, h, p.velY);
-    if (col.onGround) {
+    // Hissage (mantle) façon Warzone : saut contre un rebord → on se hisse dessus
+    const sinY = Math.sin(p.yaw);
+    const cosY = Math.cos(p.yaw);
+    const moveDirX = -sinY * fwd + cosY * strafe;
+    const moveDirZ = -cosY * fwd - sinY * strafe;
+    if (p.mantleTimer > 0) {
+      p.mantleTimer = Math.max(0, p.mantleTimer - dt);
+      const t = 1 - p.mantleTimer / p.mantleDuration;
+      const k = t * t * (3 - 2 * t); // smoothstep
+      p.pos.x = p.mantleFrom.x + (p.mantleTo.x - p.mantleFrom.x) * k;
+      p.pos.z = p.mantleFrom.z + (p.mantleTo.z - p.mantleFrom.z) * k;
+      p.pos.y = p.mantleFrom.y + (p.mantleTo.y - p.mantleFrom.y) * Math.min(1, k * 1.35);
       p.velY = 0;
-      p.onGround = true;
+      if (p.mantleTimer <= 0) {
+        p.pos.copy(p.mantleTo);
+        p.onGround = true;
+      }
+    } else if (!p.onGround && rawLen > 0.2 && p.velY <= 2.5) {
+      const ledge = this.map.findMantleLedge(
+        p.pos, GAME_CONFIG.playerRadius, GAME_CONFIG.playerHeight, 1.05,
+        { x: moveDirX, z: moveDirZ }
+      );
+      if (ledge) this._startMantle(ledge);
+    }
+
+    // Gravité & collisions
+    if (p.mantleTimer <= 0) {
+      p.velY -= GAME_CONFIG.gravity * dt;
+      p.pos.y += p.velY * dt;
+      const h = p.crouching ? 1.26 : GAME_CONFIG.playerHeight;
+      const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, h, p.velY);
+      if (col.onGround) {
+        p.velY = 0;
+        p.onGround = true;
+      }
     }
 
     // Ramasser bombe tombée (si T)

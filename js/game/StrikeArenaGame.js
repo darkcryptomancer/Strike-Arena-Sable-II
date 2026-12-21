@@ -161,6 +161,7 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       pos: new THREE.Vector3(0, 0, -37),
       velY: 0,
       onGround: true,
+      mantleTimer: 0,
       yaw: 0,
       pitch: 0,
       recoilPitch: 0,

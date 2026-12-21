@@ -234,6 +234,65 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
     return h;
   };
 
+  // Cherche un rebord franchissable devant le joueur (hissage / mantle).
+  // Retourne { x, z, y } du point d'atterrissage sur le dessus, ou null.
+  TacticalMap.prototype.findMantleLedge = function (pos, radius, height, maxRise, moveDir = null) {
+    const cands = this._collectCandidates(
+      pos.x - radius - 0.8, pos.x + radius + 0.8,
+      pos.z - radius - 0.8, pos.z + radius + 0.8, []
+    );
+    let best = null;
+    for (const c of cands) {
+      const rise = c.maxY - pos.y;
+      if (rise < 0.3 || rise > maxRise) continue;
+      if (c.maxY < 0.4) continue; // marche basse : gérée par le step-up existant
+
+      const closestX = Math.max(c.minX, Math.min(pos.x, c.maxX));
+      const closestZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+      let dx = pos.x - closestX;
+      let dz = pos.z - closestZ;
+      let d = Math.hypot(dx, dz);
+      if (d > radius + 0.4) continue;
+
+      if (d > 1e-4) {
+        dx /= d;
+        dz /= d;
+        // Il faut pousser vers l'obstacle, pas latéralement ou à l'opposé
+        if (moveDir && dx * -moveDir.x + dz * -moveDir.z < 0.35) continue;
+      } else {
+        // Centre déjà dans l'empreinte : viser la face la plus proche
+        const left = pos.x - c.minX, right = c.maxX - pos.x, front = pos.z - c.minZ, back = c.maxZ - pos.z;
+        const m = Math.min(left, right, front, back);
+        dx = m === left ? -1 : m === right ? 1 : 0;
+        dz = m === front ? -1 : m === back ? 1 : 0;
+        d = 0;
+      }
+
+      // Point d'atterrissage sur le dessus de l'obstacle
+      const clampAxis = (v, min, max) => (max - min > 0.8
+        ? Math.max(min + 0.3, Math.min(max - 0.3, v))
+        : (min + max) / 2);
+      const tx = clampAxis(pos.x - dx * (d + 0.55), c.minX, c.maxX);
+      const tz = clampAxis(pos.z - dz * (d + 0.55), c.minZ, c.maxZ);
+
+      // Espace libre au-dessus du rebord pour le gabarit du joueur ?
+      let blocked = false;
+      for (const o of cands) {
+        if (o === c) continue;
+        if (o.maxY <= c.maxY + 0.05) continue;
+        if (o.minY >= c.maxY + height - 0.1) continue;
+        if (tx + radius > o.minX && tx - radius < o.maxX && tz + radius > o.minZ && tz - radius < o.maxZ) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
+
+      if (!best || rise < best.rise) best = { x: tx, z: tz, y: c.maxY, rise };
+    }
+    return best;
+  };
+
   // Résolution collision cylindre vs AABB + rampes (mouvement fluide + saut sur caisses)
 TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY) {
     let onGround = false;
@@ -257,8 +316,8 @@ TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY
 
       if (distSq >= radius * radius) continue;
 
-      // Est-on au-dessus de l'obstacle ?
-      if (pos.y >= c.maxY - 0.35 && velocityY <= 0.5) {
+      // Est-on au-dessus de l'obstacle ? (même en montée : on laisse passer le saut)
+      if (pos.y >= c.maxY - 0.35) {
         if (c.maxY > groundY) {
           groundY = c.maxY;
         }
