@@ -57,14 +57,19 @@ StrikeArenaGame.prototype._toggleParachute = function () {
   if (!p.dropState) return;
   if (p.dropState === 'freefall') {
     p.dropState = 'canopy';
-    p.velY = Math.min(p.velY, -4);
+    // Frein immédiat à l'ouverture : la voile ne conserve pas la vitesse de chute libre
+    p.velY = Math.max(p.velY, -DROP_CONFIG.chuteFallSpeed);
     if (this.canopyMesh) this.canopyMesh.visible = true;
     this.audio.playParachute(true);
+    this.gamepad.rumble(70, 0.2, 0.3);
   } else {
+    // Trop près du sol, larguer la voile est un aller simple au crash : on ignore
+    if (p.dropAlt > 0 && p.dropAlt < 15) return;
     p.dropState = 'freefall';
     p.dropCutCooldown = 2.0; // empêche une réouverture automatique immédiate
     if (this.canopyMesh) this.canopyMesh.visible = false;
     this.audio.playParachute(false);
+    this.gamepad.rumble(45, 0.12, 0.2);
   }
 };
 
@@ -73,6 +78,12 @@ StrikeArenaGame.prototype._toggleParachute = function () {
 StrikeArenaGame.prototype._updateDrop = function (dt) {
   const p = this.player;
   const cfg = DROP_CONFIG;
+
+  // Altitude au-dessus du sol, mise à jour avant les entrées : sert à l'ouverture
+  // automatique, au HUD et à la garde de largage volontaire.
+  const ground = Math.max(0, this.map.rampHeightAt(p.pos.x, p.pos.z));
+  const alt = Math.max(0, p.pos.y - ground);
+  p.dropAlt = alt;
 
   // Manette : stick droit = caméra, Start = pause (la branche manette habituelle
   // de _updatePlayer n'est pas atteinte pendant le largage)
@@ -109,16 +120,17 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   const rx = Math.cos(p.yaw);
   const rz = -Math.sin(p.yaw);
 
-  const ground = Math.max(0, this.map.rampHeightAt(p.pos.x, p.pos.z));
-  const alt = Math.max(0, p.pos.y - ground);
-  p.dropAlt = alt;
-
   if (p.dropCutCooldown > 0) p.dropCutCooldown = Math.max(0, p.dropCutCooldown - dt);
 
   if (p.dropState === 'canopy') {
-    // Voile : descente lente, avance permanente, virage/décalage au stick
-    p.velY += (-cfg.chuteFallSpeed - p.velY) * Math.min(1, dt * 2.5);
-    const spd = cfg.chuteForwardSpeed + fwd * 5;
+    // Voile : descente lente, avance permanente, virage/décalage au stick.
+    // Regard vers le sol = piqué ; tirer le stick en arrière freine (flair) pour
+    // poser plus doucement.
+    const dive = Math.max(-0.6, Math.min(1, -p.pitch / 1.2));
+    const flare = fwd < 0 ? -fwd : 0;
+    const targetFall = cfg.chuteFallSpeed * Math.max(0.45, 1 + dive * 0.85 - flare * 0.4);
+    p.velY += (-targetFall - p.velY) * Math.min(1, dt * 3);
+    const spd = Math.max(2.5, cfg.chuteForwardSpeed + fwd * 7 + dive * 4);
     p.pos.x += (fx * spd + rx * strafe * cfg.chuteStrafe) * dt;
     p.pos.z += (fz * spd + rz * strafe * cfg.chuteStrafe) * dt;
   } else {

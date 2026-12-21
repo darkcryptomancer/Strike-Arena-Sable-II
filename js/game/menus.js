@@ -197,7 +197,7 @@ StrikeArenaGame.prototype._resumePlay = function (fromGamepad = false) {
     $('pause-menu').classList.add('hidden');
     $('buy-menu').classList.add('hidden');
     this.screen = 'playing';
-    $('crosshair').classList.toggle('hidden', this.player.scoped);
+    $('crosshair').classList.toggle('hidden', this.player.scoped || !!this.player.dropState);
     if (!fromGamepad) {
       this.lastStartedWithGamepad = false;
       this._requestLock();
