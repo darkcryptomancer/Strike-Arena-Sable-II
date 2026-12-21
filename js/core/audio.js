@@ -16,6 +16,7 @@ const SFX_URLS = {
   step_stone_1: 'assets/sfx/step_stone_1.wav',
   step_stone_2: 'assets/sfx/step_stone_2.wav',
   step_stone_3: 'assets/sfx/step_stone_3.wav',
+  open_crate: 'assets/sfx/open_crate.wav',
 };
 
 export class AudioEngine {
@@ -344,6 +345,13 @@ export class AudioEngine {
     this.ensureContext();
     this._playTone(620, 880, 0.07, 0.2, 'triangle');
     this._playTone(1180, 1480, 0.09, 0.16, 'sine', 0.06);
+  }
+
+  // Ouverture d'une caisse de butin
+  playOpenCrate() {
+    this.ensureContext();
+    const ok = this._playBuffer('open_crate', { volume: 0.85, rate: 0.96 + Math.random() * 0.08 });
+    if (!ok) this.playPickup();
   }
 
   // Déploiement / largage du parachute : souffle d'air

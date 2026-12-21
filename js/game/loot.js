@@ -313,7 +313,7 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
       if (w) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
       this._spawnAmmoLoot(dropPos.clone().addScaledVector(perp, 1.25));
 
-      this.audio.playPickup?.();
+      this.audio.playOpenCrate?.();
       this._showBanner('CAISSE OUVERTE', w ? `${w.name} au sol` : '', 1.5);
       return true;
     }
