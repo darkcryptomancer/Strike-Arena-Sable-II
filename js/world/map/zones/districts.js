@@ -1,6 +1,7 @@
 // Nouveaux quartiers bâtis avec les kits GLB CC0 (Kenney via shooter-asset-library)
 // Ce module étend TacticalMap.prototype ; il est importé par world/map/index.js.
 import { TacticalMap } from '../TacticalMap.js';
+import { door, win } from '../openings.js';
 
 // Pose une grille de rues : carrefours + segments entre carrefours,
 // sans aucun chevauchement de surfaces (évite le z-fighting).
@@ -48,7 +49,14 @@ TacticalMap.prototype._buildKitDistricts = function () {
   // -------------------------------------------------------------------------
   const shopXs = [-74, -52, -30, 24, 46, 68];
   shopXs.forEach((x, i) => {
-    put(SHOP_KEYS[i % SHOP_KEYS.length], x, -102, 8.5 + (i % 3) * 1.8, i < 3 ? 0 : Math.PI, 'shop');
+    if (i === 1 || i === 4) {
+      // Boutique habitable (intérieur + porte côté trottoir nord)
+      this._roomShell(x, -102, 12, 10, 7.5, 'wallAccent',
+        { n: [door(x), win(x - 3.2), win(x + 3.2)], s: [win(x)] },
+        { tag: 'shop' });
+    } else {
+      put(SHOP_KEYS[i % SHOP_KEYS.length], x, -102, 13 + (i % 3) * 2, i < 3 ? 0 : Math.PI, 'shop');
+    }
   });
   const walkOpts = { collide: false, castShadow: false, radar: false };
   for (const z of [-96, -108]) {
@@ -72,10 +80,14 @@ TacticalMap.prototype._buildKitDistricts = function () {
     for (let j = 0; j + 1 < resZ.length; j++) {
       const cx = (GRID_X[i] + GRID_X[i + 1]) / 2;
       const cz = (resZ[j] + resZ[j + 1]) / 2;
-      for (const [ox, oz] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) {
-        put(HOUSE_KEYS[hi % HOUSE_KEYS.length], cx + ox, cz + oz, 5.2 + (hi % 4) * 0.5, (hi % 4) * (Math.PI / 2), 'house');
+      for (const [ox, oz] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) {
+        put(HOUSE_KEYS[hi % HOUSE_KEYS.length], cx + ox, cz + oz, 9.5 + (hi % 4) * 0.8, (hi % 4) * (Math.PI / 2), 'house');
         hi++;
       }
+      // Cour intérieure : arbres et jardinières
+      this._addTree(cx, cz, 'tree', 5.5);
+      this._addTree(cx - 4, cz + 3, 'q_common_1', 4.5);
+      this._addProp('planter_wood', cx + 4, cz - 3, { targetH: 1.2, rotY: 0, tag: 'planter' });
     }
   }
   // Jardins le long des avenues
@@ -96,19 +108,16 @@ TacticalMap.prototype._buildKitDistricts = function () {
     for (let j = 0; j + 1 < indZ.length; j++) {
       const cx = (GRID_X[i] + GRID_X[i + 1]) / 2;
       const cz = (indZ[j] + indZ[j + 1]) / 2;
-      put(FACTORY_KEYS[fi % FACTORY_KEYS.length], cx - 9, cz, 8 + (fi % 3) * 1.5, (fi % 2) * Math.PI, 'factory');
-      put(FACTORY_KEYS[(fi + 2) % FACTORY_KEYS.length], cx + 10, cz + 3, 6.5 + (fi % 2) * 1.5, ((fi + 1) % 2) * Math.PI, 'factory');
+      put(FACTORY_KEYS[fi % FACTORY_KEYS.length], cx - 9, cz, 13 + (fi % 3) * 2, (fi % 2) * Math.PI, 'factory');
+      put(FACTORY_KEYS[(fi + 2) % FACTORY_KEYS.length], cx + 10, cz + 3, 11 + (fi % 2) * 2, ((fi + 1) % 2) * Math.PI, 'factory');
       fi += 2;
     }
   }
   // Dalle béton sous la zone industrielle
   this._addBox(-134, 0.001, -77, 86, 0.004, 40, 'floorConcrete', { collide: false, castShadow: false, radar: false });
   // Décors industriels
-  this._addProp('fac_pipe', -120, -70, { targetH: 3.2, rotY: 0, tag: 'pipe', surface: 'metal' });
+  this._addProp('fac_pipe', -120, -60, { targetH: 3.2, rotY: 0, tag: 'pipe', surface: 'metal' });
   this._addProp('fac_hopper', -104, -88, { targetH: 4.5, rotY: 0.4, tag: 'hopper', surface: 'metal' });
-  this._addProp('fac_machine', -160, -80, { targetH: 3.2, rotY: -0.3, tag: 'machine', surface: 'metal' });
-  this._addProp('fac_cog_a', -96, -62, { targetH: 2.8, rotY: 0.5, tag: 'cog', surface: 'metal' });
-  this._addProp('toon_container_long', -146, -66, { targetLen: 6, rotY: 0, tag: 'container', surface: 'metal' });
   this._addProp('toon_container_small', -150, -88, { targetLen: 4, rotY: Math.PI / 2, tag: 'container', surface: 'metal' });
 
   // -------------------------------------------------------------------------
@@ -122,14 +131,12 @@ TacticalMap.prototype._buildKitDistricts = function () {
     for (let j = 0; j + 1 < neZ.length; j++) {
       const cx = (neX[i] + neX[i + 1]) / 2;
       const cz = (neZ[j] + neZ[j + 1]) / 2;
-      put(FACTORY_KEYS[ni % FACTORY_KEYS.length], cx, cz - 6, 8 + (ni % 3) * 2, (ni % 2) * Math.PI, 'factory');
-      put(FACTORY_KEYS[(ni + 3) % FACTORY_KEYS.length], cx, cz + 8, 7 + (ni % 2) * 2, ((ni + 1) % 2) * Math.PI, 'factory');
+      put(FACTORY_KEYS[ni % FACTORY_KEYS.length], cx, cz - 10, 13 + (ni % 3) * 2.5, (ni % 2) * Math.PI, 'factory');
+      put(FACTORY_KEYS[(ni + 3) % FACTORY_KEYS.length], cx, cz + 10, 11 + (ni % 2) * 2, ((ni + 1) % 2) * Math.PI, 'factory');
       ni += 2;
     }
   }
-  this._addProp('fac_machine_fort', 60, 128, { targetH: 3.4, rotY: 0.2, tag: 'machine', surface: 'metal' });
-  this._addProp('fac_cog_b', 80, 170, { targetH: 2.2, rotY: -0.2, tag: 'cog', surface: 'metal' });
-  this._addProp('toon_container_long', 68, 118, { targetLen: 6, rotY: Math.PI / 2, tag: 'container', surface: 'metal' });
+  this._addProp('toon_container_long', 50, 185, { targetLen: 6, rotY: Math.PI / 2, tag: 'container', surface: 'metal' });
 
   // -------------------------------------------------------------------------
   // 4. Tours pour la silhouette de la ville (skyline)
@@ -159,10 +166,30 @@ TacticalMap.prototype._buildKitDistricts = function () {
     this._addProp(key, x, z, { targetH: h, rotY, tag: 'car', surface: 'metal' });
   car('car_sedan', -160, 33, 0, 1.5);
   car('car_suv', -120, 33, 0, 1.6);
-  car('car_van', -96, 39, Math.PI / 2, 1.8);
+  car('car_van', -96, 34, Math.PI / 2, 1.8);
   car('car_taxi', 112, -22, 0, 1.5);
   car('car_police', 120, -44, Math.PI / 2, 1.5);
   car('car_truck', -110, -100, Math.PI / 2, 2.4);
   car('car_van', -20, -104, Math.PI / 2, 1.8);
-  car('car_suv', 46, -102, 0, 1.6);
+  car('car_suv', 46, -92, 0, 1.6);
+
+  // -------------------------------------------------------------------------
+  // 7. Faubourg nord : deux rangées de maisons le long d'une avenue, entre la
+  //    vieille ville et les collines (comble la grande zone vide).
+  // -------------------------------------------------------------------------
+  this._addBox(-95, 0.01, 106, 100, 0.02, 8, 'asphalt', { collide: false, castShadow: false, radar: false });
+  let nwi = 0;
+  for (let x = -140; x <= -50; x += 22) {
+    put(HOUSE_KEYS[nwi % HOUSE_KEYS.length], x, 96, 9.5 + (nwi % 3), Math.PI, 'house');
+    if (nwi % 2 === 0) {
+      // Maison habitable : porte côté avenue, fenêtres
+      this._roomShell(x, 116, 10, 9, 7, 'wallPlaster',
+        { s: [door(x), win(x - 2.8), win(x + 2.8)], n: [win(x)], e: [], w: [] },
+        { tag: 'house' });
+    } else {
+      put(HOUSE_KEYS[(nwi + 3) % HOUSE_KEYS.length], x, 116, 9 + (nwi % 3), 0, 'house');
+    }
+    nwi++;
+  }
+  for (const x of [-140, -104, -68]) this._addLamp(x, 106, 0, 1);
 };
