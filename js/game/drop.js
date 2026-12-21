@@ -60,7 +60,7 @@ StrikeArenaGame.prototype._toggleParachute = function () {
     // Frein immédiat à l'ouverture : la voile ne conserve pas la vitesse de chute libre
     p.velY = Math.max(p.velY, -DROP_CONFIG.chuteFallSpeed);
     if (this.canopyMesh) this.canopyMesh.visible = true;
-    this.audio.playParachute(true);
+    this.audio.playParachuteOpened();
     this.gamepad.rumble(70, 0.2, 0.3);
   } else {
     // Trop près du sol, larguer la voile est un aller simple au crash : on ignore

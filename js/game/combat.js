@@ -428,6 +428,10 @@ StrikeArenaGame.prototype._botContext = function () {
         const surf = zone !== 'Sable II' ? 'stone' : 'sand';
         this.audio.playFootstep(surf, { pos: bot.pos, ...listener });
       },
+      playParachuteOpened: (bot) => {
+        const listener = this._getListenerInfo();
+        this.audio.playParachuteOpened({ pos: bot.pos, ...listener });
+      },
       handleBotShot: (bot, w, origin, dir) => {
         const listener = this._getListenerInfo();
         this.audio.playGunshot(w.sound, { pos: origin, ...listener });

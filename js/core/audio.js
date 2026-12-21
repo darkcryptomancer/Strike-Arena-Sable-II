@@ -17,6 +17,7 @@ const SFX_URLS = {
   step_stone_2: 'assets/sfx/step_stone_2.wav',
   step_stone_3: 'assets/sfx/step_stone_3.wav',
   open_crate: 'assets/sfx/open_crate.wav',
+  parachute_opened: 'assets/sfx/parachute_opened.wav',
 };
 
 export class AudioEngine {
@@ -359,6 +360,20 @@ export class AudioEngine {
     this.ensureContext();
     this._playNoiseBurst(deploy ? 0.55 : 0.3, deploy ? 620 : 900, deploy ? 0.3 : 0.18, 0, 'lowpass');
     if (deploy) this._playTone(180, 320, 0.4, 0.1, 'sine', 0.08);
+  }
+
+  // Ouverture effective du parachute (joueur ou bot), avec sample dédié
+  playParachuteOpened(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 90)
+      : { gain: 1, pan: 0 };
+    const ok = this._playBuffer('parachute_opened', {
+      volume: gain * 0.9,
+      rate: 0.97 + Math.random() * 0.06,
+      pan,
+    });
+    if (!ok) this.playParachute(true);
   }
 
   playBuy() {

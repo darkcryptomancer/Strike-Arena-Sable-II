@@ -438,7 +438,11 @@ BotAgent.prototype.update = function (dt, ctx) {
     const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
     this.onGround = col.onGround;
     if (col.onGround) this.velY = 0;
-    if (this.canopy) this.canopy.visible = !this.onGround && this.pos.y > 1.0;
+    if (this.canopy) {
+      const showCanopy = !this.onGround && this.pos.y > 1.0;
+      if (showCanopy && !this.canopy.visible && this.velY < 0) ctx.playParachuteOpened?.(this);
+      this.canopy.visible = showCanopy;
+    }
 
     // Animation jambes (fallback) ou clips GLB + position visuelle
     if (this.leftLeg && this.rightLeg) {
