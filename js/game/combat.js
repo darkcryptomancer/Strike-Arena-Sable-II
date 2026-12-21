@@ -132,7 +132,13 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee) {
         }
       } else if (!isMelee) {
         this._spawnBulletHole(hit.point, hit.face?.normal);
-        this._spawnParticles(hit.point, hit.object.userData?.surface === 'wood' ? 0xb0844f : 0xdccaa4, 5, 2.6);
+        const surface = hit.object.userData?.surface;
+        if (surface === 'metal') {
+          this.audio.playMetalImpact({ pos: hit.point, ...this._getListenerInfo() });
+          this._spawnParticles(hit.point, 0xffd27a, 6, 3.4);
+        } else {
+          this._spawnParticles(hit.point, surface === 'wood' ? 0xb0844f : 0xdccaa4, 5, 2.6);
+        }
       }
     }
 

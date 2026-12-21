@@ -18,6 +18,7 @@ const SFX_URLS = {
   step_stone_3: 'assets/sfx/step_stone_3.wav',
   open_crate: 'assets/sfx/open_crate.wav',
   parachute_opened: 'assets/sfx/parachute_opened.wav',
+  bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
 };
 
 export class AudioEngine {
@@ -346,6 +347,20 @@ export class AudioEngine {
     this.ensureContext();
     this._playTone(620, 880, 0.07, 0.2, 'triangle');
     this._playTone(1180, 1480, 0.09, 0.16, 'sine', 0.06);
+  }
+
+  // Impact de balle sur du métal
+  playMetalImpact(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 70)
+      : { gain: 1, pan: 0 };
+    const ok = this._playBuffer('bullet_loud_metal_impact', {
+      volume: gain * 0.8,
+      rate: 0.94 + Math.random() * 0.12,
+      pan,
+    });
+    if (!ok) this._playTone(1650, 900, 0.06, 0.12 * gain, 'square');
   }
 
   // Ouverture d'une caisse de butin
