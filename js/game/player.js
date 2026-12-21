@@ -246,6 +246,7 @@ StrikeArenaGame.prototype._tryStartTacticalSprint = function (source = 'key') {
 
 StrikeArenaGame.prototype._updatePlayer = function (dt) {
     const p = this.player;
+    this._playerSpeed = 0;
     if (this.gamepad.connected && !p.alive) {
       if (this.gamepad.pressed(GP.START)) {
         this._openPause();
@@ -556,6 +557,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       const dz = (-cos * fwd - sin * strafe) * speed * clampedLen * dt;
       p.pos.x += dx;
       p.pos.z += dz;
+      this._playerSpeed = Math.hypot(dx, dz) / dt;
       moveNorm = (speed * clampedLen) / GAME_CONFIG.runSpeed;
 
       if (p.onGround && !p.walking && !p.crouching && clampedLen > 0.55) {

@@ -452,7 +452,9 @@ StrikeArenaGame.prototype._botContext = function () {
           const proj = toA.dot(dir);
           if (proj < 0 || proj > closestDist) continue;
           const perp = toA.clone().addScaledVector(dir, -proj).length();
-          if (perp < 0.48) {
+          // Un joueur qui se déplace est plus dur à toucher (les bots ne mènent pas leur tir)
+          const evade = a.isPlayer ? Math.max(0.55, 1 - (this._playerSpeed || 0) * 0.055) : 1;
+          if (perp < 0.48 * evade) {
             closestDist = proj;
             closestActor = a;
             const headPos = new THREE.Vector3(a.pos.x, a.pos.y + 1.54, a.pos.z);

@@ -40,6 +40,8 @@ export class BotAgent {
     this.reserve = WEAPONS[this.weaponId].reserveAmmo;
     this.fireCooldown = 0;
     this.reloadTimer = 0;
+    this.burstLeft = 0;
+    this.burstPause = 0;
 
     this.pos = new THREE.Vector3();
     this.velY = 0;
@@ -98,6 +100,8 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.blindTimer = 0;
     this.fireCooldown = 0.25;
     this.reloadTimer = 0;
+    this.burstLeft = 0;
+    this.burstPause = 0;
     this.plantProgress = 0;
     this.defuseProgress = 0;
     this.deathTimer = 0;

@@ -75,6 +75,7 @@ BotAgent.prototype.update = function (dt, ctx) {
 
     if (this.blindTimer > 0) this.blindTimer -= dt;
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
+    if (this.burstPause > 0) this.burstPause -= dt;
 
     // Régénération lente de la vie (style Warzone) après un délai sans dégât ; l'armure ne régénère pas
     this.timeSinceDamage += dt;
@@ -239,20 +240,27 @@ BotAgent.prototype.update = function (dt, ctx) {
           moveZ += Math.cos(this.yaw) * 0.45;
         }
 
-        // Tir si délai de réaction écoulé
+        // Tir par rafales si délai de réaction écoulé
         if (
           this.seeEnemyTimer >= this.diff.reactionTime &&
           this.fireCooldown <= 0 &&
-          this.reloadTimer <= 0
+          this.reloadTimer <= 0 &&
+          this.burstPause <= 0
         ) {
           if (this.mag <= 0) {
             if (this.reserve > 0) this.reloadTimer = WEAPONS[this.weaponId].reloadTime;
           } else {
+            if (this.burstLeft <= 0) this.burstLeft = this.diff.burstLen;
             this._shootAt(bestEnemy, ctx);
+            this.burstLeft--;
+            if (this.burstLeft <= 0) {
+              this.burstPause = this.diff.burstPause * (0.7 + Math.random() * 0.6);
+            }
           }
         }
       } else {
         // Navigation par waypoints
+        this.burstLeft = 0;
         this.pathRecalcTimer -= dt;
         this.pitch += (0 - this.pitch) * Math.min(1, dt * 5);
 
@@ -462,11 +470,16 @@ BotAgent.prototype._shootAt = function (targetInfo, ctx) {
     this.muzzleFlashTimer = 0.05;
 
     const origin = this.getEyePos();
-    const aim = targetInfo.eye.clone();
-    const distSpread = this.diff.aimSpread * (0.6 + targetInfo.dist * 0.018);
-    aim.x += (Math.random() - 0.5) * distSpread * targetInfo.dist * 0.3;
-    aim.y += (Math.random() - 0.5) * distSpread * targetInfo.dist * 0.25;
-    aim.z += (Math.random() - 0.5) * distSpread * targetInfo.dist * 0.3;
+    // Vise le centre du volume de collision du corps (1.05 m), pas les yeux
+    const aim = new THREE.Vector3(
+      targetInfo.entity.pos.x,
+      targetInfo.entity.pos.y + 1.05,
+      targetInfo.entity.pos.z
+    );
+    const aimErr = this.diff.aimErr + targetInfo.dist * this.diff.aimErrGrowth;
+    aim.x += (Math.random() - 0.5) * 2 * aimErr;
+    aim.y += (Math.random() - 0.5) * 2 * aimErr * 0.8;
+    aim.z += (Math.random() - 0.5) * 2 * aimErr;
     const dir = aim.sub(origin).normalize();
 
     ctx.handleBotShot(this, w, origin, dir, targetInfo.entity);

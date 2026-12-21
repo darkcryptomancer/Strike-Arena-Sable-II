@@ -62,6 +62,7 @@ export class StrikeArenaGame {
     this.spectateBot = null;
     this.killCamMode = false;
     this.mapOpen = false;
+    this._playerSpeed = 0; // vitesse horizontale du joueur (évasion des tirs de bots)
 
     // Butin (caisses d'armes + armes tombées)
     this.lootPickups = [];
