@@ -4,21 +4,60 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const TEXTURE_LIST = [
   'wall_plaster',
   'wall_sandstone',
-  'wall_sandstone_normal',
   'wall_accent',
   'floor_concrete',
   'floor_sand',
-  'floor_sand_normal',
   'crate_wood',
-  'crate_wood_normal',
   'door_metal',
-  'door_metal_normal',
   'metal_plate',
   'ground_sparse_grass',
   'ground_dirt',
   'ground_gravel',
   'ground_aerial_rocks_01',
 ];
+
+// Résolution des textures du monde : basse résolution assumée, style toon
+// (aplats), beaucoup plus légère à uploader et à échantillonner qu'un 1024².
+const TEXTURE_SIZE = 256;
+
+// Convertit une texture photographique en texture stylisée « toon » :
+// basse résolution, couleurs plus vives et aplats simplifiés (façon Fortnite).
+export function toStylizedTexture(tex, size = TEXTURE_SIZE) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(tex.image, 0, 0, size, size);
+
+  const img = ctx.getImageData(0, 0, size, size);
+  const d = img.data;
+  const levels = 7; // paliers par canal : aspect aplat « cartoon »
+  const step = 255 / levels;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    // Saturation + contraste légers avant quantification
+    const sr = lum + (r - lum) * 1.35;
+    const sg = lum + (g - lum) * 1.35;
+    const sb = lum + (b - lum) * 1.35;
+    d[i] = Math.max(0, Math.min(255, Math.round(sr / step) * step));
+    d[i + 1] = Math.max(0, Math.min(255, Math.round(sg / step) * step));
+    d[i + 2] = Math.max(0, Math.min(255, Math.round(sb / step) * step));
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const out = new THREE.CanvasTexture(canvas);
+  out.wrapS = tex.wrapS;
+  out.wrapT = tex.wrapT;
+  out.colorSpace = tex.colorSpace;
+  out.anisotropy = 2;
+  out.needsUpdate = true;
+  tex.dispose();
+  return out;
+}
 
 const MODEL_LIST = [
   'enemy',
@@ -133,9 +172,10 @@ export async function loadAllAssets(onProgress) {
         (tex) => {
           tex.wrapS = THREE.RepeatWrapping;
           tex.wrapT = THREE.RepeatWrapping;
-          tex.anisotropy = 8;
+          tex.anisotropy = 2;
           tex.colorSpace = isNormal ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-          assets.textures[key] = tex;
+          // Textures du monde allégées + stylisées (les normal maps ne sont plus chargées)
+          assets.textures[key] = isNormal ? tex : toStylizedTexture(tex);
           loaded++;
           onProgress?.(loaded / total, `Texture : ${key}`);
           resolve();
