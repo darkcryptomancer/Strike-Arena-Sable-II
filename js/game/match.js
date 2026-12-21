@@ -169,17 +169,21 @@ StrikeArenaGame.prototype._startRound = function () {
       this.phaseTimer = 0;
       this.roundNumber = 1;
 
-      const brSpawns = this.map.spawns.BR && this.map.spawns.BR.length >= this.allActors.length
-        ? this.map.spawns.BR.map((v) => v.clone())
-        : [...this.map.spawns.CT, ...this.map.spawns.T].map((v) => v.clone());
-      const pool = brSpawns;
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-
+      // Répartit tous les combattants sur la carte (spirale à angle d'or + distance
+      // minimale) pour éviter les atterrissages en grappe.
       const used = [];
-      const playerSpawn = pool.pop() || new THREE.Vector3(0, 0, -78);
+      const spreadSpawn = () => {
+        const idx = used.length;
+        for (let attempt = 0; attempt < 140; attempt++) {
+          const ang = idx * 2.399 + attempt * 0.9;
+          const rad = Math.min(170, 25 + Math.sqrt((idx + attempt * 0.5) / 32) * 160);
+          const candidate = new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
+          if (used.every((u) => u.distanceTo(candidate) > 30)) return candidate;
+        }
+        return new THREE.Vector3((Math.random() - 0.5) * 340, 0, (Math.random() - 0.5) * 340);
+      };
+
+      const playerSpawn = spreadSpawn();
       used.push(playerSpawn);
       this._respawnPlayer(playerSpawn);
       // Arrivée en parachute façon Warzone : largage en altitude
@@ -190,18 +194,7 @@ StrikeArenaGame.prototype._startRound = function () {
 
       for (const a of this.allActors) {
         if (a.isPlayer) continue;
-        let sp = pool.pop();
-        if (!sp) {
-          // Fallback : point aléatoire à au moins 30 m des autres combattants
-          sp = new THREE.Vector3(0, 0, -78);
-          for (let attempt = 0; attempt < 30; attempt++) {
-            const candidate = new THREE.Vector3((Math.random() - 0.5) * 136, 0, (Math.random() - 0.5) * 156);
-            if (used.every((u) => u.distanceTo(candidate) > 30)) {
-              sp = candidate;
-              break;
-            }
-          }
-        }
+        const sp = spreadSpawn();
         used.push(sp);
         a.respawn(sp);
         // Les bots sont largués en altitude et descendent sous "parachute"
@@ -210,7 +203,7 @@ StrikeArenaGame.prototype._startRound = function () {
         a.onGround = false;
       }
 
-      this._showBanner('BATTLE ROYALE', '8 combattants — le dernier survivant l\'emporte !', 3.0);
+      this._showBanner('BATTLE ROYALE', `${GAME_CONFIG.brBotCount + 1} combattants — le dernier survivant l'emporte !`, 3.0);
       this._updateHUD();
       return;
     }

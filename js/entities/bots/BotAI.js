@@ -76,6 +76,7 @@ BotAgent.prototype.update = function (dt, ctx) {
     if (this.blindTimer > 0) this.blindTimer -= dt;
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
     if (this.burstPause > 0) this.burstPause -= dt;
+    if (this.suppressed > 0) this.suppressed -= dt;
 
     // Régénération lente de la vie (style Warzone) après un délai sans dégât ; l'armure ne régénère pas
     this.timeSinceDamage += dt;
@@ -224,21 +225,29 @@ BotAgent.prototype.update = function (dt, ctx) {
         const targetPitch = Math.atan2(bestEnemy.eye.y - eye.y, Math.max(0.01, Math.hypot(dx, dz)));
         this.pitch += (targetPitch - this.pitch) * Math.min(1, dt * 10);
 
+        // Gestion de la distance + strafe : garde une distance de combat,
+        // recule quand il est blessé ou en rechargement.
+        const dist = bestEnemy.dist;
+        const preferred = 14;
+        let radial = 0;
+        if (dist < preferred - 5) radial = -1;        // trop près : recule
+        else if (dist > preferred + 10) radial = 1;   // trop loin : avance
+        const hurt = this.hp < this.maxHp * 0.4;
+        // Blessé, en rechargement ou sous le feu : se replie
+        if (hurt || this.reloadTimer > 0 || this.suppressed > 0) radial = -1;
+
         this.strafeTimer -= dt;
-        if (this.strafeTimer <= 0) {
+        if (this.strafeTimer <= 0 || (this.suppressed > 0 && this.strafeTimer < 0.4)) {
           this.strafeDir = -this.strafeDir;
-          this.strafeTimer = 0.7 + Math.random() * 1.1;
+          this.strafeTimer = (this.suppressed > 0 ? 0.35 : 0.9) + Math.random() * 0.8;
         }
+        const fwdX = Math.sin(this.yaw);
+        const fwdZ = Math.cos(this.yaw);
         const rightX = Math.cos(this.yaw);
         const rightZ = -Math.sin(this.yaw);
-        const strafeScale = bestEnemy.dist < 18 ? 0.52 : 0.35;
-        moveX += rightX * this.strafeDir * strafeScale;
-        moveZ += rightZ * this.strafeDir * strafeScale;
-
-        if (bestEnemy.dist > 28) {
-          moveX += Math.sin(this.yaw) * 0.45;
-          moveZ += Math.cos(this.yaw) * 0.45;
-        }
+        const strafeScale = dist < 18 ? 0.6 : 0.45;
+        moveX += fwdX * radial * 0.8 + rightX * this.strafeDir * strafeScale;
+        moveZ += fwdZ * radial * 0.8 + rightZ * this.strafeDir * strafeScale;
 
         // Tir par rafales si délai de réaction écoulé
         if (

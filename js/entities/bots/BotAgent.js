@@ -60,6 +60,7 @@ export class BotAgent {
     this.seeEnemyTimer = 0;
     this.blindTimer = 0;
     this.hitFlashTimer = 0;
+    this.suppressed = 0;
     this.stepTimer = 0;
     this.walkPhase = Math.random() * 6;
     this.muzzleFlashTimer = 0;
@@ -102,6 +103,7 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.reloadTimer = 0;
     this.burstLeft = 0;
     this.burstPause = 0;
+    this.suppressed = 0;
     this.plantProgress = 0;
     this.defuseProgress = 0;
     this.deathTimer = 0;
@@ -186,6 +188,8 @@ BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
       this.die();
       return true;
     }
+    // Sous le feu : réaction de repli / esquive
+    this.suppressed = Math.max(this.suppressed || 0, 0.9);
     return false;
   };
 
