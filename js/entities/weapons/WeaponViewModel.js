@@ -1,6 +1,49 @@
 // Vue à la première personne : placement, recul, balayage et rechargement
 import * as THREE from 'three';
 
+// Texture d'éclair de bouche (canvas) : halo chaud et, optionnellement, rayons.
+function makeFlashTexture(withSpikes) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const cx = 64;
+  const cy = 64;
+  const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 62);
+  g.addColorStop(0, 'rgba(255, 255, 240, 1)');
+  g.addColorStop(0.22, 'rgba(255, 232, 160, 0.95)');
+  g.addColorStop(0.5, 'rgba(255, 176, 64, 0.42)');
+  g.addColorStop(1, 'rgba(255, 120, 20, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+
+  if (withSpikes) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.35;
+      const len = i % 2 === 0 ? 62 : 34;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      const spike = ctx.createLinearGradient(0, 0, len, 0);
+      spike.addColorStop(0, 'rgba(255, 246, 214, 0.95)');
+      spike.addColorStop(1, 'rgba(255, 150, 32, 0)');
+      ctx.fillStyle = spike;
+      ctx.beginPath();
+      ctx.moveTo(0, -4.5);
+      ctx.lineTo(len, 0);
+      ctx.lineTo(0, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class WeaponViewModel {
   constructor(camera) {
     this.camera = camera;
@@ -22,20 +65,35 @@ export class WeaponViewModel {
     this.slashTimer = 0;
     this.adsAmount = 0;
 
-    // Flash de bouche
-    const flashGeo = new THREE.PlaneGeometry(0.18, 0.18);
-    const flashMat = new THREE.MeshBasicMaterial({
-      color: 0xffdf7a,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    this.muzzleFlash = new THREE.Mesh(flashGeo, flashMat);
+    // Flash de bouche : éclair texturé (rayons + cœur brillant) face caméra
+    this.muzzleFlash = new THREE.Group();
+    this.flashStar = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.36, 0.36),
+      new THREE.MeshBasicMaterial({
+        map: makeFlashTexture(true),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.flashCore = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.16, 0.16),
+      new THREE.MeshBasicMaterial({
+        map: makeFlashTexture(false),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.muzzleFlash.add(this.flashStar, this.flashCore);
     this.root.add(this.muzzleFlash);
 
     this.flashTimer = 0;
+    this.flashMax = 0.06;
 
     this._buildAll();
     this.setWeapon('usp');
@@ -64,10 +122,11 @@ WeaponViewModel.prototype.triggerFire = function (isKnife = false) {
     }
     this.recoilZ = 0.085;
     this.recoilPitch = 0.11;
-    this.flashTimer = 0.05;
-    this.muzzleFlash.material.opacity = 0.92;
-    this.muzzleFlash.rotation.z = Math.random() * Math.PI;
-    const s = 0.75 + Math.random() * 0.65;
+    this.flashTimer = this.flashMax;
+    this.flashStar.material.opacity = 0.95;
+    this.flashCore.material.opacity = 1;
+    this.flashStar.rotation.z = Math.random() * Math.PI * 2;
+    const s = 0.75 + Math.random() * 0.6;
     this.muzzleFlash.scale.set(s, s, s);
   };
 
@@ -94,10 +153,10 @@ WeaponViewModel.prototype.update = function (dt, moveSpeedNorm, adsTarget = fals
     const ads = this.adsAmount;
 
     if (this.flashTimer > 0) {
-      this.flashTimer -= dt;
-      if (this.flashTimer <= 0) {
-        this.muzzleFlash.material.opacity = 0;
-      }
+      this.flashTimer = Math.max(0, this.flashTimer - dt);
+      const k = this.flashTimer / this.flashMax;
+      this.flashStar.material.opacity = k * 0.95;
+      this.flashCore.material.opacity = k;
     }
 
     let bobX = 0;
