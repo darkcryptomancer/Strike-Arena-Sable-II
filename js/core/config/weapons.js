@@ -179,7 +179,7 @@ export const WEAPONS = {
     magSize: 5,
     reserveAmmo: 25,
     reloadTime: 2.9,
-    range: 260,
+    range: 420,
     auto: false,
     moveSpeedMult: 0.84,
     killReward: 100,
