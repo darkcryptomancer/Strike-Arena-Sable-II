@@ -320,12 +320,15 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       }
     }
 
-    // L'arme de l'ennemi mort tombe au sol et peut être ramassée (clic dessus)
+    // L'arme et les munitions de l'ennemi mort tombent au sol et peuvent être ramassées
     if (!victim.isPlayer) {
       const vw = WEAPONS[victim.weaponId];
       if (vw && (vw.slot === 1 || vw.slot === 2)) {
         this._spawnWeaponLoot(victim.weaponId, victim.mag, victim.reserve, victim.pos.clone());
       }
+      this._spawnAmmoLoot(victim.pos.clone().add(new THREE.Vector3(
+        (Math.random() - 0.5) * 1.6, 0, (Math.random() - 0.5) * 1.6
+      )));
     }
 
     if (victim.isPlayer) {
