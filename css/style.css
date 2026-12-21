@@ -1355,3 +1355,48 @@ body {
     transform: scale(1);
   }
 }
+
+/* Carte tactique plein écran (M / R3) */
+#map-overlay {
+  z-index: 32;
+}
+
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(13, 17, 23, 0.92);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+.map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.map-title {
+  color: var(--text);
+}
+
+.map-zone-info {
+  color: #8fe08f;
+}
+
+.map-close {
+  color: var(--muted);
+}
+
+#map-canvas {
+  display: block;
+  width: min(74vh, 90vw);
+  height: min(74vh, 90vw);
+  border-radius: 8px;
+}

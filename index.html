@@ -247,6 +247,7 @@
         <span><b>A / Espace</b> Saut</span>
         <span><b>B / Ctrl</b> Accroupi</span>
         <span><b>LB-RB / 1-5</b> Armes</span>
+        <span><b>M / R3</b> Carte</span>
       </div>
     </div>
   </div>
@@ -273,6 +274,18 @@
         <button id="btn-restart" class="btn-secondary">Nouvelle partie</button>
         <button id="btn-to-menu" class="btn-secondary">Menu principal</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Carte tactique plein écran (M / R3) -->
+  <div id="map-overlay" class="overlay hidden">
+    <div class="map-card">
+      <div class="map-head">
+        <span class="map-title">SABLE II</span>
+        <span id="map-zone-info" class="map-zone-info"></span>
+        <span class="map-close">[M] / [R3] Fermer</span>
+      </div>
+      <canvas id="map-canvas" width="720" height="720"></canvas>
     </div>
   </div>
 

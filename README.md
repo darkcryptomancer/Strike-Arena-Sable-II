@@ -63,7 +63,8 @@ Puis ouvrez `http://localhost:8080` dans votre navigateur (Chrome, Edge ou Firef
 | `E` | Planter / Désamorcer la bombe C4 (mode 4v4) |
 | `1` - `5` / `Molette` / `F` | Changer d'arme |
 | `Tab` | Tableau des scores |
-| `M` | Couper / Activer la musique |
+| `M` | Carte tactique plein écran (ouvrir / fermer) |
+| `N` | Couper / Activer la musique |
 | `Échap` | Pause |
 
 ## Contrôles Manette (Xbox / PlayStation / Standard)
@@ -81,6 +82,7 @@ Branchez votre manette (USB ou Bluetooth) et appuyez sur un bouton dans le navig
 | `A` / `Croix` | Sauter (ou valider dans les menus) — en plein largage : ouvrir / larguer le parachute |
 | `B` / `Rond` | S’accroupir (bascule) / Fermer un menu |
 | `L3` | Sprint tactique (style Warzone) |
+| `R3` | Carte tactique plein écran (ouvrir / fermer) |
 | `Y` / `Triangle` | Ouvrir / fermer le menu d’achat (navigable au D-Pad) |
 | `Select` / `Share` | Maintenir pour le tableau des scores |
 | `Start` / `Options` | Pause / Reprendre |

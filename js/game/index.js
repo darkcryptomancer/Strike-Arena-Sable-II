@@ -9,5 +9,6 @@ import './zone.js';
 import './combat.js';
 import './hud.js';
 import './radar.js';
+import './tacmap.js';
 
 export { StrikeArenaGame };

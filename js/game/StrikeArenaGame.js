@@ -61,6 +61,7 @@ export class StrikeArenaGame {
     this.stepDist = 0;
     this.spectateBot = null;
     this.killCamMode = false;
+    this.mapOpen = false;
 
     // Butin (caisses d'armes + armes tombées)
     this.lootPickups = [];
@@ -271,24 +272,29 @@ StrikeArenaGame.prototype._loop = function (now) {
       this.camera.position.set(Math.sin(t) * 28, 17 + Math.sin(t * 1.6) * 2, Math.cos(t) * 26);
       this.camera.lookAt(0, 1.8, -8);
     } else if (this.screen === 'playing') {
-      this._updateTimers(dt);
-      this._updatePlayer(dt);
-      if (this.map?.updateShadowFocus && this.map.updateShadowFocus(this.player.pos)) {
-        this.renderer.shadowMap.needsUpdate = true;
-      }
-      const ctx = this._botContext();
-      for (const b of this.bots) b.update(dt, ctx);
-      this._updateLoot(dt);
-      this._updateFX(dt);
-      this._hudTimer += dt;
-      if (this._hudTimer >= 0.1) {
-        this._hudTimer = 0;
-        this._updateHUD();
-      }
-      this._radarTimer += dt;
-      if (this._radarTimer >= 0.08) {
-        this._radarTimer = 0;
-        this._renderRadar();
+      if (this.mapOpen) {
+        // Carte tactique ouverte : le jeu est figé, on ne gère que sa fermeture
+        this._updateTacMapInput();
+      } else {
+        this._updateTimers(dt);
+        this._updatePlayer(dt);
+        if (this.map?.updateShadowFocus && this.map.updateShadowFocus(this.player.pos)) {
+          this.renderer.shadowMap.needsUpdate = true;
+        }
+        const ctx = this._botContext();
+        for (const b of this.bots) b.update(dt, ctx);
+        this._updateLoot(dt);
+        this._updateFX(dt);
+        this._hudTimer += dt;
+        if (this._hudTimer >= 0.1) {
+          this._hudTimer = 0;
+          this._updateHUD();
+        }
+        this._radarTimer += dt;
+        if (this._radarTimer >= 0.08) {
+          this._radarTimer = 0;
+          this._renderRadar();
+        }
       }
     } else if (this.screen === 'buy') {
       this._handleGamepadMenus(dt);

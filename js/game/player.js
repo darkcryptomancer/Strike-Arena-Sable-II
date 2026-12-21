@@ -99,9 +99,16 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     }
     this.keys.add(e.code);
 
-    if (e.code === 'KeyM') {
+    // Musique : N (M est réservé à la carte tactique)
+    if (e.code === 'KeyN') {
       const muted = this.audio.toggleMusicMute();
       this._showBanner(muted ? 'MUSIQUE COUPÉE' : 'MUSIQUE ACTIVE', '', 1.0);
+      return;
+    }
+
+    // Carte tactique ouverte : M / Échap la referme, le reste est ignoré
+    if (this.mapOpen) {
+      if (e.code === 'KeyM' || e.code === 'Escape') this._toggleTacMap(false);
       return;
     }
 
@@ -116,6 +123,12 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     }
 
     if (this.screen !== 'playing') return;
+
+    // Carte tactique (M)
+    if (e.code === 'KeyM' && !e.repeat) {
+      this._toggleTacMap(true);
+      return;
+    }
 
     // Double appui sur Shift : sprint tactique (style Warzone)
     if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) {
@@ -166,7 +179,7 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
   };
 
 StrikeArenaGame.prototype._onMouseMove = function (e) {
-    if (this.screen !== 'playing' || !this.pointerLocked || !this.player.alive) return;
+    if (this.screen !== 'playing' || this.mapOpen || !this.pointerLocked || !this.player.alive) return;
     this.lastStartedWithGamepad = false;
     // Sensibilité réduite proportionnellement au zoom (ADS / lunette)
     const adsFactor = this.player.ads ? Math.max(0.4, this.camera.fov / 72) : 1;
@@ -178,7 +191,7 @@ StrikeArenaGame.prototype._onMouseMove = function (e) {
   };
 
 StrikeArenaGame.prototype._onMouseDown = function (e) {
-    if (this.screen !== 'playing' || !this.player.alive) return;
+    if (this.screen !== 'playing' || this.mapOpen || !this.player.alive) return;
     if (!this.pointerLocked) {
       this._requestLock();
       return;
@@ -433,6 +446,12 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         $('scoreboard-overlay').classList.remove('hidden');
       } else if (!this.keys.has('Tab')) {
         $('scoreboard-overlay').classList.add('hidden');
+      }
+
+      // R3 : carte tactique
+      if (this.gamepad.pressed(GP.R3)) {
+        this._toggleTacMap(true);
+        return;
       }
 
       // Start / Options : Pause
