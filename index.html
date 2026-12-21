@@ -23,6 +23,7 @@
   <!-- Effets plein écran -->
   <div id="damage-vignette" class="fx-layer"></div>
   <div id="flash-overlay" class="fx-layer"></div>
+  <div id="gas-overlay" class="fx-layer"></div>
   <div id="scope-overlay" class="fx-layer hidden">
     <div class="scope-circle">
       <div class="scope-line-h"></div>
@@ -64,6 +65,7 @@
         <div class="sb-center">
           <div id="round-timer" class="sb-timer">01:45</div>
           <div id="round-phase" class="sb-phase">ROUND 1</div>
+          <div id="gas-info" class="gas-info hidden">☣ ZONE</div>
           <div id="bomb-badge" class="bomb-badge hidden">⚠ C4 AMORCÉE</div>
         </div>
         <div class="sb-side sb-t">
@@ -222,6 +224,8 @@
                 step="0.1" value="2.2" /></label>
             <label class="vol-row check-row"><span>Aide à la visée (manette)</span><input id="gp-aim-assist"
                 type="checkbox" checked /></label>
+            <label class="vol-row check-row"><span>Annonceur vocal</span><input id="voice-enabled"
+                type="checkbox" checked /></label>
           </div>
         </div>
       </div>
@@ -260,6 +264,8 @@
         <label class="vol-row"><span>Sensi. manette</span><input id="pause-gp-sens" type="range" min="0.5" max="4.5"
             step="0.1" value="2.2" /></label>
         <label class="vol-row check-row"><span>Aide à la visée (manette)</span><input id="pause-gp-aim-assist"
+            type="checkbox" checked /></label>
+        <label class="vol-row check-row"><span>Annonceur vocal</span><input id="pause-voice-enabled"
             type="checkbox" checked /></label>
       </div>
       <div class="pause-actions">

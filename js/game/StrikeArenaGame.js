@@ -4,6 +4,7 @@ import { loadAllAssets } from '../core/assets.js';
 import { AudioEngine } from '../core/audio.js';
 import { GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { GamepadManager } from '../core/gamepad.js';
+import { Announcer } from '../core/voice.js';
 import { WeaponViewModel } from '../entities/weapons/index.js';
 import { $ } from '../ui/dom.js';
 import { TacticalMap } from '../world/map/index.js';
@@ -78,6 +79,9 @@ export class StrikeArenaGame {
     this.lastStartedWithGamepad = false;
     this._lastSprintTap = -1e9;
     this.gamepad = new GamepadManager((connected, name) => this._onGamepadStatus(connected, name));
+
+    // Annonceur vocal (synthèse vocale du navigateur)
+    this.announcer = new Announcer();
 
     this._initRenderer();
     this._bindUI();

@@ -48,6 +48,15 @@ StrikeArenaGame.prototype._bindUI = function () {
     $('gp-aim-assist').addEventListener('change', (e) => syncGpAssist(e.target.checked));
     $('pause-gp-aim-assist').addEventListener('change', (e) => syncGpAssist(e.target.checked));
 
+    const syncVoice = (checked) => {
+      this.announcer.enabled = !!checked;
+      $('voice-enabled').checked = this.announcer.enabled;
+      $('pause-voice-enabled').checked = this.announcer.enabled;
+      if (!this.announcer.enabled) this.announcer.stop();
+    };
+    $('voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
+    $('pause-voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
+
     // Boutons menus
     $('btn-start').addEventListener('click', () => {
       this.audio.ensureContext();
@@ -158,6 +167,7 @@ StrikeArenaGame.prototype._onGamepadStatus = function (connected, name) {
 
 StrikeArenaGame.prototype._returnToMenu = function () {
     this._exitLock();
+    this._hideGasZone();
     this.screen = 'menu';
     this.aimHeld = false;
     this.mouseDown = false;

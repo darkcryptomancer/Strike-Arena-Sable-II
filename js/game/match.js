@@ -184,6 +184,9 @@ StrikeArenaGame.prototype._startRound = function () {
       this._respawnPlayer(playerSpawn);
       // Arrivée en parachute façon Warzone : largage en altitude
       this._startDrop(playerSpawn);
+      // Zone de gaz qui se referme pendant la partie
+      this._startGasZone();
+      this.announcer.say('Bienvenue à Sable II. Largage imminent.', { interrupt: true });
 
       for (const a of this.allActors) {
         if (a.isPlayer) continue;
@@ -213,8 +216,10 @@ StrikeArenaGame.prototype._startRound = function () {
     }
 
     // === 4v4 TACTIQUE : phase d'achat puis manche ===
+    this._hideGasZone();
     this.phase = 'buy';
     this.phaseTimer = GAME_CONFIG.buyTime;
+    this.announcer.say('Nouvelle manche. Phase d’achat.', { interrupt: true });
 
     // Attribution spawns: Joueur en spawn CT, ennemis en spawn T
     const ctSpawns = [...this.map.spawns.CT];
@@ -287,6 +292,7 @@ StrikeArenaGame.prototype._plantBomb = function (actor, siteId) {
     actor.money = Math.min(GAME_CONFIG.maxMoney, actor.money + GAME_CONFIG.plantReward);
     this.audio.playBombPlant();
     this._showBanner(`BOMBE AMORCÉE — SITE ${siteId}`, '35 secondes avant détonation', 3.0);
+    this.announcer.say('C4 amorcée.', { interrupt: true });
   };
 
 StrikeArenaGame.prototype._defuseBomb = function (actor) {
@@ -294,6 +300,7 @@ StrikeArenaGame.prototype._defuseBomb = function (actor) {
     this.bombState.defused = true;
     actor.money = Math.min(GAME_CONFIG.maxMoney, actor.money + GAME_CONFIG.defuseReward);
     this.audio.playBombDefuse();
+    this.announcer.say('C4 désamorcée.', { interrupt: true });
     this._endRound('CT', 'La bombe C4 a été désamorcée !');
   };
 
@@ -323,6 +330,7 @@ StrikeArenaGame.prototype._checkRoundEnd = function () {
 
 StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     if (this.screen === 'end') return;
+    this.announcer.say(won ? 'Victoire. Dernier survivant.' : 'Éliminé.', { interrupt: true });
     this._exitLock();
     this.screen = 'end';
     this.phase = 'post';
@@ -362,6 +370,7 @@ StrikeArenaGame.prototype._endRound = function (winner, reason) {
 
     const playerWon = winner === this.player.team;
     this.audio.playRoundResult(playerWon);
+    this.announcer.say(playerWon ? 'Manche gagnée.' : 'Manche perdue.', { interrupt: true });
     this._showBanner(
       winner === 'CT' ? 'VICTOIRE ANTITERRORISTE' : 'VICTOIRE TERRORISTE',
       reason,
@@ -375,6 +384,7 @@ StrikeArenaGame.prototype._finishMatch = function () {
     this.screen = 'end';
     const winner = this.score.CT >= GAME_CONFIG.roundsToWin ? 'CT' : 'T';
     const won = winner === this.player.team;
+    this.announcer.say(won ? 'Victoire.' : 'Défaite.', { interrupt: true });
     $('me-kicker').textContent = won ? 'OPÉRATION RÉUSSIE' : 'OPÉRATION ÉCHOUÉE';
     $('me-title').textContent = won ? 'VICTOIRE' : 'DÉFAITE';
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
@@ -407,7 +417,9 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
     }
 
     // Phase de round (mode 4v4 tactique uniquement — en Battle Royale, pas de manches)
-    if (this.mode !== 'br') {
+    if (this.mode === 'br') {
+      if (this.phase === 'live') this._updateGas(dt);
+    } else {
       if (this.phase === 'buy') {
         this.phaseTimer -= dt;
         if (this.phaseTimer <= 0) {
@@ -415,6 +427,7 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
           this.phaseTimer = GAME_CONFIG.roundTime;
           if (this.screen === 'buy') this._closeBuyMenu(true);
           this._showBanner('GO ! GO ! GO !', 'Manche en cours', 1.4);
+          this.announcer.say('Go go go.', { interrupt: true });
         }
       } else if (this.phase === 'live') {
         if (this.bombState.planted && !this.bombState.defused && !this.bombState.exploded) {
@@ -431,6 +444,7 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
             this.bombState.exploded = true;
             this.bombState.mesh.visible = false;
             this.audio.playExplosion();
+            this.announcer.say('C4 détruite.', { interrupt: true });
             this._spawnParticles(this.bombState.pos, 0xff7722, 42, 16);
             this._spawnParticles(this.bombState.pos, 0x333333, 28, 10);
             // Dégâts de zone C4

@@ -5,6 +5,7 @@ import './match.js';
 import './loot.js';
 import './player.js';
 import './drop.js';
+import './zone.js';
 import './combat.js';
 import './hud.js';
 import './radar.js';

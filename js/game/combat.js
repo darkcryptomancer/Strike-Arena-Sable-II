@@ -295,6 +295,11 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       killer.money = Math.min(GAME_CONFIG.maxMoney, killer.money + (weapon.killReward || 300));
     }
     this._addKillFeed(killer, victim, weapon.name, isHead);
+    if (victim.isPlayer) {
+      this.announcer.say('Vous êtes éliminé.', { interrupt: true });
+    } else if (killer === this.player) {
+      this.announcer.say('Ennemi éliminé.', { key: 'kill', cooldown: 1200 });
+    }
 
     // Si le porteur de C4 meurt avant la pose, la bombe tombe au sol ! (mode 4v4 uniquement)
     if (this.mode !== 'br' && victim.team === 'T' && !this.bombState.planted) {
@@ -353,6 +358,9 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       dmg -= absorbed;
     }
     if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+    if (p.hp > 0 && p.hp < 30) {
+      this.announcer.say('Santé critique.', { key: 'lowhp', cooldown: 8000 });
+    }
     this.damageVignette = Math.min(1, this.damageVignette + 0.65);
     this.audio.playHurt();
     if (this.gamepad.isRecentlyActive()) {
@@ -398,6 +406,7 @@ StrikeArenaGame.prototype._botContext = function () {
       poiNodes: this.map.poiNodes,
       bombState: this.bombState,
       roundSiteTarget: this.roundSiteTarget,
+      zone: this.zone,
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
       getEnemies: (team, caller) => this.getEnemies(team, caller),
       plantBomb: (bot, siteId) => this._plantBomb(bot, siteId),

@@ -26,6 +26,19 @@ StrikeArenaGame.prototype._updateHUD = function () {
       if (tEl.textContent !== timeTxt) tEl.textContent = timeTxt;
       tEl.classList.remove('danger');
       $('round-phase').textContent = 'BATTLE ROYALE';
+      const gasEl = $('gas-info');
+      if (this.zone && this.zone.mode !== 'final') {
+        const sec = Math.max(0, Math.ceil(this.zone.timer));
+        const mm = Math.floor(sec / 60);
+        const ss = String(sec % 60).padStart(2, '0');
+        gasEl.classList.remove('hidden');
+        gasEl.textContent = this.zone.mode === 'shrink'
+          ? '☣ GAZ : RÉTRÉCISSEMENT'
+          : `☣ ZONE DANS ${mm}:${ss}`;
+        gasEl.classList.toggle('danger', this.zone.mode === 'shrink');
+      } else {
+        gasEl.classList.add('hidden');
+      }
     } else {
       $('ct-score').textContent = this.score.CT;
       $('t-score').textContent = this.score.T;

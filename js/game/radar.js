@@ -54,6 +54,23 @@ StrikeArenaGame.prototype._renderRadar = function () {
       ctx.fillRect(bx - 3.5, bz - 3.5, 7, 7);
     }
 
+    // Zone de gaz (cercle sûr) : assombrit l'extérieur et trace la limite
+    if (this.zone) {
+      const zx = (this.zone.center.x - px) * scale;
+      const zz = (this.zone.center.z - pz) * scale;
+      const zr = this.zone.radius * scale;
+      ctx.beginPath();
+      ctx.rect(-S, -S, S * 2, S * 2);
+      ctx.arc(zx, zz, zr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(96, 190, 110, 0.22)';
+      ctx.fill('evenodd');
+      ctx.beginPath();
+      ctx.arc(zx, zz, zr, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(140, 235, 150, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
     // Bots
     for (const b of this.bots) {
       if (!b.alive) continue;

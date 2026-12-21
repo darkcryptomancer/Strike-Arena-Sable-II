@@ -242,6 +242,22 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
           this.path = [];
           this.targetNodeId = null;
+        } else if (ctx.zone && Math.hypot(this.pos.x - ctx.zone.center.x, this.pos.z - ctx.zone.center.z) > ctx.zone.radius - 5) {
+          // Battle Royale : le gaz se referme, on file vers le cercle sûr
+          const zoneNode = this.map.getNearestNavNode(ctx.zone.center);
+          if (this.targetNodeId !== zoneNode || !this.path.length) {
+            this.targetNodeId = zoneNode;
+            this.path = this.map.findPath(this.pos, zoneNode);
+          }
+          if (!this.path.length) {
+            // Graphe de navigation coupé : cap direct vers le centre de la zone
+            const dx = ctx.zone.center.x - this.pos.x;
+            const dz = ctx.zone.center.z - this.pos.z;
+            const dist = Math.hypot(dx, dz) || 1;
+            moveX = dx / dist;
+            moveZ = dz / dist;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+          }
         } else {
           if (bombDroppedForT) {
             const bombNode = this.map.getNearestNavNode(ctx.bombState.pos);
@@ -257,20 +273,21 @@ BotAgent.prototype.update = function (dt, ctx) {
             this.path = this.map.findPath(this.pos, this.targetNodeId);
             this.pathRecalcTimer = 6 + Math.random() * 5;
           }
+        }
 
-          if (this.path.length > 0) {
-            const wp = this.path[0];
-            const dx = wp.x - this.pos.x;
-            const dz = wp.z - this.pos.z;
-            const dist = Math.hypot(dx, dz);
-            if (dist < 1.8) {
-              this.path.shift();
-            } else {
-              moveX = dx / dist;
-              moveZ = dz / dist;
-              const targetYaw = Math.atan2(dx, dz);
-              this.yaw = this._lerpAngle(this.yaw, targetYaw, Math.min(1, dt * 6.5));
-            }
+        // Suivi du chemin courant (objectif, bombe ou repli dans la zone)
+        if (this.path.length > 0) {
+          const wp = this.path[0];
+          const dx = wp.x - this.pos.x;
+          const dz = wp.z - this.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 1.8) {
+            this.path.shift();
+          } else {
+            moveX = dx / dist;
+            moveZ = dz / dist;
+            const targetYaw = Math.atan2(dx, dz);
+            this.yaw = this._lerpAngle(this.yaw, targetYaw, Math.min(1, dt * 6.5));
           }
         }
       }

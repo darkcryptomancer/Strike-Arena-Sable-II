@@ -59,6 +59,26 @@ body {
   z-index: 7;
 }
 
+/* Gaz toxique (Battle Royale) : voile vert quand on est hors de la zone */
+#gas-overlay {
+  background: radial-gradient(ellipse at center, rgba(80, 180, 90, 0) 40%, rgba(70, 170, 80, 0.7) 100%);
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+  z-index: 6;
+}
+
+.gas-info {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #8fe08f;
+}
+
+.gas-info.danger {
+  color: #ff6b6b;
+}
+
 /* Lunette AWP */
 #scope-overlay {
   z-index: 6;
