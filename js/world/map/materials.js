@@ -119,12 +119,22 @@ TacticalMap.prototype._initMaterials = function () {
       groundRock: this._flatMat(0x8f897d, { roughness: 0.96 }),
     };
 
-    // Les taches de sol affleurent le sable : polygonOffset évite le z-fighting
-    for (const key of ['groundGrass', 'groundDirt', 'groundGravel', 'groundRock']) {
+    // Ordre de superposition des calques plats posés sur le sol : chaque couche
+    // a un décalage de profondeur explicite pour éviter le z-fighting à distance
+    // (routes, dalle de place, béton, intérieurs, taches de sol).
+    const layers = [
+      ['sidewalk', 1],
+      ['asphalt', 2],
+      ['concreteFlat', 3],
+      ['floorInterior', 4],
+      ['groundGrass', 5], ['groundDirt', 5], ['groundGravel', 5], ['groundRock', 5],
+    ];
+    for (const [key, units] of layers) {
       const m = this.matCache[key];
+      if (!m) continue;
       m.polygonOffset = true;
-      m.polygonOffsetFactor = -1;
-      m.polygonOffsetUnits = -2;
+      m.polygonOffsetFactor = 0;
+      m.polygonOffsetUnits = -units;
     }
   };
 
