@@ -339,9 +339,12 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
       return true;
     }
 
-    // Arme au sol : équipe et échange l'arme du même emplacement
+    // Arme au sol : équipe et échange l'arme du même emplacement (un pistolet
+    // remplace un pistolet, un fusil un fusil). L'ancienne arme reprend la place
+    // de l'arme ramassée.
     const w = WEAPONS[pickup.weaponId];
     if (!w || (w.slot !== 1 && w.slot !== 2)) return false;
+    const swapPos = pickup.mesh ? pickup.mesh.position.clone() : p.pos.clone();
     this._consumeLootPickup(pickup);
 
     const newAmmo = {
@@ -352,14 +355,14 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
     if (w.slot === 1) {
       if (p.primaryId) {
         const old = p.ammo[p.primaryId];
-        this._spawnWeaponLoot(p.primaryId, old?.mag ?? 0, old?.res ?? 0, p.pos.clone());
+        this._spawnWeaponLoot(p.primaryId, old?.mag ?? 0, old?.res ?? 0, swapPos);
       }
       p.primaryId = w.id;
       p.ammo[w.id] = newAmmo;
     } else {
       if (p.pistolId && p.pistolId !== w.id) {
         const old = p.ammo[p.pistolId];
-        this._spawnWeaponLoot(p.pistolId, old?.mag ?? 0, old?.res ?? 0, p.pos.clone());
+        this._spawnWeaponLoot(p.pistolId, old?.mag ?? 0, old?.res ?? 0, swapPos);
       }
       p.pistolId = w.id;
       p.ammo[w.id] = newAmmo;
