@@ -10,10 +10,6 @@ const TEXTURE_LIST = [
   'crate_wood',
   'door_metal',
   'metal_plate',
-  'ground_sparse_grass',
-  'ground_dirt',
-  'ground_gravel',
-  'ground_aerial_rocks_01',
 ];
 
 // Résolution des textures du monde : basse résolution assumée, style toon

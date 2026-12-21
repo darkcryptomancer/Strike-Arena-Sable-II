@@ -10,7 +10,7 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
     // Sol désertique (couvre toute la carte 400 x 400 m)
     const groundGeo = new THREE.PlaneGeometry(460, 460);
     groundGeo.rotateX(-Math.PI / 2);
-    const ground = new THREE.Mesh(groundGeo, this._cachedMat('floor_sand', 42, 42, { roughness: 0.95 }));
+    const ground = new THREE.Mesh(groundGeo, this.matCache.sandGround);
     ground.receiveShadow = true;
     ground.userData.surface = 'sand';
     // Le sol est la surface la plus lointaine de la scène : on le repousse

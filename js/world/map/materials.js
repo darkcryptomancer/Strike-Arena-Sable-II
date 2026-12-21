@@ -13,6 +13,14 @@ TacticalMap.prototype._cloneTex = function (tex, rx, ry) {
     return t;
   };
 
+TacticalMap.prototype._flatMat = function (color, opts = {}) {
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: opts.roughness ?? 0.92,
+      metalness: opts.metalness ?? 0.03,
+    });
+  };
+
 TacticalMap.prototype._makeMat = function (key, rx = 1, ry = 1, opts = {}) {
     const tex = this.textures[key];
     const params = {
@@ -56,12 +64,14 @@ TacticalMap.prototype._initMaterials = function () {
       barrelRed: new THREE.MeshStandardMaterial({ color: 0x9e3226, roughness: 0.52, metalness: 0.45 }),
       barrelBlue: new THREE.MeshStandardMaterial({ color: 0x2f5a78, roughness: 0.55, metalness: 0.4 }),
       barrelGreen: new THREE.MeshStandardMaterial({ color: 0x3b5a33, roughness: 0.6, metalness: 0.3 }),
-      // Voirie & extérieur
-      asphalt: this._makeMat('floor_sand', 22, 2, { roughness: 0.95, tint: 0x8a8e97, fallback: 0x777b82 }),
-      sidewalk: this._makeMat('floor_concrete', 10, 1, { roughness: 0.92, tint: 0xc2bbac, fallback: 0xc2bbac }),
+      // Voirie & extérieur (couleurs unies : le type de sol donne la couleur)
+      sandGround: this._flatMat(0xd8c39d, { roughness: 0.97 }),
+      concreteFlat: this._flatMat(0xb0a89a, { roughness: 0.93 }),
+      asphalt: this._flatMat(0x565a60, { roughness: 0.97 }),
+      sidewalk: this._flatMat(0xb8b1a2, { roughness: 0.94 }),
       roof: this._makeMat('floor_concrete', 5, 5, { roughness: 0.95, tint: 0x968c80, fallback: 0x968c80 }),
       ceiling: new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.95, emissive: 0x3d382f }),
-      floorInterior: this._makeMat('floor_sand', 4, 4, { roughness: 0.86, tint: 0xc9c1b2, fallback: 0xc9c1b2 }),
+      floorInterior: this._flatMat(0xbfb7a7, { roughness: 0.9 }),
       curb: new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.9 }),
       sandbag: new THREE.MeshStandardMaterial({ color: 0xb8a67e, roughness: 0.95 }),
       // Détails urbains
@@ -96,17 +106,17 @@ TacticalMap.prototype._initMaterials = function () {
       deckWood: this._makeMat('crate_wood', 4, 1, { roughness: 0.85, tint: 0xc9a97a, fallback: 0x9a7a4e }),
       deckWoodDark: this._makeMat('crate_wood', 2, 1, { roughness: 0.9, tint: 0x8a6f4c, fallback: 0x6f5638 }),
       rock: this._makeMat('wall_sandstone', 2, 1, { roughness: 0.95, tint: 0x9a8a78 }),
-      hillTop: this._makeMat('floor_sand', 6, 6, { roughness: 0.96, tint: 0xb9a482 }),
+      hillTop: this._flatMat(0xc0ab88, { roughness: 0.97 }),
       cliff: this._makeMat('wall_sandstone', 4, 2, { roughness: 0.95, tint: 0xb09a78 }),
       planeBody: new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.4, metalness: 0.35 }),
       planeStripe: new THREE.MeshStandardMaterial({ color: 0xb23a32, roughness: 0.5, metalness: 0.2 }),
       planeDark: new THREE.MeshStandardMaterial({ color: 0x20262c, roughness: 0.5, metalness: 0.4 }),
       runwayMark: new THREE.MeshBasicMaterial({ color: 0xe8e6dc, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
-      // Variations de sol (taches posées sur le sable)
-      groundGrass: this._makeMat('ground_sparse_grass', 0.12, 0.12, { roughness: 0.96 }),
-      groundDirt: this._makeMat('ground_dirt', 0.1, 0.1, { roughness: 0.97 }),
-      groundGravel: this._makeMat('ground_gravel', 0.12, 0.12, { roughness: 0.95 }),
-      groundRock: this._makeMat('ground_aerial_rocks_01', 0.08, 0.08, { roughness: 0.96 }),
+      // Variations de sol (couleurs unies)
+      groundGrass: this._flatMat(0x7a9455, { roughness: 0.96 }),
+      groundDirt: this._flatMat(0x9a7a55, { roughness: 0.97 }),
+      groundGravel: this._flatMat(0xa39d90, { roughness: 0.95 }),
+      groundRock: this._flatMat(0x8f897d, { roughness: 0.96 }),
     };
 
     // Les taches de sol affleurent le sable : polygonOffset évite le z-fighting

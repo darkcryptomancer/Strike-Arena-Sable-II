@@ -14,7 +14,7 @@ TacticalMap.prototype._addBox = function (x, y, z, w, h, d, matKey, opts = {}) {
       const baseKey = matKey === 'wallPlaster' ? 'wall_plaster' : matKey === 'wallSandstone' ? 'wall_sandstone' : 'wall_accent';
       mat = this._cachedMat(baseKey, rx, ry, { roughness: 0.9, normalScale: 0.65 });
     } else if (matKey === 'floorConcrete') {
-      mat = this._cachedMat('floor_concrete', Math.max(1, Math.round(w / 4)), Math.max(1, Math.round(d / 4)), { roughness: 0.9 });
+      mat = this.matCache.concreteFlat;
     } else if (matKey === 'door') {
       mat = this._cachedMat('door_metal', Math.max(1, Math.round(Math.max(w, d) / 2.2)), Math.max(1, Math.round(h / 2.8)), { roughness: 0.62, metalness: 0.45, normalScale: 0.85 });
     } else {
