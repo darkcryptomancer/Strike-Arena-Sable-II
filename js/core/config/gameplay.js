@@ -57,15 +57,15 @@ export const DROP_CONFIG = {
 
 // Zone de gaz qui se referme (Battle Royale, style Warzone)
 export const ZONE_CONFIG = {
-  startRadius: 310, // couvre toute la carte au départ (même les coins)
+  startRadius: 400, // couvre toute la carte au départ (même les coins)
   // Limites du centre de zone pour rester sur la partie jouable de la carte
-  bounds: { minX: -175, maxX: 175, minZ: -140, maxZ: 175 },
+  bounds: { minX: -235, maxX: 235, minZ: -235, maxZ: 235 },
   // Phases successives : attente, rétrécissement, rayon visé, dégâts/s hors zone
   phases: [
-    { wait: 50, shrink: 32, radius: 160, dps: 2 },
-    { wait: 38, shrink: 28, radius: 95, dps: 4 },
-    { wait: 30, shrink: 24, radius: 48, dps: 7 },
-    { wait: 24, shrink: 18, radius: 18, dps: 12 },
-    { wait: 18, shrink: 14, radius: 4, dps: 20 },
+    { wait: 50, shrink: 32, radius: 200, dps: 2 },
+    { wait: 38, shrink: 28, radius: 120, dps: 4 },
+    { wait: 30, shrink: 24, radius: 60, dps: 7 },
+    { wait: 24, shrink: 18, radius: 24, dps: 12 },
+    { wait: 18, shrink: 14, radius: 6, dps: 20 },
   ],
 };

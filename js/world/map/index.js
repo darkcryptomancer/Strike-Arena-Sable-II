@@ -10,6 +10,7 @@ import './zones/hills.js';
 import './zones/outskirts.js';
 import './zones/city.js';
 import './zones/districts.js';
+import './zones/outer.js';
 import './nav.js';
 import './optimize.js';
 

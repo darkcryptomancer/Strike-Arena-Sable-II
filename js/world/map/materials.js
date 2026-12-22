@@ -139,7 +139,7 @@ TacticalMap.prototype._initMaterials = function () {
   };
 
 TacticalMap.prototype._buildSkyAndLighting = function () {
-    const skyGeo = new THREE.SphereGeometry(420, 32, 16);
+    const skyGeo = new THREE.SphereGeometry(560, 32, 16);
     const skyMat = new THREE.MeshBasicMaterial({
       map: createSkyTexture(),
       side: THREE.BackSide,

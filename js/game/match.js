@@ -176,11 +176,11 @@ StrikeArenaGame.prototype._startRound = function () {
         const idx = used.length;
         for (let attempt = 0; attempt < 140; attempt++) {
           const ang = idx * 2.399 + attempt * 0.9;
-          const rad = Math.min(170, 25 + Math.sqrt((idx + attempt * 0.5) / 32) * 160);
+          const rad = Math.min(230, 25 + Math.sqrt((idx + attempt * 0.5) / 32) * 210);
           const candidate = new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
           if (used.every((u) => u.distanceTo(candidate) > 30)) return candidate;
         }
-        return new THREE.Vector3((Math.random() - 0.5) * 340, 0, (Math.random() - 0.5) * 340);
+        return new THREE.Vector3((Math.random() - 0.5) * 460, 0, (Math.random() - 0.5) * 460);
       };
 
       const playerSpawn = spreadSpawn();

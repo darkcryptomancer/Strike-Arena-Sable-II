@@ -119,6 +119,16 @@ TacticalMap.prototype._buildNavGraph = function () {
       { id: 'runway_s', x: 172, z: -70 },
       { id: 'hangar_out', x: 140, z: -89 },
       { id: 'hangar_in', x: 116, z: -89 },
+      // Anneau extérieur (boucle routière au-delà de la vieille enceinte)
+      { id: 'ring_n', x: 0, z: 228 },
+      { id: 'ring_ne', x: 228, z: 228 },
+      { id: 'ring_e', x: 228, z: 60 },
+      { id: 'ring_se', x: 228, z: -110 },
+      { id: 'ring_sw', x: -228, z: -110 },
+      { id: 'ring_w', x: -228, z: 60 },
+      { id: 'ring_nw', x: -228, z: 228 },
+      { id: 'cargo_yard', x: 245, z: 60 },
+      { id: 'canyon_camp', x: -242, z: -20 },
     ];
 
     const edges = [
@@ -175,6 +185,12 @@ TacticalMap.prototype._buildNavGraph = function () {
       ['runway_mid', 'runway_n'], ['runway_mid', 'runway_s'],
       ['runway_n', 'taxi_n'], ['taxi_s', 'hangar_out'], ['hangar_out', 'hangar_in'],
       ['prom_far_e', 'runway_s'],
+      // Anneau extérieur : boucle + liaisons avec le reste de la carte
+      ['ring_n', 'ring_ne'], ['ring_ne', 'ring_e'], ['ring_e', 'ring_se'],
+      ['ring_se', 'ring_sw'], ['ring_sw', 'ring_w'], ['ring_w', 'ring_nw'], ['ring_nw', 'ring_n'],
+      ['ring_e', 'runway_n'], ['ring_se', 'runway_s'], ['ring_se', 'prom_far_e'],
+      ['ring_sw', 'prom_w'], ['ring_w', 'outpost'],
+      ['ring_e', 'cargo_yard'], ['ring_w', 'canyon_camp'],
     ];
 
     this.navNodes = nodes;

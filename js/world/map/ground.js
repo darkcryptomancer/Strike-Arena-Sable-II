@@ -7,8 +7,8 @@ import { TacticalMap } from './TacticalMap.js';
   // -------------------------------------------------------------------------
 
 TacticalMap.prototype._buildGroundAndStreets = function () {
-    // Sol désertique (couvre toute la carte 400 x 400 m)
-    const groundGeo = new THREE.PlaneGeometry(460, 460);
+    // Sol désertique (couvre toute la carte 520 x 520 m)
+    const groundGeo = new THREE.PlaneGeometry(600, 600);
     groundGeo.rotateX(-Math.PI / 2);
     const ground = new THREE.Mesh(groundGeo, this.matCache.sandGround);
     ground.receiveShadow = true;
@@ -23,12 +23,12 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
     this.group.add(ground);
     this.shootMeshes.push(ground);
 
-    // Enceinte extérieure de la région (400 x 400 m)
+    // Enceinte extérieure de la région (520 x 520 m)
     const outerH = 6.0;
-    this._addBox(-201, 0, 0, 2, outerH, 404, 'wallSandstone', { radar: false });
-    this._addBox(201, 0, 0, 2, outerH, 404, 'wallSandstone', { radar: false });
-    this._addBox(0, 0, -201, 404, outerH, 2, 'wallSandstone', { radar: false });
-    this._addBox(0, 0, 201, 404, outerH, 2, 'wallSandstone', { radar: false });
+    this._addBox(-261, 0, 0, 2, outerH, 524, 'wallSandstone', { radar: false });
+    this._addBox(261, 0, 0, 2, outerH, 524, 'wallSandstone', { radar: false });
+    this._addBox(0, 0, -261, 524, outerH, 2, 'wallSandstone', { radar: false });
+    this._addBox(0, 0, 261, 524, outerH, 2, 'wallSandstone', { radar: false });
 
     // (l'ancienne enceinte de la vieille ville a été retirée : trop bloquante)
 
@@ -47,7 +47,7 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
     // Ouest : porte -> avant-poste
     this._addBox(-120, 0.01, 0, 80, 0.02, 16, 'asphalt', { collide: false, castShadow: false, radar: false });
     // Promenade de la plage (E-O) sur toute la largeur
-    this._addBox(0, 0.01, -119, 380, 0.02, 10, 'asphalt', { collide: false, castShadow: false, radar: false });
+    this._addBox(0, 0.01, -119, 520, 0.02, 10, 'asphalt', { collide: false, castShadow: false, radar: false });
     // Axe avant-poste ouest -> promenade
     this._addBox(-156, 0.006, -59.5, 8, 0.02, 119, 'asphalt', { collide: false, castShadow: false, radar: false });
 
@@ -82,7 +82,7 @@ TacticalMap.prototype._buildGroundAndStreets = function () {
     for (let z = 92; z <= 104; z += 6) this._addMark(0, z, 0.16, 2.4, 'markYellow');
     for (let x = 84; x <= 92; x += 6) this._addMark(x, 0, 2.4, 0.16, 'markYellow');
     for (let x = -156; x <= -84; x += 8) this._addMark(x, 0, 2.4, 0.16, 'markYellow');
-    for (let x = -186; x <= 186; x += 12) {
+    for (let x = -246; x <= 246; x += 12) {
       if (Math.abs(x - 0) < 6) continue;
       this._addMark(x, -119, 3.0, 0.16, 'markYellow');
     }
@@ -128,4 +128,10 @@ TacticalMap.prototype._buildGroundVariation = function () {
     this._addGroundPatch(-150, -80, 44, 'groundRock', 41);  // désert ouest
     this._addGroundPatch(128, 142, 46, 'groundRock', 43);   // désert nord-est
     this._addGroundPatch(150, -140, 38, 'groundRock', 53);  // côte rocheuse est
+    // Anneau extérieur
+    this._addGroundPatch(0, 228, 90, 'groundDirt', 61);     // dunes nord
+    this._addGroundPatch(228, 60, 60, 'groundGravel', 67);  // zone cargo est
+    this._addGroundPatch(-228, -20, 70, 'groundRock', 71);  // canyon ouest
+    this._addGroundPatch(-120, 235, 40, 'groundDirt', 73);
+    this._addGroundPatch(120, 232, 36, 'groundGravel', 79);
   };

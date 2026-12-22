@@ -8,10 +8,10 @@ import { door, win } from '../openings.js';
 
 TacticalMap.prototype._buildBeachZone = function () {
     // Mer (au-dessus du sol, eau peu profonde) + écume
-    this._addBox(0, 0.04, -176, 424, 0.05, 52, 'water', { collide: false, castShadow: false, radar: false, shootable: false });
-    this._addBox(0, 0.02, -197, 424, 0.05, 22, 'waterDeep', { collide: false, castShadow: false, radar: false, shootable: false });
-    this._addBox(0, 0.1, -150.1, 400, 0.01, 1.4, 'foam', { collide: false, castShadow: false, radar: false, shootable: false });
-    this._addBox(0, 0.012, -151.4, 400, 0.02, 2.8, 'wetSand', { collide: false, castShadow: false, radar: false });
+    this._addBox(0, 0.04, -205, 560, 0.05, 110, 'water', { collide: false, castShadow: false, radar: false, shootable: false });
+    this._addBox(0, 0.02, -235, 560, 0.05, 50, 'waterDeep', { collide: false, castShadow: false, radar: false, shootable: false });
+    this._addBox(0, 0.1, -150.1, 560, 0.01, 1.4, 'foam', { collide: false, castShadow: false, radar: false, shootable: false });
+    this._addBox(0, 0.012, -151.4, 560, 0.02, 2.8, 'wetSand', { collide: false, castShadow: false, radar: false });
 
     // Trottoir nord de la promenade + lampadaires
     this._addBox(-105, 0.02, -112.8, 170, 0.07, 2.4, 'sidewalk', { collide: false, castShadow: false, radar: false });

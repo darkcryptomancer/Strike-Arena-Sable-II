@@ -20,8 +20,8 @@ export class TacticalMap {
     this._gridCell = 8;
     this._queryMark = 0;
 
-    // Grande carte 400 x 400 m : Ville (centre), Plage (sud), Aéroport (est), Collines (nord)
-    this.bounds = { minX: -200, maxX: 200, minZ: -200, maxZ: 200 };
+    // Grande carte 520 x 520 m : Ville (centre), Plage (sud), Aéroport (est), Collines (nord), anneau extérieur
+    this.bounds = { minX: -260, maxX: 260, minZ: -260, maxZ: 260 };
 
     // Spawns 4v4 (ville) + 8 spawns Battle Royale répartis sur les 4 zones
     this.spawns = {
@@ -58,6 +58,8 @@ export class TacticalMap {
       'center', 'site_a', 'site_b', 'plaza', 'terminal_in', 'hangar_in', 'runway_mid',
       'prom_c', 'bar_in', 'pier_end', 'hut1_in', 'peak', 't2_mid', 'outpost', 'north_gate',
       'ramp1_top', 'prom_e2',
+      // Anneau extérieur
+      'ring_n', 'ring_e', 'ring_w', 'ring_ne', 'ring_nw', 'ring_sw', 'ring_se',
     ];
 
     this.zones = [
@@ -76,15 +78,19 @@ export class TacticalMap {
       { name: 'Cabane 2', minX: 92, maxX: 98, minZ: -140, maxZ: -134 },
       { name: 'Terminal', minX: 98, maxX: 128, minZ: 10, maxZ: 42 },
       { name: 'Hangar', minX: 100, maxX: 134, minZ: -104, maxZ: -74 },
-      { name: 'Plage', minX: -200, maxX: 200, minZ: -150, maxZ: -124 },
-      { name: 'Promenade', minX: -200, maxX: 200, minZ: -124, maxZ: -114 },
-      { name: 'Mer', minX: -200, maxX: 200, minZ: -200, maxZ: -150 },
+      { name: 'Plage', minX: -260, maxX: 260, minZ: -150, maxZ: -124 },
+      { name: 'Promenade', minX: -260, maxX: 260, minZ: -124, maxZ: -114 },
+      { name: 'Mer', minX: -260, maxX: 260, minZ: -260, maxZ: -150 },
       { name: 'Piste', minX: 160, maxX: 184, minZ: -118, maxZ: 118 },
       { name: 'Aéroport', minX: 95, maxX: 200, minZ: -122, maxZ: 122 },
       { name: 'Sommet', minX: -100, maxX: -45, minZ: 168, maxZ: 196 },
       { name: 'Plateau 2', minX: -120, maxX: -20, minZ: 146, maxZ: 196 },
       { name: 'Collines', minX: -150, maxX: 40, minZ: 104, maxZ: 200 },
       { name: 'Avant-poste Ouest', minX: -190, maxX: -130, minZ: -40, maxZ: 30 },
+      // Anneau extérieur (au-delà de la vieille enceinte)
+      { name: 'Dunes Nord', minX: -260, maxX: 260, minZ: 200, maxZ: 260 },
+      { name: 'Cargo Est', minX: 200, maxX: 260, minZ: -120, maxZ: 200 },
+      { name: 'Canyon Ouest', minX: -260, maxX: -200, minZ: -120, maxZ: 200 },
       // Rues de la ville
       { name: 'Rue Centrale', minX: -10, maxX: 10, minZ: -88, maxZ: 88 },
       { name: 'Rue du Marché', minX: -80, maxX: 80, minZ: -10, maxZ: 10 },
@@ -92,7 +98,7 @@ export class TacticalMap {
       { name: 'Place Ouest', minX: -80, maxX: -10, minZ: 48, maxZ: 88 },
       { name: 'Parking Sud-Est', minX: 54, maxX: 80, minZ: -88, maxZ: -10 },
       { name: 'Marché Sud-Ouest', minX: -80, maxX: -10, minZ: -88, maxZ: -46 },
-      { name: 'Désert', minX: -200, maxX: 200, minZ: -200, maxZ: 200 },
+      { name: 'Désert', minX: -260, maxX: 260, minZ: -260, maxZ: 260 },
     ];
 
     this._initMaterials();
@@ -105,6 +111,7 @@ export class TacticalMap {
     this._buildAirportZone();
     this._buildHillsZone();
     this._buildOutskirts();
+    this._buildOuterRing();
     this._buildDecals();
     this._bakeStatic();
     this._buildNavGraph();
