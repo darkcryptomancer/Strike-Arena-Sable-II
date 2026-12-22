@@ -9,15 +9,15 @@ import { addPart, mat } from './helpers.js';
 // métalliques sans texture). On leur donne une palette lisible par pièce,
 // avec un accent de couleur propre à chaque arme.
 const GUN50_PART_COLORS = {
-  Wood: 0x8a5a33,
-  DarkWood: 0x5f3b20,
-  Metal: 0x8a949e,
-  DarkMetal: 0x4a525c,
-  Black: 0x2b2f35,
-  LightMetal: 0xb4bec7,
-  Grey: 0x626a73,
-  Green: 0x5a6b45,
-  Glass: 0x1d3552,
+  Wood: 0x9a6437,
+  DarkWood: 0x6b4424,
+  Metal: 0x98a2ac,
+  DarkMetal: 0x555d66,
+  Black: 0x34383e,
+  LightMetal: 0xc2cbd3,
+  Grey: 0x6e767f,
+  Green: 0x66784f,
+  Glass: 0x243f5e,
 };
 
 // Accent de couleur par famille (métaux légèrement teintés)
@@ -41,9 +41,15 @@ function styleGun50(root, accentHex) {
       const baseHex = GUN50_PART_COLORS[part];
       if (baseHex != null) c.color.setHex(baseHex);
       else if (c.color) c.color.offsetHSL(0, 0, 0.12); // pièce inconnue : éclaircit
-      if (accent && /Metal|Grey|Black/i.test(part)) c.color.lerp(accent, 0.38);
-      c.metalness = 0.28;
-      c.roughness = 0.5;
+      if (accent && /Metal|Grey|Black/i.test(part)) c.color.lerp(accent, 0.22);
+      // Matériaux peu métalliques (sans environment map le métal vire au noir)
+      // et légère émission : la couleur de base reste lisible même à l'ombre.
+      c.metalness = 0.08;
+      c.roughness = 0.55;
+      if (c.emissive) {
+        c.emissive.copy(c.color);
+        c.emissiveIntensity = 0.12;
+      }
       return c;
     });
     o.material = Array.isArray(o.material) ? styled : styled[0];

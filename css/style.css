@@ -1349,15 +1349,22 @@ body {
 }
 
 /* Splash Screen Specific */
+#splash-screen {
+  background-image: linear-gradient(rgba(6, 10, 14, 0.42), rgba(6, 10, 14, 0.78)), url('../assets/images/cover.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 .splash-card {
   width: 100%;
   max-width: 600px;
-  background: rgba(10, 14, 19, 0.8);
-  backdrop-filter: blur(10px);
+  background: rgba(10, 14, 19, 0.42);
+  backdrop-filter: blur(6px);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 60px 40px;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
   text-align: center;
   animation: fadeInSplash 0.8s ease-out;
 }
