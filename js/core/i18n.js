@@ -52,7 +52,6 @@ const PAIRS = [
   ['Sensi. manette', 'Controller sensitivity'],
   ['Aide à la visée (manette)', 'Aim assist (controller)'],
   ['Annonceur vocal', 'Voice announcer'],
-  ['Voix de l’annonceur', 'Announcer voice'],
   ['Auto (recommandé)', 'Auto (recommended)'],
   ['À PROPOS', 'ABOUT'],
   ['Crédits & assets libres de droit', 'Credits & royalty-free assets'],

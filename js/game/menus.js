@@ -4,7 +4,7 @@ import { $ } from '../ui/dom.js';
 import { ASSETS_CREDITS } from '../core/assets.js';
 import { GP } from '../core/gamepad.js';
 import { UTILITY_ITEMS, WEAPONS } from '../core/config.js';
-import { t, getLanguage } from '../core/i18n.js';
+import { t } from '../core/i18n.js';
 
 StrikeArenaGame.prototype._bindUI = function () {
     // Difficulté
@@ -57,28 +57,6 @@ StrikeArenaGame.prototype._bindUI = function () {
     };
     $('voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
     $('pause-voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
-
-    // Choix de la voix de synthèse (voix de la langue courante)
-    const voiceSelect = $('voice-select');
-    const fillVoices = () => {
-      if (!voiceSelect) return;
-      const voices = this.announcer.voicesForLanguage();
-      const current = this.announcer.voice?.name || '';
-      voiceSelect.innerHTML = '<option value="">Auto (recommandé)</option>'
-        + voices.map((v) => `<option value="${v.name}">${v.name}</option>`).join('');
-      voiceSelect.value = voices.some((v) => v.name === current) ? current : '';
-      const hint = $('voice-hint');
-      if (hint) {
-        hint.textContent = voices.length
-          ? ''
-          : getLanguage() === 'fr'
-            ? 'Aucune voix française installée sur ce système.'
-            : 'No English voice installed on this system.';
-      }
-    };
-    fillVoices();
-    window.speechSynthesis?.addEventListener?.('voiceschanged', fillVoices);
-    voiceSelect?.addEventListener('change', () => this.announcer.setVoice(voiceSelect.value));
 
     // Boutons menus
     $('btn-start').addEventListener('click', () => {

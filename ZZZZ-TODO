@@ -19,3 +19,5 @@
 - Quand on saute et tant qu'on a pas ouvert le parachute, jouer le son wind_loop_in_parachute
 - a la première page à la place du texte BY GEMMA AI mettre BY XYNTARO ARCADE avec copyright 2026
 - Générer les voix en français et anglais avec TTSMP3 Français : French léa    Anglais : kimberley
+- bug de collision des bots qui tremblent devant un obstacles
+- Points plus gros sur la minimap des bots les plus proches

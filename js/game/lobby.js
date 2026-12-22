@@ -46,11 +46,6 @@ StrikeArenaGame.prototype._bindLanguageUI = function () {
     this.profile.save();
     applyI18n();
     sync();
-    // La synthèse vocale suit la langue (voix et liste du sélecteur)
-    this.announcer?._pickVoice?.();
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.dispatchEvent?.(new Event('voiceschanged'));
-    }
     if (this.screen === 'menu') this._showLobbyTab(this._lobbyTab || 'play');
   };
   for (const b of document.querySelectorAll('[data-lang]')) {
