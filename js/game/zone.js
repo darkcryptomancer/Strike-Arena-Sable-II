@@ -44,6 +44,7 @@ StrikeArenaGame.prototype._hideGasZone = function () {
   this.zone = null;
   if (this.gasWall) this.gasWall.visible = false;
   if (this.gasRing) this.gasRing.visible = false;
+  this._gasCoughTimer = 0;
   const overlay = $('gas-overlay');
   if (overlay) overlay.style.opacity = 0;
   const info = $('gas-info');
@@ -72,6 +73,7 @@ StrikeArenaGame.prototype._startGasZone = function () {
   this.gasWall.visible = true;
   this.gasRing.visible = true;
   this._gasOverlay = 0;
+  this._gasCoughTimer = 0;
   this._updateGasVisuals();
 };
 
@@ -168,6 +170,18 @@ StrikeArenaGame.prototype._updateGas = function (dt) {
   }
 
   this._updateGasVisuals();
+
+  // Toux périodique tant que le joueur est vivant dans le gaz
+  const p = this.player;
+  if (p.alive && Math.hypot(p.pos.x - z.center.x, p.pos.z - z.center.z) > z.radius) {
+    this._gasCoughTimer -= dt;
+    if (this._gasCoughTimer <= 0) {
+      this.audio.playGasCough();
+      this._gasCoughTimer = 1.7 + Math.random() * 0.6;
+    }
+  } else {
+    this._gasCoughTimer = 0;
+  }
 
   // Dégâts par paliers (0.5 s) hors zone
   z.tick += dt;

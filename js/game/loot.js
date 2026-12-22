@@ -111,6 +111,38 @@ StrikeArenaGame.prototype._spawnLootCrates = function () {
     this.map.rebuildColliderGrid();
   };
 
+// Décale un point de dépôt pour garder une distance minimale avec le butin déjà
+// au sol (caisses, armes, munitions, plaques) : chaque item reste séparé et ciblable.
+StrikeArenaGame.prototype._spreadLootPos = function (pos, minDist = 1.7) {
+    const out = pos.clone();
+    for (let iter = 0; iter < 10; iter++) {
+      let moved = false;
+      for (const l of this.lootPickups) {
+        const b = l.mesh?.position;
+        if (!b) continue;
+        let dx = out.x - b.x;
+        let dz = out.z - b.z;
+        let d = Math.hypot(dx, dz);
+        if (d >= minDist) continue;
+        if (d < 1e-4) {
+          const ang = (iter + 1) * 2.1;
+          dx = Math.cos(ang);
+          dz = Math.sin(ang);
+          d = 0;
+        } else {
+          dx /= d;
+          dz /= d;
+        }
+        const push = minDist - d + 0.02;
+        out.x += dx * push;
+        out.z += dz * push;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return out;
+};
+
 StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, pos) {
     const w = WEAPONS[weaponId];
     if (!w || (w.slot !== 1 && w.slot !== 2)) return null;
@@ -129,7 +161,8 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
     const g = new THREE.Group();
     const ox = (Math.random() - 0.5) * 0.35;
     const oz = (Math.random() - 0.5) * 0.35;
-    g.position.set(pos.x + ox, pos.y || 0, pos.z + oz);
+    const spot = this._spreadLootPos(new THREE.Vector3(pos.x + ox, 0, pos.z + oz));
+    g.position.set(spot.x, pos.y || 0, spot.z);
 
     // Modèle 3D de l'arme (clone du viewmodel, recentré)
     const clone = this.viewModel.models[weaponId].clone(true);
@@ -176,7 +209,8 @@ StrikeArenaGame.prototype._spawnAmmoLoot = function (pos) {
     const pickup = { type: 'ammo', opened: false, phase: Math.random() * 6 };
 
     const g = new THREE.Group();
-    g.position.set(pos.x, pos.y || 0, pos.z);
+    const spot = this._spreadLootPos(new THREE.Vector3(pos.x, 0, pos.z));
+    g.position.set(spot.x, pos.y || 0, spot.z);
 
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.26), A.ammoBoxMat);
     box.position.y = 0.14;
@@ -216,7 +250,8 @@ StrikeArenaGame.prototype._spawnPlateLoot = function (pos, count = 1) {
   const pickup = { type: 'plate', count, opened: false, phase: Math.random() * 6 };
 
   const g = new THREE.Group();
-  g.position.set(pos.x, pos.y || 0, pos.z);
+  const spot = this._spreadLootPos(new THREE.Vector3(pos.x, 0, pos.z));
+  g.position.set(spot.x, pos.y || 0, spot.z);
 
   for (let i = 0; i < Math.min(3, count); i++) {
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.055, 0.26), A.plateMat);
@@ -339,14 +374,19 @@ StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
   if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
   dir.normalize();
   const base = pickup.mesh.position.clone();
-  const dropPos = base.clone().addScaledVector(dir, 1.6);
-  dropPos.y = base.y;
   const perp = new THREE.Vector3(dir.z, 0, -dir.x);
+  // Éventail large devant la caisse (rayon 2,2 m, écart de 60°) : arme au centre,
+  // munitions et plaques sur les côtés, tous bien séparés entre eux et de la caisse.
+  const radius = 2.2;
+  const side = radius * Math.sin(Math.PI / 3);
+  const front = radius * Math.cos(Math.PI / 3);
+  const dropPos = base.clone().addScaledVector(dir, radius);
+  dropPos.y = base.y;
 
   if (WEAPONS[pickup.weaponId]) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
-  this._spawnAmmoLoot(dropPos.clone().addScaledVector(perp, 1.25));
+  this._spawnAmmoLoot(base.clone().addScaledVector(dir, front).addScaledVector(perp, side));
   // Plaques d'armure (style Warzone)
-  this._spawnPlateLoot(dropPos.clone().addScaledVector(perp, -1.2), 1 + (Math.random() < 0.4 ? 1 : 0));
+  this._spawnPlateLoot(base.clone().addScaledVector(dir, front).addScaledVector(perp, -side), 1 + (Math.random() < 0.4 ? 1 : 0));
 
   this.audio.playOpenCrate?.({ pos: pickup.mesh.position, ...this._getListenerInfo() });
   return true;

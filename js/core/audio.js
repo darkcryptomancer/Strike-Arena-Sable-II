@@ -19,6 +19,7 @@ const SFX_URLS = {
   open_crate: 'assets/sfx/open_crate.wav',
   parachute_opened: 'assets/sfx/parachute_opened.wav',
   airplane_prop: 'assets/sfx/airplane_prop.wav',
+  player_caugh: 'assets/sfx/player_caugh.wav',
   bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
   bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
   male_death: 'assets/sfx/male_death.wav',
@@ -335,6 +336,12 @@ export class AudioEngine {
     this.ensureContext();
     this._playNoiseBurst(0.12, 420, 0.42, 0, 'lowpass');
     this._playTone(160, 75, 0.14, 0.28, 'sawtooth');
+  }
+
+  // Toux du joueur exposé au gaz toxique
+  playGasCough() {
+    this.ensureContext();
+    this._playBuffer('player_caugh', { volume: 0.68, rate: 0.95 + Math.random() * 0.1 });
   }
 
   playExplosion(spatial = null) {
