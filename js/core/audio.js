@@ -34,6 +34,48 @@ const SFX_URLS = {
   grenade_throw: 'assets/sfx/grenade_throw.wav',
   armor_plate: 'assets/sfx/armor_plate.wav',
   flashbang: 'assets/sfx/flashbang.wav',
+
+  // Un son par arme (fichiers fournis dans assets/sfx/, nommés d'après l'arme)
+  ak_47_shot: 'assets/sfx/ak_47_shot.wav',
+  m4a1_shot: 'assets/sfx/M4A1_shot.wav',
+  aks74u_shot: 'assets/sfx/AKS-74U_shot.wav',
+  g3a3_shot: 'assets/sfx/G3A3_shot.wav',
+  fal_shot: 'assets/sfx/FAL_shot.wav',
+  m16a1_shot: 'assets/sfx/M16A1_shot.wav',
+  m16a4_shot: 'assets/sfx/M16A4_shot.wav',
+  mk18_shot: 'assets/sfx/Mk18_shot.wav',
+  xm177_shot: 'assets/sfx/XM177_shot.wav',
+  aug_a1_shot: 'assets/sfx/AUG_A1_shot.wav',
+  aug_a3_shot: 'assets/sfx/AUG_A3_shot.wav',
+  tavor_21_shot: 'assets/sfx/Tavor_21_shot.wav',
+  mac10_shot: 'assets/sfx/uzi_MAC-10_shot.wav',
+  mp9_shot: 'assets/sfx/MP9_shot.wav',
+  mat49_shot: 'assets/sfx/MAT-49_shot.wav',
+  ump45_shot: 'assets/sfx/UMP-45_shot.wav',
+  mp5_shot: 'assets/sfx/MP5_shot.wav',
+  glock_17_shot: 'assets/sfx/Glock_17.wav',
+  usp_match_shot: 'assets/sfx/USP_Match_pistol_shot.wav',
+  glock_19_shot: 'assets/sfx/Glock_19_shot.wav',
+  m1911_shot: 'assets/sfx/M1911_pistol_shot.wav',
+  p226_shot: 'assets/sfx/P226_pistol_shot.wav',
+  desert_eagle_shot: 'assets/sfx/Desert_Eagle_shot.wav',
+  python_shot: 'assets/sfx/Colt_Python_shot.wav',
+  anaconda_shot: 'assets/sfx/Colt_Anaconda_shot.wav',
+  model_629_shot: 'assets/sfx/Model_629_shot.wav',
+  detective_shot: 'assets/sfx/Detective_Special_shot.wav',
+  peacemaker_shot: 'assets/sfx/Peacemaker_shot.wav',
+  mossberg_590_shot: 'assets/sfx/Mossberg_590_shot.wav',
+  remington_870_shot: 'assets/sfx/Remington_870_shot.wav',
+  winchester_1897_shot: 'assets/sfx/Winchester_1897_shot.wav',
+  ithaca_37_shot: 'assets/sfx/Ithaca_37_shot.wav',
+  sawedoff_shot: 'assets/sfx/sawedoff_Canon_scié_shot.wav',
+  mossberg_500_shot: 'assets/sfx/Mossberg_500_shotgun.wav',
+  awp_shot: 'assets/sfx/AWP_sniper_shot.wav',
+  remington_700_shot: 'assets/sfx/Remington_700_sniper_shot.wav',
+  awm_shot: 'assets/sfx/AWM_sniper_shot.wav',
+  m24_shot: 'assets/sfx/M24_sniper_shot.wav',
+  svd_shot: 'assets/sfx/SVD_sniper_shot.wav',
+  barrett_m82_shot: 'assets/sfx/Barrett_M82_sniper_shot.wav',
 };
 
 export class AudioEngine {
@@ -63,7 +105,16 @@ export class AudioEngine {
       this.ctx = new AC();
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = this.sfxVolume;
-      this.sfxGain.connect(this.ctx.destination);
+      // Limiteur de sortie : évite la saturation quand plusieurs tirs se
+      // superposent (la musique de fond redevenait inaudible / hachée).
+      this.sfxLimiter = this.ctx.createDynamicsCompressor();
+      this.sfxLimiter.threshold.value = -10;
+      this.sfxLimiter.knee.value = 8;
+      this.sfxLimiter.ratio.value = 8;
+      this.sfxLimiter.attack.value = 0.002;
+      this.sfxLimiter.release.value = 0.2;
+      this.sfxGain.connect(this.sfxLimiter);
+      this.sfxLimiter.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -164,7 +215,8 @@ export class AudioEngine {
     }
 
     const gainNode = this.ctx.createGain();
-    gainNode.gain.value = opts.volume ?? 0.8;
+    const volume = opts.volume ?? 0.8;
+    gainNode.gain.value = volume;
     node.connect(gainNode);
 
     if (opts.pan !== undefined && this.ctx.createStereoPanner) {
@@ -176,8 +228,38 @@ export class AudioEngine {
       gainNode.connect(this.sfxGain);
     }
 
-    src.start(now + (opts.delay || 0));
+    const startAt = now + (opts.delay || 0);
+    if (opts.duration) {
+      // Enveloppe courte : les tirs font ~1 s et leurs queues s'empilaient en
+      // saturation quand on tirait en rafale.
+      gainNode.gain.setValueAtTime(volume, startAt);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, startAt + opts.duration);
+      src.start(startAt);
+      src.stop(startAt + opts.duration + 0.02);
+    } else {
+      src.start(startAt);
+    }
     return true;
+  }
+
+  // Normalise un buffer au pic cible : les WAV d'armes fournis sont très bas
+  // (pic ~0.08-0.39), ce qui les rendait presque inaudibles malgré le gain.
+  _normalizeBuffer(buffer, target = 0.92) {
+    if (!buffer) return;
+    let peak = 0;
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const data = buffer.getChannelData(c);
+      for (let i = 0; i < data.length; i++) {
+        const v = Math.abs(data[i]);
+        if (v > peak) peak = v;
+      }
+    }
+    if (peak < 1e-4 || peak >= target) return;
+    const k = target / peak;
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const data = buffer.getChannelData(c);
+      for (let i = 0; i < data.length; i++) data[i] *= k;
+    }
   }
 
   _playNoiseBurst(duration, freq, volume, pan = 0, type = 'bandpass') {
@@ -279,6 +361,18 @@ export class AudioEngine {
     } else if (soundType === 'knife') {
       const ok = this._playBuffer('knife_slash', { volume: baseVol * 0.7, rate: 0.92 + Math.random() * 0.2, pan });
       if (!ok) this._playNoiseBurst(0.11, 2400, 0.35 * gain, pan, 'bandpass');
+    } else {
+      // Son propre à l'arme (un fichier par arme) : normalisé une fois puis joué
+      // fort (les WAV fournis ont un pic très bas).
+      if (this.buffers[soundType]) {
+        this._normalizedShots ||= new Set();
+        if (!this._normalizedShots.has(soundType)) {
+          this._normalizeBuffer(this.buffers[soundType], 0.92);
+          this._normalizedShots.add(soundType);
+        }
+      }
+      const ok = this._playBuffer(soundType, { volume: 1.0, rate: jitter, pan, filterFreq, duration: 0.4 });
+      if (!ok) this._playNoiseBurst(0.14, 1300, baseVol * 0.55, pan);
     }
   }
 

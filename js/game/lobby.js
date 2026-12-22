@@ -10,7 +10,7 @@ import {
   OPERATOR_ITEMS,
 } from '../core/profile.js';
 
-const ARMORY_IDS = [...WEAPON_IDS, 'knife', 'rocket'];
+const ARMORY_IDS = [...WEAPON_IDS, 'knife'];
 const fmtCoins = (n) => Math.round(n).toLocaleString('fr-FR');
 const barPct = (v, max) => `${Math.max(5, Math.min(100, (v / max) * 100))}%`;
 const TYPE_LABEL = { finish: 'FINITION D’ARME', card: 'CARTE DE VISITE', operator: 'OPÉRATEUR' };

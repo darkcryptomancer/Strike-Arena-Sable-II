@@ -13,7 +13,7 @@ FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et de
 - Une invite s'affiche à l'écran quand une caisse / arme est visée.
 
 ## Arsenal & accessoires
-- **40 armes à feu** issues du pack Quaternius Guns50, chacune avec ses propres caractéristiques (dégâts, cadence, chargeur, portée, mobilité) : 9 fusils d'assaut, 3 bullpups, 5 PM, 6 pistolets, 5 revolvers, 6 fusils à pompe et 6 fusils de précision, plus la baïonnette et le lance-roquettes.
+- **40 armes à feu** issues du pack Quaternius Guns50, chacune avec ses propres caractéristiques (dégâts, cadence, chargeur, portée, mobilité) : 9 fusils d'assaut, 3 bullpups, 5 PM, 6 pistolets, 5 revolvers, 6 fusils à pompe et 6 fusils de précision, plus la baïonnette.
 - Dans l'**armurerie** de la caserne, sélectionnez une arme pour voir ses statistiques et **monter / démonter des accessoires** : viseurs, silencieux, poignées, bipieds, lampes, baïonnettes, crosses et trépieds. Les accessoires modifient les caractéristiques (visée, portée, recul, dispersion...) et la configuration est sauvegardée dans le profil.
 
 ## Carte (grande carte jouable ~400 × 400 m)

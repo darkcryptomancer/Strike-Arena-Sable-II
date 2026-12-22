@@ -118,8 +118,7 @@ const MODEL_PATHS = {
   at_silencer_short: 'weapons/attachments/q-guns50-silencer-short.glb',
   at_stock: 'weapons/attachments/q-guns50-stock.glb',
   at_tripod: 'weapons/attachments/q-guns50-tripod.glb',
-  // Lance-roquettes et grenades (Kenney, CC0)
-  wpn_rocketlauncher: 'weapons/k-weapon-rocketlauncher.glb',
+  // Grenades (Kenney, CC0)
   wpn_grenade: 'weapons/k-weapon-grenade.glb',
   wpn_grenadeflash: 'weapons/k-weapon-grenadeflash.glb',
 };

@@ -101,7 +101,7 @@ StrikeArenaGame.prototype._spawnLootCrates = function () {
       // Collines (terrasses)
       [8, 132, 2.2], [-105, 180, 4.4], [-55, 181, 6.6],
     ];
-    const pool = [...WEAPON_IDS, 'rocket'];
+    const pool = [...WEAPON_IDS];
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];

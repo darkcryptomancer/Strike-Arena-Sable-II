@@ -293,7 +293,7 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
 
     const primaries = $('buy-primary-list');
     primaries.innerHTML = '';
-    for (const id of ['uzi', 'mp5', 'shotgun', 'ak47', 'awp', 'rocket']) {
+    for (const id of ['uzi', 'mp5', 'shotgun', 'ak47', 'awp']) {
       const w = WEAPONS[id];
       if (!w.teams.includes(this.player.team)) continue;
       const owned = this.player.primaryId === id;

@@ -249,7 +249,6 @@ WeaponViewModel.prototype._mountAttachments = function (weaponId) {
 
 WeaponViewModel.prototype._applyKenneyWeaponModels = function (models) {
     const defs = {
-      rocket: { src: 'wpn_rocketlauncher', scale: 0.6, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
       he: { src: 'wpn_grenade', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
       flash: { src: 'wpn_grenadeflash', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
     };
