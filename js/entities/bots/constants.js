@@ -19,6 +19,17 @@ export const WEAPON_MESH_MAP = {
   awp: 'Sniper_2',
 };
 
+// Catégorie de voix (cri de mort) d'un personnage du pack
+const MONSTER_VOICES = new Set(['cow', 'pug', 'goblin_female', 'goblin_male', 'zombie_female', 'zombie_male']);
+const FEMALE_VOICES = new Set(['witch']);
+
+export function characterVoiceKind(variantKey) {
+  const name = String(variantKey || '').replace(/^char_/, '');
+  if (MONSTER_VOICES.has(name)) return 'monster';
+  if (name.includes('female') || FEMALE_VOICES.has(name)) return 'female';
+  return 'male';
+}
+
 // ---------------------------------------------------------------------------
 // Attache des armes sur les personnages du pack Quaternius
 // (Ultimate Animated Character Pack, squelette commun, os « FistR »).

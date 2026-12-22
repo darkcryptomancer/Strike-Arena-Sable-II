@@ -4,6 +4,7 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { mat } from '../entities/weapons/helpers.js';
+import { characterVoiceKind } from '../entities/bots/constants.js';
 
 StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (this.phase !== 'live') return;
@@ -303,6 +304,15 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       killer.money = Math.min(GAME_CONFIG.maxMoney, killer.money + (weapon.killReward || 300));
     }
     this._addKillFeed(killer, victim, weapon.name, isHead);
+
+    // Cri de mort des bots (voix féminine / masculine / monstre selon le personnage)
+    if (!victim.isPlayer && victim.modelVariant) {
+      this.audio.playBotDeath(characterVoiceKind(victim.modelVariant), {
+        pos: victim.pos,
+        ...this._getListenerInfo(),
+      });
+    }
+
     if (victim.isPlayer) {
       this.announcer.say('Vous êtes éliminé.', { interrupt: true });
     } else if (killer === this.player) {

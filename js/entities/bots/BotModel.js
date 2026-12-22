@@ -22,6 +22,49 @@ function freezeClipAt(clip, time, name) {
   return new THREE.AnimationClip(name, 0.001, tracks);
 }
 
+// Position de la bouche dans le repère de l'os Head, déduite du visage du modèle
+// (l'îlot de bouche du pack est noyé à l'intérieur de la tête, donc invisible).
+// Les sommets sont évalués avec la peau du squelette : la pose de repos diffère
+// de la pose de liaison, une simple boîte géométrique serait mal placée.
+const _mouthCache = {};
+function getMouthInfo(characterModel, variantKey) {
+  if (_mouthCache[variantKey]) return _mouthCache[variantKey];
+  const head = characterModel.getObjectByName('Head');
+  if (!head) return null;
+  characterModel.updateMatrixWorld(true);
+  const headInv = head.matrixWorld.clone().invert();
+  const faceBox = new THREE.Box3();
+  const v = new THREE.Vector3();
+  const toHead = new THREE.Matrix4();
+  characterModel.traverse((o) => {
+    if (!o.isSkinnedMesh || o.material?.name !== 'Face') return;
+    const pos = o.geometry.attributes.position;
+    toHead.multiplyMatrices(headInv, o.matrixWorld);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      o.applyBoneTransform(i, v);
+      v.applyMatrix4(toHead);
+      faceBox.expandByPoint(v);
+    }
+  });
+  if (faceBox.isEmpty()) return null;
+  const size = faceBox.getSize(new THREE.Vector3());
+  const center = faceBox.getCenter(new THREE.Vector3());
+  const info = {
+    offset: new THREE.Vector3(
+      center.x,
+      // un peu plus bas que le centre du visage
+      Math.max(0.22, Math.min(0.34, faceBox.min.y + size.y * 0.1)),
+      faceBox.max.z + 0.02
+    ),
+    // bouche plus courte horizontalement
+    width: Math.max(0.14, Math.min(0.28, size.x * 0.32)),
+    height: Math.max(0.025, size.y * 0.1),
+  };
+  _mouthCache[variantKey] = info;
+  return info;
+}
+
 BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
     const t = TEAMS[this.team] || {
       color: '#9aa4ae',
@@ -84,6 +127,18 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
           }
         });
         if (target) target.color.setHex(tint);
+
+        // Bouche visible, accrochée à l'os Head et posée devant le visage
+        const head = this.characterModel.getObjectByName('Head');
+        const mouthInfo = head ? getMouthInfo(this.characterModel, variantKey) : null;
+        if (head && mouthInfo) {
+          const mouth = new THREE.Mesh(
+            new THREE.BoxGeometry(mouthInfo.width, mouthInfo.height, 0.03),
+            new THREE.MeshBasicMaterial({ color: 0x141414 })
+          );
+          mouth.position.copy(mouthInfo.offset);
+          head.add(mouth);
+        }
       }
 
       // Normalise l'échelle pour une hauteur d'environ 1.78 m et pieds à y = 0

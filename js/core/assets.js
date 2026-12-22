@@ -66,7 +66,6 @@ const MODEL_PATHS = {
 // même squelette et mêmes animations pour tous. Soldier_Male garde ses animations
 // (référence partagée) ; les autres fichiers sont allégés (animations retirées).
 const CHARACTER_FILES = [
-  'BaseCharacter',
   'BlueSoldier_Female', 'BlueSoldier_Male',
   'Casual2_Female', 'Casual2_Male',
   'Casual3_Female', 'Casual3_Male',

@@ -10,7 +10,7 @@ Source : **Quaternius** via **Touhid-HZ/shooter-asset-library** — https://gith
 - `assets/models/weapon_rifle.glb` — `q-guns50-assaultrifle-2.glb` (fusil d'assaut style AK-47)
 
 ### Personnages animés (CC0 1.0)
-- `assets/models/characters/*.gltf` — **Ultimate Animated Character Pack** par **Quaternius** (quaternius.com) : 52 personnages (soldats, ninjas, cowboys, pirates, chevaliers, robots de science-fiction…), squelette et animations communs. Les animations dupliquées ont été retirées de chaque fichier (seul `Soldier_Male.gltf` conserve le jeu complet, partagé à l'exécution).
+- `assets/models/characters/*.gltf` — **Ultimate Animated Character Pack** par **Quaternius** (quaternius.com) : 51 personnages (soldats, ninjas, cowboys, pirates, chevaliers, robots de science-fiction…), squelette et animations communs. Les animations dupliquées ont été retirées de chaque fichier (seul `Soldier_Male.gltf` conserve le jeu complet, partagé à l'exécution).
 
 ### Décor GLB CC0 (Kenney / Quaternius via shooter-asset-library)
 - `assets/models/props/` — nature et mobilier Kenney : `palm.glb`, `palm_tall.glb`, `tree.glb`, `cactus.glb`, `trashcan.glb`

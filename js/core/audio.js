@@ -20,6 +20,10 @@ const SFX_URLS = {
   parachute_opened: 'assets/sfx/parachute_opened.wav',
   bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
   bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
+  male_death: 'assets/sfx/male_death.wav',
+  female_death: 'assets/sfx/female_death.wav',
+  monster_death: 'assets/sfx/monster_death.wav',
+  bullet_headshot: 'assets/sfx/Bullet_headshot.wav',
 };
 
 export class AudioEngine {
@@ -289,9 +293,12 @@ export class AudioEngine {
   playHit(isHeadshot) {
     this.ensureContext();
     if (isHeadshot) {
-      // "Dink" casque iconique
-      this._playTone(1650, 2450, 0.09, 0.42, 'triangle');
-      this._playTone(2900, 1400, 0.14, 0.24, 'sine', 0.01);
+      // Impact de balle dans la tête, avec le "dink" de casque synthétisé en secours
+      const ok = this._playBuffer('bullet_headshot', { volume: 0.9, rate: 0.97 + Math.random() * 0.06 });
+      if (!ok) {
+        this._playTone(1650, 2450, 0.09, 0.42, 'triangle');
+        this._playTone(2900, 1400, 0.14, 0.24, 'sine', 0.01);
+      }
     } else {
       this._playTone(540, 260, 0.05, 0.26, 'sine');
     }
@@ -355,6 +362,21 @@ export class AudioEngine {
     this.ensureContext();
     const ok = this._playBuffer('bullet_hit_on_body', { volume: 0.85, rate: 0.96 + Math.random() * 0.08 });
     if (!ok) this.playHurt();
+  }
+
+  // Cri de mort d'un bot : voix féminine, masculine ou monstre
+  playBotDeath(kind = 'male', spatial = null) {
+    this.ensureContext();
+    const key = kind === 'female' ? 'female_death' : kind === 'monster' ? 'monster_death' : 'male_death';
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 60)
+      : { gain: 0.8, pan: 0 };
+    if (gain < 0.03) return;
+    this._playBuffer(key, {
+      volume: Math.min(0.9, gain * 0.95),
+      rate: 0.94 + Math.random() * 0.12,
+      pan,
+    });
   }
 
   // Impact de balle sur du métal
