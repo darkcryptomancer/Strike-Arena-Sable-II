@@ -1,4 +1,10 @@
 - Rendre le jeu fluide
 - Ombre des bots et du joueur
 - Réticule affichée lors du saut en parachute
-- assombrir un peu plus les armes
+- dès le clic sur continuer, rendre le jeu contrôlable à la manette
+- Artefact noir circulaire dans le background quand l'avion est affiché
+- agrandir les armes en main et les rapprocher du corps et simuler les bras et les mains
+- Ajouter 3 autres map différentes
+- Système de loadout avec l'argent gagné pendant le jeu
+- Version anglaise par défaut avec option en français dans les settings
+- La voix de synthèse au lieu de dire Bienvenue à Sable II elle doit dire Opération Sable II, éliminez tous les hostiles de la zone

@@ -17,14 +17,18 @@ function styleGun50(root) {
       if (c.color) {
         const hsl = {};
         c.color.getHSL(hsl);
-        // Teinte d'origine conservée, saturation modérée, luminosité relevée
-        c.color.setHSL(hsl.h, hsl.s * 0.55, Math.max(0.3, Math.min(0.68, hsl.l + 0.2)));
+        // Teinte d'origine conservée, sans éclaircir : les armes gardent leur
+        // couleur réelle (acier sombre, bois brun). Seules les teintes bleutées
+        // des métaux sont neutralisées.
+        const blueHue = hsl.h > 0.5 && hsl.h < 0.75;
+        const sat = blueHue ? Math.min(hsl.s, 0.05) : hsl.s;
+        c.color.setHSL(hsl.h, sat, Math.min(0.42, hsl.l + 0.04));
       }
       c.metalness = 0.08;
       c.roughness = 0.55;
       if (c.emissive) {
         c.emissive.copy(c.color);
-        c.emissiveIntensity = 0.1;
+        c.emissiveIntensity = 0.06;
       }
       return c;
     });
@@ -77,6 +81,16 @@ const GUN50_VIEW_PRESETS = {
   rifle: { length: 0.68, pos: [0.18, -0.20, -0.40] },
   shotgun: { length: 0.64, pos: [0.18, -0.20, -0.40] },
   sniper: { length: 0.78, pos: [0.18, -0.20, -0.42] },
+};
+
+// Placement des accessoires sous le canon : longueur relative à l'arme,
+// profondeur (négatif = vers l'avant) et descente sous l'arme.
+const UNDERBARREL_PLACEMENT = {
+  grip: { size: 0.13, z: -0.16, y: 0.65 },
+  bipod: { size: 0.24, z: -0.34, y: 0.8 },
+  tripod: { size: 0.26, z: -0.34, y: 0.85 },
+  flashlight: { size: 0.09, z: -0.36, y: 0.6, rotY: Math.PI / 2 },
+  bayonet: { size: 0.3, z: -0.46, y: 0.2, rotY: Math.PI / 2 },
 };
 
 // Pointe du canon : moyenne des sommets situés à l'extrémité avant (+X) du modèle
@@ -195,19 +209,20 @@ WeaponViewModel.prototype._mountAttachments = function (weaponId) {
 
       const orient = new THREE.Group();
       orient.add(clone);
-      // Les maquettes du pack ont leur axe long sur X : on l'aligne sur -Z
-      if (att.slot !== 'underbarrel') orient.rotation.y = Math.PI / 2;
+      const under = UNDERBARREL_PLACEMENT[att.id];
+      const isUnder = att.slot === 'underbarrel';
+      // Les maquettes du pack ont leur axe long sur X : on l'aligne sur -Z.
+      // Les accessoires verticaux (poignée, bipied, trépied) restent tels quels.
+      orient.rotation.y = isUnder && !under?.rotY ? 0 : Math.PI / 2;
 
       const wrap = new THREE.Group();
       wrap.add(orient);
       const maxDim = Math.max(size.x, size.y, size.z) || 1;
       const gunLen = layout.preset.length;
-      const targetLen = {
-        scope: gunLen * 0.22,
-        muzzle: gunLen * 0.16,
-        underbarrel: gunLen * 0.13,
-        stock: gunLen * 0.14,
-      }[att.slot] || gunLen * 0.12;
+      const sizeFactor = isUnder
+        ? (under?.size ?? 0.13)
+        : ({ scope: 0.22, muzzle: 0.16, stock: 0.14 }[att.slot] || 0.12);
+      const targetLen = gunLen * sizeFactor;
       wrap.scale.setScalar(targetLen / maxDim);
 
       const [x, y, z] = layout.preset.pos;
@@ -218,8 +233,11 @@ WeaponViewModel.prototype._mountAttachments = function (weaponId) {
         wrap.position.copy(layout.muzzle).add(new THREE.Vector3(0, 0, -targetLen * 0.4));
       } else if (att.slot === 'stock') {
         wrap.position.set(x, y - hh * 0.05, z + gunLen * 0.36);
+      } else if (att.id === 'bayonet') {
+        // Baïonnette : sous la bouche du canon, lame vers l'avant
+        wrap.position.set(x, layout.muzzle.y - hh * 0.25, layout.muzzle.z - targetLen * 0.35);
       } else {
-        wrap.position.set(x, y - hh * 0.55, z - gunLen * 0.12);
+        wrap.position.set(x, y - hh * (under?.y ?? 0.6), z + gunLen * (under?.z ?? -0.2));
       }
       wrap.userData.attachment = true;
       group.add(wrap);
