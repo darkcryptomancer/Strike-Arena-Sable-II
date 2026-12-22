@@ -334,16 +334,24 @@ BotAgent.prototype.update = function (dt, ctx) {
           this.path = [];
           this.targetNodeId = null;
         } else if (ctx.zone && Math.hypot(this.pos.x - ctx.zone.center.x, this.pos.z - ctx.zone.center.z) > ctx.zone.radius - 5) {
-          // Battle Royale : le gaz se referme, on file vers le cercle sûr
-          const zoneNode = this.map.getNearestNavNode(ctx.zone.center);
+          // Battle Royale : le gaz se referme, on file vers le cercle sûr. Chaque bot
+          // vise un point proche de lui à l'intérieur du cercle (pas le centre exact)
+          // pour éviter que tout le monde se regroupe au même endroit.
+          const dxEdge = this.pos.x - ctx.zone.center.x;
+          const dzEdge = this.pos.z - ctx.zone.center.z;
+          const dEdge = Math.hypot(dxEdge, dzEdge) || 1;
+          const innerRadius = Math.max(0, ctx.zone.radius - 14);
+          const targetX = ctx.zone.center.x + (dxEdge / dEdge) * innerRadius;
+          const targetZ = ctx.zone.center.z + (dzEdge / dEdge) * innerRadius;
+          const zoneNode = this.map.getNearestNavNode({ x: targetX, z: targetZ });
           if (this.targetNodeId !== zoneNode || !this.path.length) {
             this.targetNodeId = zoneNode;
             this.path = this.map.findPath(this.pos, zoneNode);
           }
           if (!this.path.length) {
-            // Graphe de navigation coupé : cap direct vers le centre de la zone
-            const dx = ctx.zone.center.x - this.pos.x;
-            const dz = ctx.zone.center.z - this.pos.z;
+            // Graphe de navigation coupé : cap direct vers l'intérieur du cercle
+            const dx = targetX - this.pos.x;
+            const dz = targetZ - this.pos.z;
             const dist = Math.hypot(dx, dz) || 1;
             moveX = dx / dist;
             moveZ = dz / dist;
