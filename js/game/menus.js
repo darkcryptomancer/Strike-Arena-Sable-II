@@ -113,6 +113,7 @@ StrikeArenaGame.prototype._bindUI = function () {
       this.aimHeld = false;
     });
     window.addEventListener('wheel', (e) => {
+      if (this._mouseDisabled()) return;
       if (this.screen !== 'playing' || !this.player.alive) return;
       this._cycleWeapon(e.deltaY > 0 ? 1 : -1);
     });

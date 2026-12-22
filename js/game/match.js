@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { BOT_NAMES, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../core/config.js';
+import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
 
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
@@ -34,12 +34,11 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
 
     if (isDuo) {
       // Battle Royale Duo : un coéquipier bot (binôme 0) et des binômes adverses de 2 bots
-      const names = [...BOT_NAMES.CT, ...BOT_NAMES.T].sort(() => Math.random() - 0.5);
       const addBot = (squadId) => {
         this.bots.push(
           new BotAgent(
             idCounter,
-            names[(idCounter - 1) % names.length] || `Bot_${idCounter}`,
+            BOT_PSEUDOS[(idCounter - 1) % BOT_PSEUDOS.length] || `Bot_${idCounter}`,
             'BR',
             this.scene,
             this.map,
@@ -59,12 +58,12 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
       }
     } else if (isBR) {
       // Battle Royale : 30 bots en free-for-all (équipe 'BR')
-      const names = [...BOT_NAMES.CT, ...BOT_NAMES.T].sort(() => Math.random() - 0.5);
       for (let i = 0; i < GAME_CONFIG.brBotCount; i++) {
+        const botId = idCounter++;
         this.bots.push(
           new BotAgent(
-            idCounter++,
-            names[i % names.length] || `Bot_${idCounter}`,
+            botId,
+            BOT_PSEUDOS[(botId - 1) % BOT_PSEUDOS.length] || `Bot_${botId}`,
             'BR',
             this.scene,
             this.map,
@@ -161,6 +160,11 @@ StrikeArenaGame.prototype._clearTempFX = function () {
       p.mesh.material?.dispose();
     }
     this.particles = [];
+    for (const t of this.floatingTexts || []) {
+      this.scene.remove(t.sprite);
+      t.sprite.material?.dispose();
+    }
+    this.floatingTexts = [];
     for (const g of this.grenades) {
       this.scene.remove(g.mesh);
       g.mesh.geometry?.dispose();

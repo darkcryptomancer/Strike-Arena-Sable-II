@@ -52,6 +52,7 @@ export class StrikeArenaGame {
     this.tracers = [];
     this.particles = [];
     this.bulletHoles = [];
+    this.floatingTexts = []; // nombres de dégâts / XP au-dessus des ennemis
     this.grenades = [];
     this.keys = new Set();
     this.mouseDown = false;

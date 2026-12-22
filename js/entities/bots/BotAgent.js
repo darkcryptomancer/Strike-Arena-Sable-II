@@ -81,11 +81,45 @@ export class BotAgent {
     this.lastLastPos = new THREE.Vector3();
 
     this._buildMesh(textures, models, modelAnimations);
+    this._buildNameplate();
   }
 }
 
+// Étiquette de pseudo au-dessus du bot (masquée quand il est mort)
+BotAgent.prototype._buildNameplate = function () {
+    if (typeof document === 'undefined' || !this.group) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    // Réduit la police si le pseudo est long (les tags gamer peuvent faire 15+ caractères)
+    let fontSize = 34;
+    do {
+      ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+      fontSize -= 2;
+    } while (ctx.measureText(this.name).width > 236 && fontSize > 14);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.strokeText(this.name, 128, 34);
+    ctx.fillStyle = this.squadId === 0 ? '#5ca9e6' : '#f2f4f7';
+    ctx.fillText(this.name, 128, 34);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sprite.scale.set(1.5, 0.375, 1);
+    sprite.position.set(0, 2.15, 0);
+    sprite.visible = this.alive;
+    this.nameplate = sprite;
+    this.nameplateTexture = tex;
+    this.group.add(sprite);
+  };
+
 BotAgent.prototype.respawn = function (spawnPos) {
     this.alive = true;
+    if (this.nameplate) this.nameplate.visible = true;
     this.maxHp = Math.round(100 * this.diff.hpMult);
     this.hp = this.maxHp;
     this.timeSinceDamage = 0;
@@ -205,6 +239,7 @@ BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
 
 BotAgent.prototype.die = function () {
     this.alive = false;
+    if (this.nameplate) this.nameplate.visible = false;
     this.deaths++;
     this.hasBomb = false;
     this.armor = 0;
@@ -233,5 +268,11 @@ BotAgent.prototype._lerpAngle = function (a, b, t) {
   };
 
 BotAgent.prototype.dispose = function () {
+    if (this.nameplate) {
+      this.group.remove(this.nameplate);
+      this.nameplate.material?.dispose();
+      this.nameplateTexture?.dispose();
+      this.nameplate = null;
+    }
     this.scene.remove(this.group);
   };

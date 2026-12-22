@@ -28,6 +28,12 @@ function applyRadialDeadzone(x, y, deadzone = 0.16, exponent = 1.65) {
   return { x: x * scale, y: y * scale, mag: curved };
 }
 
+// Zone morte généreuse sur le stick droit : les manettes usées ont souvent un
+// léger décalage au repos qui faisait dériver la visée (et gardait la manette
+// "active" en permanence).
+const MOVE_DEADZONE = 0.2;
+const LOOK_DEADZONE = 0.14;
+
 export class GamepadManager {
   constructor(onStatusChange) {
     this.onStatusChange = onStatusChange;
@@ -41,12 +47,18 @@ export class GamepadManager {
 
     this.move = { x: 0, y: 0, mag: 0 };
     this.look = { x: 0, y: 0, mag: 0 };
+    // Point de repos appris du stick droit (compense la dérive d'une manette usée)
+    this.lookBias = { x: 0, y: 0 };
+    this.lookCalibrated = false;
     this.lastUsedTime = 0;
 
     window.addEventListener('gamepadconnected', (e) => {
       this.padIndex = e.gamepad.index;
       this.connected = true;
       this.padName = this._formatName(e.gamepad.id);
+      this.lookCalibrated = false;
+      this.lookBias.x = 0;
+      this.lookBias.y = 0;
       this.onStatusChange?.(true, this.padName);
     });
 
@@ -55,6 +67,7 @@ export class GamepadManager {
         this.connected = false;
         this.padName = '';
         this.padIndex = null;
+        this.lookCalibrated = false;
         this.onStatusChange?.(false, '');
       }
     });
@@ -126,8 +139,26 @@ export class GamepadManager {
     const rx = pad.axes[2] || 0;
     const ry = pad.axes[3] || 0;
 
-    this.move = applyRadialDeadzone(lx, ly, 0.16, 1.35);
-    this.look = applyRadialDeadzone(rx, ry, 0.15, 1.75);
+    this.move = applyRadialDeadzone(lx, ly, MOVE_DEADZONE, 1.35);
+
+    // Stick droit : apprend le point de repos puis applique la zone morte sur
+    // l'écart au repos. Une dérive de manette usée ne fait donc plus tourner la vue.
+    const rawLookMag = Math.hypot(rx, ry);
+    if (!this.lookCalibrated) {
+      if (rawLookMag < 0.45) {
+        this.lookBias.x = rx;
+        this.lookBias.y = ry;
+        this.lookCalibrated = true;
+      }
+    } else if (rawLookMag < 0.3) {
+      // Près du repos : suit lentement la dérive. Si le stick revient au vrai
+      // centre (valeur quasi nulle), oublie vite l'ancien décalage.
+      const rate = rawLookMag < 0.08 ? 0.01 : 0.0008;
+      this.lookBias.x += (rx - this.lookBias.x) * rate;
+      this.lookBias.y += (ry - this.lookBias.y) * rate;
+    }
+    this.look = applyRadialDeadzone(rx - this.lookBias.x, ry - this.lookBias.y, LOOK_DEADZONE, 1.6);
+    if (this.look.mag < 0.012) this.look = { x: 0, y: 0, mag: 0 };
 
     if (this.move.mag > 0 || this.look.mag > 0) anyInput = true;
     if (anyInput) this.lastUsedTime = performance.now();

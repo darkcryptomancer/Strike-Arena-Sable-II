@@ -197,7 +197,14 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     }
   };
 
+// La manette prend le dessus sur la souris en jeu (le clavier reste actif),
+// mais la souris reste disponible dans les menus (pause, achat, caserne).
+StrikeArenaGame.prototype._mouseDisabled = function () {
+    return this.screen === 'playing' && !!(this.gamepad && this.gamepad.connected);
+  };
+
 StrikeArenaGame.prototype._onMouseMove = function (e) {
+    if (this._mouseDisabled()) return;
     if (this.screen !== 'playing' || this.mapOpen || !this.pointerLocked || !this.player.alive) return;
     this.lastStartedWithGamepad = false;
     // Sensibilité réduite proportionnellement au zoom (ADS / lunette)
@@ -210,6 +217,7 @@ StrikeArenaGame.prototype._onMouseMove = function (e) {
   };
 
 StrikeArenaGame.prototype._onMouseDown = function (e) {
+    if (this._mouseDisabled()) return;
     if (this.screen !== 'playing' || this.mapOpen || !this.player.alive) return;
     if (!this.pointerLocked) {
       this._requestLock();

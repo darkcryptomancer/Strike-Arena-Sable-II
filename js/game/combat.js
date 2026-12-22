@@ -132,6 +132,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
           const dmg = Math.round(w.damage * (isHead ? w.headshotMult : 1));
           const killed = bot.takeDamage(dmg, isHead);
           this._spawnParticles(hit.point, 0xc93030, 7, 3.2);
+          this._spawnFloatingText(hit.point, `${dmg}`, isHead ? '#ff5a4a' : '#ffffff', { yOffset: 0.5, life: 0.65, scale: isHead ? 1.1 : 0.85 });
           this.audio.playHit(isHead);
           this._triggerHitmarker(isHead);
           if (this.gamepad.isRecentlyActive()) {
@@ -346,6 +347,8 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         this._awardProgress(isHead ? 18 : 12, isHead ? 40 : 25);
         // XP d'arme : fait monter le niveau de l'arme utilisée (débloque les accessoires)
         if (WEAPONS[this.player.activeId]) this.profile.addWeaponXp(this.player.activeId, isHead ? 40 : 25);
+        // Retour visuel au-dessus de la victime, façon Warzone
+        this._spawnFloatingText(victim.pos, `+${isHead ? 40 : 25} XP`, '#ffd75e', { yOffset: 2.5, life: 1.25, scale: 1.15 });
       }
       if (victim.isPlayer) this.profile.recordDeath();
     }
@@ -570,6 +573,52 @@ StrikeArenaGame.prototype._botContext = function () {
     };
   };
 
+// Texte flottant au-dessus des ennemis (dégâts, XP) façon Warzone
+StrikeArenaGame.prototype._floatTextTexture = function (text, color) {
+  this._floatTextCache ||= new Map();
+  const key = `${text}|${color}`;
+  const cached = this._floatTextCache.get(key);
+  if (cached) return cached;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  ctx.font = 'bold 62px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, 128, 50);
+  ctx.fillStyle = color;
+  ctx.fillText(text, 128, 50);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  if (this._floatTextCache.size > 220) this._floatTextCache.clear();
+  this._floatTextCache.set(key, tex);
+  return tex;
+};
+
+StrikeArenaGame.prototype._spawnFloatingText = function (pos, text, color = '#ffffff', opts = {}) {
+  if (!this.floatingTexts || !this.scene || !pos) return;
+  const map = this._floatTextTexture(text, color);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map, transparent: true, depthTest: false, depthWrite: false,
+  }));
+  const scale = opts.scale || 1;
+  sprite.scale.set(1.5 * scale, 0.56 * scale, 1);
+  sprite.position.set(
+    pos.x + (Math.random() - 0.5) * 0.35,
+    pos.y + (opts.yOffset ?? 2.0),
+    pos.z + (Math.random() - 0.5) * 0.35
+  );
+  sprite.renderOrder = 30;
+  this.scene.add(sprite);
+  const life = opts.life || 0.85;
+  this.floatingTexts.push({ sprite, life, maxLife: life, vy: opts.vy || 1.15 });
+};
+
 StrikeArenaGame.prototype._updateFX = function (dt) {
     for (let i = this.tracers.length - 1; i >= 0; i--) {
       const t = this.tracers[i];
@@ -599,6 +648,20 @@ StrikeArenaGame.prototype._updateFX = function (dt) {
         this.scene.remove(p.mesh);
         p.mesh.material?.dispose();
         this.particles.splice(i, 1);
+      }
+    }
+
+    // Textes flottants (dégâts / XP)
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const t = this.floatingTexts[i];
+      t.life -= dt;
+      t.sprite.position.y += t.vy * dt;
+      const k = Math.max(0, t.life / t.maxLife);
+      t.sprite.material.opacity = k;
+      if (t.life <= 0) {
+        this.scene.remove(t.sprite);
+        t.sprite.material?.dispose();
+        this.floatingTexts.splice(i, 1);
       }
     }
 
