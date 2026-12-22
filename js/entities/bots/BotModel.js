@@ -22,8 +22,9 @@ function freezeClipAt(clip, time, name) {
   return new THREE.AnimationClip(name, 0.001, tracks);
 }
 
-// Position de la bouche dans le repère de l'os Head, déduite du visage du modèle
-// (l'îlot de bouche du pack est noyé à l'intérieur de la tête, donc invisible).
+// Position de la bouche dans le repère de l'os Head, déduite du visage du modèle.
+// Le matériau Face du pack ne contient que les deux grands yeux : la bouche est
+// placée sous ceux-ci, collée à la surface du crâne (matériau Skin).
 // Les sommets sont évalués avec la peau du squelette : la pose de repos diffère
 // de la pose de liaison, une simple boîte géométrique serait mal placée.
 const _mouthCache = {};
@@ -33,33 +34,38 @@ function getMouthInfo(characterModel, variantKey) {
   if (!head) return null;
   characterModel.updateMatrixWorld(true);
   const headInv = head.matrixWorld.clone().invert();
-  const faceBox = new THREE.Box3();
+  const eyeBox = new THREE.Box3();
+  const skinPts = [];
   const v = new THREE.Vector3();
   const toHead = new THREE.Matrix4();
   characterModel.traverse((o) => {
-    if (!o.isSkinnedMesh || o.material?.name !== 'Face') return;
+    if (!o.isSkinnedMesh) return;
+    const matName = o.material?.name;
+    if (matName !== 'Face' && matName !== 'Skin') return;
     const pos = o.geometry.attributes.position;
     toHead.multiplyMatrices(headInv, o.matrixWorld);
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
       o.applyBoneTransform(i, v);
       v.applyMatrix4(toHead);
-      faceBox.expandByPoint(v);
+      if (matName === 'Face') eyeBox.expandByPoint(v);
+      else skinPts.push(v.clone());
     }
   });
-  if (faceBox.isEmpty()) return null;
-  const size = faceBox.getSize(new THREE.Vector3());
-  const center = faceBox.getCenter(new THREE.Vector3());
+  if (eyeBox.isEmpty()) return null;
+
+  const eyeSize = eyeBox.getSize(new THREE.Vector3());
+  const mouthY = Math.max(0.12, eyeBox.min.y - 0.1); // sous les yeux, mais sur le visage
+  // Surface du visage à cette hauteur pour ne pas enterrer la bouche
+  let surfaceZ = eyeBox.max.z;
+  for (const p of skinPts) {
+    if (Math.abs(p.y - mouthY) < 0.06 && Math.abs(p.x) < 0.25 && p.z > surfaceZ) surfaceZ = p.z;
+  }
+
   const info = {
-    offset: new THREE.Vector3(
-      center.x,
-      // un peu plus bas que le centre du visage
-      Math.max(0.22, Math.min(0.34, faceBox.min.y + size.y * 0.1)),
-      faceBox.max.z + 0.02
-    ),
-    // bouche plus courte horizontalement
-    width: Math.max(0.14, Math.min(0.28, size.x * 0.32)),
-    height: Math.max(0.025, size.y * 0.1),
+    offset: new THREE.Vector3(0, mouthY, surfaceZ + 0.015),
+    width: Math.max(0.14, Math.min(0.26, eyeSize.x * 0.35)),
+    height: Math.max(0.025, eyeSize.y * 0.12),
   };
   _mouthCache[variantKey] = info;
   return info;

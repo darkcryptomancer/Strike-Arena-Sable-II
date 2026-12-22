@@ -71,6 +71,9 @@ export class BotAgent {
     this.lastKnownEnemyPos = null;
     this.chaseTimer = 0;
     this.stuckTimer = 0;
+    this.avoidTimer = 0;
+    this.avoidFailed = false;
+    this.jumpCooldown = 0;
     this.lastPos = new THREE.Vector3();
     this.lastLastPos = new THREE.Vector3();
 

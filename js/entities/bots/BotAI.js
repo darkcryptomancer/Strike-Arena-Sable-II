@@ -380,26 +380,45 @@ BotAgent.prototype.update = function (dt, ctx) {
         }
       }
 
-      // Anti-blocage : Tenter de contourner en cas de faible mouvement
+      // Anti-blocage : sauter par-dessus un muret bas, sinon glisser le long de l'obstacle.
+      // La direction de contournement est tenue un moment (fini le tremblement).
+      const movedDist = Math.hypot(this.pos.x - this.lastLastPos.x, this.pos.z - this.lastLastPos.z);
       const moving = Math.hypot(moveX, moveZ) > 0.05;
-      if (this.pos.distanceTo(this.lastLastPos) < 0.05 && moving) {
-        this.stuckTimer += dt;
-        if (this.stuckTimer > 0.5) { // Si bloqué pendant 0.5s
-          // OVERRIDE du mouvement pour forcer le contournement
-          const rightX = Math.cos(this.yaw);
-          const rightZ = -Math.sin(this.yaw);
-          moveX = rightX * this.strafeDir * 4.0;
-          moveZ = rightZ * this.strafeDir * 4.0;
+      this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
 
-          // Si toujours bloqué, reset le chemin pour trouver une autre route
-          if (this.stuckTimer > 1.0) {
-            this.strafeDir = -this.strafeDir;
-            this.pathRecalcTimer = 0; // Force recalcul chemin au prochain tour
+      if (this.avoidTimer > 0) {
+        this.avoidTimer -= dt;
+        const rightX = Math.cos(this.yaw);
+        const rightZ = -Math.sin(this.yaw);
+        moveX = rightX * this.strafeDir;
+        moveZ = rightZ * this.strafeDir;
+      } else if (moving && movedDist < 0.02) {
+        this.stuckTimer += dt;
+
+        // Obstacle bas devant (bloque aux jambes mais pas au torse) : on saute par-dessus
+        if (this.stuckTimer > 0.12 && this.onGround && this.jumpCooldown <= 0) {
+          const len = Math.hypot(moveX, moveZ) || 1;
+          const dir = { x: moveX / len, y: 0, z: moveZ / len };
+          const lowHit = this.map.raycastColliders({ x: this.pos.x, y: this.pos.y + 0.35, z: this.pos.z }, dir, 1.0) < 1.0;
+          const highHit = this.map.raycastColliders({ x: this.pos.x, y: this.pos.y + 1.5, z: this.pos.z }, dir, 1.0) < 1.0;
+          if (lowHit && !highHit) {
+            this.velY = GAME_CONFIG.jumpVelocity;
+            this.onGround = false;
+            this.jumpCooldown = 1.1;
             this.stuckTimer = 0;
           }
         }
+
+        if (this.stuckTimer > 0.5) {
+          this.stuckTimer = 0;
+          this.avoidTimer = 0.9;
+          // Si le côté précédent n'a pas débloqué, on tente l'autre
+          if (this.avoidFailed) this.strafeDir = -this.strafeDir;
+          this.avoidFailed = true;
+        }
       } else {
-        this.stuckTimer = 0;
+        this.stuckTimer = Math.max(0, this.stuckTimer - dt * 2);
+        this.avoidFailed = false;
       }
       this.lastLastPos.copy(this.pos);
 
