@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strike Arena — Lignes vocales</title>
+  <style>
+    :root { --bg:#0b0e11; --panel:#14181d; --line:#2a3138; --text:#e7ecef; --muted:#8d9aa3; --accent:#c3d94e; --danger:#ff6b6b; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family: "Segoe UI", Arial, sans-serif; }
+    header { position: sticky; top:0; z-index:2; padding:18px 22px; background:rgba(11,14,17,.96); border-bottom:1px solid var(--line); backdrop-filter: blur(6px); }
+    h1 { margin:0 0 4px; font-size:20px; letter-spacing:.06em; text-transform:uppercase; font-style:italic; }
+    p { margin:0 0 14px; color:var(--muted); font-size:13px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    button { background:var(--accent); color:#10130a; border:0; padding:8px 14px; font-weight:800; font-size:12px; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; clip-path: polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%); }
+    button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+    button.danger { background:transparent; color:var(--danger); border:1px solid var(--danger); }
+    button:disabled { opacity:.35; cursor:default; }
+    #dir-name { color:var(--muted); font-size:12px; }
+    main { padding:18px 22px 60px; display:grid; gap:14px; max-width:1100px; }
+    .group { background:var(--panel); border:1px solid var(--line); padding:12px 14px; }
+    .group-title { font-size:12px; color:var(--muted); margin-bottom:8px; letter-spacing:.06em; }
+    .row { display:grid; grid-template-columns: 54px 1fr auto; gap:10px; align-items:center; padding:6px 0; border-top:1px solid rgba(255,255,255,.05); }
+    .row:first-of-type { border-top:0; }
+    .lang { font-weight:900; font-size:11px; color:var(--accent); letter-spacing:.12em; }
+    .phrase { font-size:13px; line-height:1.35; }
+    .target { color:var(--muted); font-size:10px; margin-top:2px; font-family: Consolas, monospace; }
+    .controls { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    audio { height:32px; max-width:260px; }
+    .summary { background:var(--panel); border:1px solid var(--accent); padding:12px 14px; margin-bottom:14px; }
+    .summary h2 { margin:0 0 8px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+    .summary ul { margin:0; padding:0; list-style:none; display:grid; gap:6px; }
+    .summary li { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12px; }
+    .summary code { color:var(--text); }
+    .summary .muted { color:var(--muted); }
+    .summary button { padding:4px 8px; font-size:10px; }
+    .hidden { display:none !important; }
+    .status { font-size: 11px; color: var(--accent); font-weight: 800; letter-spacing: .06em; }
+    .row.validated .target { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lignes vocales</h1>
+    <p>Chargez un fichier audio par réplique, écoutez-le, supprimez-le si besoin. À la fin, validez : les fichiers sont déposés dans <code>assets/sfx/voice-incoming</code> avec un <code>voice-mapping.json</code>, et l'agent fera le renommage final dans <code>assets/sfx/voice</code>.</p>
+    <div class="actions">
+      <button id="pick-dir" class="ghost">Choisir le dossier assets/sfx</button>
+      <button id="validate" disabled>Valider et préparer l'import</button>
+      <button id="download-all" class="ghost hidden">Télécharger les fichiers</button>
+      <button id="clear-saved" class="danger hidden">Vider la sauvegarde</button>
+      <span id="dir-name">Aucun dossier choisi</span>
+      <span id="count" style="color:var(--muted);font-size:12px">0 réplique(s) chargée(s)</span>
+    </div>
+  </header>
+  <main id="rows">
+    <section id="summary" class="summary hidden">
+      <h2>Répliques chargées</h2>
+      <ul id="summary-list"></ul>
+    </section>
+  </main>
+
+  <script type="module">
+    import { ANNOUNCER_PHRASES, SUPPORTED_LANGUAGES, textInLanguage, phraseSlug } from '../js/core/i18n.js';
+
+    const rowsEl = document.getElementById('rows');
+    const files = new Map(); // slug -> { file, url, ext, lang, phrase }
+    const rowEls = new Map(); // slug -> { input, audio, del, target }
+    const validated = new Set(); // slugs déjà enregistrés dans assets/sfx/voice
+    let dirHandle = null;
+
+    // Sauvegarde locale (IndexedDB) : les fichiers restent même après fermeture
+    const DB_NAME = 'strike-arena-voice-tool';
+    const DB_STORE = 'lines';
+    const openDb = () => new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const dbTx = async (mode, fn) => {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, mode);
+        const req = fn(tx.objectStore(DB_STORE));
+        tx.oncomplete = () => resolve(req?.result);
+        tx.onerror = () => reject(tx.error);
+      });
+    };
+    const dbPut = (key, value) => dbTx('readwrite', (s) => s.put(value, key));
+    const dbDelete = (key) => dbTx('readwrite', (s) => s.delete(key));
+    const dbEntries = async () => {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const store = tx.objectStore(DB_STORE);
+        const keys = store.getAllKeys();
+        const vals = store.getAll();
+        tx.oncomplete = () => resolve(keys.result.map((k, i) => [k, vals.result[i]]));
+        tx.onerror = () => reject(tx.error);
+      });
+    };
+    const dbClear = () => dbTx('readwrite', (s) => s.clear());
+
+    const hasFs = typeof window.showDirectoryPicker === 'function';
+
+    function refreshButtons() {
+      const n = files.size;
+      document.getElementById('validate').disabled = n === 0;
+      document.getElementById('download-all').disabled = n === 0;
+      document.getElementById('count').textContent = `${n} réplique(s) chargée(s)`;
+      document.getElementById('clear-saved').classList.toggle('hidden', n === 0);
+      renderSummary();
+    }
+
+    // Récapitulatif lisible dans l'interface : ce qui sera importé, avec écoute et suppression
+    function renderSummary() {
+      const section = document.getElementById('summary');
+      const list = document.getElementById('summary-list');
+      section.classList.toggle('hidden', files.size === 0);
+      list.innerHTML = '';
+      for (const [slug, f] of files) {
+        const li = document.createElement('li');
+        const name = document.createElement('code');
+        name.textContent = `${slug}.${f.ext}`;
+        const origin = document.createElement('span');
+        origin.className = 'muted';
+        origin.textContent = `← ${f.file.name}`;
+        const play = document.createElement('button');
+        play.className = 'ghost';
+        play.textContent = 'Écouter';
+        play.addEventListener('click', () => rowEls.get(slug)?.audio.play());
+        const del = document.createElement('button');
+        del.className = 'danger';
+        del.textContent = 'Supprimer';
+        del.addEventListener('click', () => rowEls.get(slug)?.del.click());
+        if (validated.has(slug)) {
+          const badge = document.createElement('span');
+          badge.className = 'status';
+          badge.textContent = '✓ Validé';
+          li.append(name, origin, play, badge, del);
+        } else {
+          const val = document.createElement('button');
+          val.className = 'ghost';
+          val.textContent = 'Valider';
+          val.addEventListener('click', () => rowEls.get(slug)?.validate.click());
+          li.append(name, origin, play, val, del);
+        }
+        list.appendChild(li);
+      }
+    }
+
+    // Met à jour la ligne (lecteur, bouton supprimer, nom cible) depuis l'état
+    function applyRowState(slug) {
+      const els = rowEls.get(slug);
+      if (!els) return;
+      const f = files.get(slug);
+      if (!f) {
+        els.audio.pause();
+        els.audio.removeAttribute('src');
+        els.audio.load();
+        els.audio.classList.add('hidden');
+        els.del.classList.add('hidden');
+        els.validate.classList.add('hidden');
+        els.status.textContent = '';
+        els.row.classList.remove('validated');
+        els.input.value = '';
+        els.target.textContent = slug;
+        return;
+      }
+      els.audio.src = f.url;
+      els.audio.classList.remove('hidden');
+      els.del.classList.remove('hidden');
+      els.validate.classList.remove('hidden');
+      const done = validated.has(slug);
+      els.status.textContent = done ? '✓ Validé et sauvegardé' : '';
+      els.row.classList.toggle('validated', done);
+      els.target.textContent = `${slug}.${f.ext}  ←  ${f.file.name}`;
+    }
+
+    async function ensureVoiceDir() {
+      if (!dirHandle) {
+        if (!hasFs) return null;
+        dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        document.getElementById('dir-name').textContent = `Dossier : ${dirHandle.name}`;
+      }
+      return dirHandle.getDirectoryHandle('voice', { create: true });
+    }
+
+    // Valide une réplique : écrit le fichier au bon nom dans assets/sfx/voice
+    async function validateLine(slug) {
+      const f = files.get(slug);
+      if (!f) return;
+      if (hasFs) {
+        const voiceDir = await ensureVoiceDir();
+        if (!voiceDir) return;
+        // Remplace l'éventuelle ancienne variante (autre extension) de cette réplique
+        for await (const [name] of voiceDir.entries()) {
+          if (name.startsWith(`${slug}.`) && name !== `${slug}.${f.ext}`) {
+            await voiceDir.removeEntry(name);
+          }
+        }
+        await writeInto(voiceDir, `${slug}.${f.ext}`, f.file);
+        // Manifest fusionné : les autres langues restent intactes
+        let manifest = {};
+        try {
+          const fh = await voiceDir.getFileHandle('manifest.json');
+          manifest = JSON.parse(await (await fh.getFile()).text());
+        } catch {
+          manifest = {};
+        }
+        manifest[slug] = `assets/sfx/voice/${slug}.${f.ext}`;
+        await writeInto(voiceDir, 'manifest.json', JSON.stringify(manifest, null, 2));
+      } else {
+        const a = document.createElement('a');
+        a.href = f.url;
+        a.download = `${slug}.${f.ext}`;
+        a.click();
+      }
+      validated.add(slug);
+      applyRowState(slug);
+      renderSummary();
+      try {
+        await dbPut(slug, { name: f.file.name, ext: f.ext, lang: f.lang, phrase: f.phrase, blob: f.file, validated: true });
+      } catch {
+        /* sauvegarde locale indisponible */
+      }
+    }
+
+    function makeRow(lang, text) {
+      const slug = phraseSlug(text, lang);
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `
+        <span class="lang">${lang.toUpperCase()}</span>
+        <div>
+          <div class="phrase">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>
+          <div class="target" data-target>${slug}</div>
+        </div>
+        <div class="controls">
+          <input type="file" accept="audio/*" class="hidden" />
+          <button class="ghost upload">Charger</button>
+          <audio controls preload="metadata" class="hidden"></audio>
+          <button class="ghost validate hidden">Valider</button>
+          <span class="status"></span>
+          <button class="danger del hidden">Supprimer</button>
+        </div>`;
+      const input = row.querySelector('input[type=file]');
+      const audio = row.querySelector('audio');
+      const del = row.querySelector('.del');
+      const target = row.querySelector('[data-target]');
+      const validate = row.querySelector('.validate');
+      const status = row.querySelector('.status');
+      row.querySelector('.upload').addEventListener('click', () => input.click());
+
+      rowEls.set(slug, { row, input, audio, del, target, validate, status });
+
+      input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const old = files.get(slug);
+        if (old) URL.revokeObjectURL(old.url);
+        validated.delete(slug);
+        const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
+        files.set(slug, { file, url: URL.createObjectURL(file), ext, lang, phrase: text });
+        applyRowState(slug);
+        refreshButtons();
+        try {
+          await dbPut(slug, { name: file.name, ext, lang, phrase: text, blob: file });
+        } catch {
+          /* sauvegarde locale indisponible */
+        }
+      });
+
+      del.addEventListener('click', async () => {
+        const old = files.get(slug);
+        if (old) URL.revokeObjectURL(old.url);
+        files.delete(slug);
+        validated.delete(slug);
+        applyRowState(slug);
+        refreshButtons();
+        try {
+          await dbDelete(slug);
+        } catch {
+          /* rien à supprimer */
+        }
+      });
+
+      validate.addEventListener('click', () => validateLine(slug));
+
+      return row;
+    }
+
+    for (const fr of ANNOUNCER_PHRASES) {
+      const group = document.createElement('div');
+      group.className = 'group';
+      const title = document.createElement('div');
+      title.className = 'group-title';
+      title.textContent = fr;
+      group.appendChild(title);
+      // Une ligne par langue disponible (l'ajout d'une langue ne duplique pas les autres)
+      for (const lang of SUPPORTED_LANGUAGES) {
+        group.appendChild(makeRow(lang, textInLanguage(fr, lang)));
+      }
+      rowsEl.appendChild(group);
+    }
+
+    // Correspondance finale : nom d'origine -> réplique visée
+    function buildMapping() {
+      const used = new Set();
+      const entries = [];
+      for (const [slug, f] of files) {
+        const base = f.file.name.replace(/\.[^.]+$/, '');
+        const ext = f.file.name.match(/\.[^.]+$/)?.[0] || '.mp3';
+        let staged = f.file.name;
+        let i = 2;
+        while (used.has(staged)) staged = `${base}__${i++}${ext}`;
+        used.add(staged);
+        entries.push({ slug, staged, lang: f.lang, phrase: f.phrase });
+      }
+      return entries;
+    }
+
+    document.getElementById('pick-dir').addEventListener('click', async () => {
+      if (!hasFs) return;
+      try {
+        dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        document.getElementById('dir-name').textContent = `Dossier : ${dirHandle.name}`;
+      } catch {
+        dirHandle = null;
+      }
+      refreshButtons();
+    });
+
+    async function writeInto(dir, name, data) {
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(data);
+      await w.close();
+    }
+
+    document.getElementById('validate').addEventListener('click', async () => {
+      const entries = buildMapping();
+      if (!entries.length) return;
+      if (dirHandle) {
+        const incoming = await dirHandle.getDirectoryHandle('voice-incoming', { create: true });
+
+        // Fusionne avec une validation précédente : on n'écrase pas les autres langues
+        let existing = [];
+        try {
+          const fh = await incoming.getFileHandle('voice-mapping.json');
+          const data = JSON.parse(await (await fh.getFile()).text());
+          existing = data.entries || [];
+        } catch {
+          existing = [];
+        }
+        const bySlug = new Map(existing.map((e) => [e.slug, e]));
+        const stagedUsed = new Set(existing.map((e) => e.staged));
+        for (const e of entries) {
+          const prev = bySlug.get(e.slug);
+          if (prev) stagedUsed.delete(prev.staged); // remplacé par le nouveau fichier
+        }
+        for (const e of entries) {
+          if (stagedUsed.has(e.staged)) {
+            const ext = e.staged.match(/\.[^.]+$/)?.[0] || '';
+            const base = e.staged.replace(/\.[^.]+$/, '');
+            let i = 2;
+            while (stagedUsed.has(`${base}__${i}${ext}`)) i++;
+            e.staged = `${base}__${i}${ext}`;
+          }
+          stagedUsed.add(e.staged);
+          bySlug.set(e.slug, e);
+          const f = files.get(e.slug);
+          await writeInto(incoming, e.staged, f.file);
+        }
+        const merged = [...bySlug.values()];
+        await writeInto(incoming, 'voice-mapping.json', JSON.stringify({ entries: merged }, null, 2));
+        alert(`${entries.length} réplique(s) déposée(s) dans voice-incoming (${merged.length} au total). Dis-moi quand c'est prêt : je fais l'import final.`);
+      } else {
+        for (const e of entries) {
+          const f = files.get(e.slug);
+          const a = document.createElement('a');
+          a.href = f.url;
+          a.download = e.staged;
+          a.click();
+        }
+        const blob = new Blob([JSON.stringify({ entries }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'voice-mapping.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+    });
+
+    document.getElementById('download-all').addEventListener('click', () => {
+      document.getElementById('validate').click();
+    });
+
+    // Restaure une session précédente (fichiers gardés dans le navigateur)
+    async function restoreSaved() {
+      let saved = [];
+      try {
+        saved = await dbEntries();
+      } catch {
+        saved = [];
+      }
+      for (const [slug, data] of saved) {
+        if (!rowEls.has(slug) || files.has(slug) || !data?.blob) continue;
+        const file = new File([data.blob], data.name, { type: data.blob.type || 'audio/mpeg' });
+        files.set(slug, { file, url: URL.createObjectURL(file), ext: data.ext, lang: data.lang, phrase: data.phrase });
+        if (data.validated) validated.add(slug);
+        applyRowState(slug);
+      }
+      refreshButtons();
+    }
+
+    document.getElementById('clear-saved').addEventListener('click', async () => {
+      if (!confirm('Effacer toutes les répliques sauvegardées localement ?')) return;
+      for (const [slug, f] of files) {
+        URL.revokeObjectURL(f.url);
+        files.delete(slug);
+        applyRowState(slug);
+      }
+      try {
+        await dbClear();
+      } catch {
+        /* rien */
+      }
+      refreshButtons();
+    });
+
+    // Exposé pour les vérifications automatisées
+    window.__voiceTool = { files, buildMapping, dbEntries, dbClear, validated, validateLine, setDirHandle: (h) => { dirHandle = h; } };
+
+    await restoreSaved();
+  </script>
+</body>
+</html>

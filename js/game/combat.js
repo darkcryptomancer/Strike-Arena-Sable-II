@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { GAME_CONFIG, WEAPONS } from '../core/config.js';
+import { tr } from '../core/i18n.js';
 import { mat } from '../entities/weapons/helpers.js';
 import { characterVoiceKind } from '../entities/bots/constants.js';
 
@@ -314,8 +315,8 @@ StrikeArenaGame.prototype._triggerHitmarker = function (isHead) {
   };
 
 StrikeArenaGame.prototype._showBanner = function (title, sub, duration = 2.6) {
-    $('round-banner-title').textContent = title;
-    $('round-banner-sub').textContent = sub || '';
+    $('round-banner-title').textContent = tr(title);
+    $('round-banner-sub').textContent = sub ? tr(sub) : '';
     $('round-banner').classList.remove('hidden');
     this.bannerTimer = duration;
   };

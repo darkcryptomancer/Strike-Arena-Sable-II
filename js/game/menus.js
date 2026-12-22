@@ -4,6 +4,7 @@ import { $ } from '../ui/dom.js';
 import { ASSETS_CREDITS } from '../core/assets.js';
 import { GP } from '../core/gamepad.js';
 import { UTILITY_ITEMS, WEAPONS } from '../core/config.js';
+import { t, getLanguage } from '../core/i18n.js';
 
 StrikeArenaGame.prototype._bindUI = function () {
     // Difficulté
@@ -57,15 +58,23 @@ StrikeArenaGame.prototype._bindUI = function () {
     $('voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
     $('pause-voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
 
-    // Choix de la voix de synthèse (liste des voix françaises du navigateur)
+    // Choix de la voix de synthèse (voix de la langue courante)
     const voiceSelect = $('voice-select');
     const fillVoices = () => {
       if (!voiceSelect) return;
-      const voices = this.announcer.frenchVoices();
+      const voices = this.announcer.voicesForLanguage();
       const current = this.announcer.voice?.name || '';
       voiceSelect.innerHTML = '<option value="">Auto (recommandé)</option>'
         + voices.map((v) => `<option value="${v.name}">${v.name}</option>`).join('');
       voiceSelect.value = voices.some((v) => v.name === current) ? current : '';
+      const hint = $('voice-hint');
+      if (hint) {
+        hint.textContent = voices.length
+          ? ''
+          : getLanguage() === 'fr'
+            ? 'Aucune voix française installée sur ce système.'
+            : 'No English voice installed on this system.';
+      }
     };
     fillVoices();
     window.speechSynthesis?.addEventListener?.('voiceschanged', fillVoices);
@@ -162,9 +171,7 @@ StrikeArenaGame.prototype._selectMode = function (mode) {
     });
     const desc = $('mode-desc');
     if (desc) {
-      desc.textContent = this.mode === 'br'
-        ? 'Battle Royale : 8 combattants en free-for-all sur Sable II. Le dernier survivant l\'emporte. Aucun achat, pas de respawn.'
-        : 'Battle Royale Duo : 15 binômes de 2 (vous + votre coéquipier bot contre 14 binômes adverses). Les coéquipiers ne se tirent pas dessus. Le dernier binôme survivant l\'emporte.';
+      desc.textContent = this.mode === 'br' ? t('mode.br.desc') : t('mode.duo.desc');
     }
   };
 

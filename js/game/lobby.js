@@ -5,6 +5,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { WEAPONS, WEAPON_IDS, ATTACHMENTS, ATTACHMENT_SLOTS, ATTACHMENTS_BY_CATEGORY, applyAttachmentLoadout } from '../core/config.js';
+import { applyI18n, getLanguage, setLanguage } from '../core/i18n.js';
 import {
   RARITIES, SHOP_ITEMS, ITEM_BY_ID, CHALLENGES, PASS_TIERS,
   OPERATOR_ITEMS,
@@ -25,8 +26,38 @@ StrikeArenaGame.prototype._initLobby = function () {
     btn.addEventListener('click', () => this._showLobbyTab(btn.dataset.tab));
   }
   $('wz-range-close')?.addEventListener('click', () => this._closeRange());
+  this._bindLanguageUI();
   this._showLobbyTab('play');
   this._refreshLobbyHeader();
+};
+
+// Sélecteur de langue (Paramètres + menu pause)
+StrikeArenaGame.prototype._bindLanguageUI = function () {
+  const sync = () => {
+    for (const b of document.querySelectorAll('[data-lang]')) {
+      b.classList.toggle('active', b.dataset.lang === getLanguage());
+    }
+    const sel = document.getElementById('pause-lang');
+    if (sel) sel.value = getLanguage();
+  };
+  const change = (lang) => {
+    setLanguage(lang);
+    this.profile.data.language = getLanguage();
+    this.profile.save();
+    applyI18n();
+    sync();
+    // La synthèse vocale suit la langue (voix et liste du sélecteur)
+    this.announcer?._pickVoice?.();
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.dispatchEvent?.(new Event('voiceschanged'));
+    }
+    if (this.screen === 'menu') this._showLobbyTab(this._lobbyTab || 'play');
+  };
+  for (const b of document.querySelectorAll('[data-lang]')) {
+    b.addEventListener('click', () => change(b.dataset.lang));
+  }
+  document.getElementById('pause-lang')?.addEventListener('change', (e) => change(e.target.value));
+  sync();
 };
 
 StrikeArenaGame.prototype._refreshLobbyHeader = function () {
@@ -54,6 +85,7 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   else if (tab === 'pass') this._renderPass();
   else if (tab === 'challenges') this._renderChallenges();
   this._refreshLobbyHeader();
+  applyI18n();
 };
 
 // ---------------------------------------------------------------------------

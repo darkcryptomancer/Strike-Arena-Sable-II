@@ -6,9 +6,16 @@
 - agrandir les armes en main et les rapprocher du corps et simuler les bras et les mains
 - Ajouter 3 autres map différentes
 - Système de loadout avec l'argent gagné pendant le jeu
-- Version anglaise par défaut avec option en français dans les settings
 - des armes et munitions peuvent être par terre dans les batiments sur le sol.
 - Plus de munitions qu'on peut porter
 - Type de munition par catégorie
 - Les son des armes pareil pour le bots que pour le joueur
 - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
+- Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
+- Ajouter le son parachute_landing.wav quand on atteri avec le parachute sur le sol
+- Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
+- Pouvoir utiliser le parachute quand on est au dessus des batiment les plus haut
+- Gestion des dégats de chute
+- Quand on saute et tant qu'on a pas ouvert le parachute, jouer le son wind_loop_in_parachute
+- a la première page à la place du texte BY GEMMA AI mettre BY XYNTARO ARCADE avec copyright 2026
+- Générer les voix en français et anglais avec TTSMP3 Français : French léa    Anglais : kimberley

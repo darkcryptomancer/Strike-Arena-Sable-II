@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
@@ -319,6 +319,13 @@
             </div>
             <div class="wz-play-grid">
               <div class="wz-panel">
+                <div class="wz-panel-label">LANGUE</div>
+                <div class="seg-group wz-seg" id="lang-group">
+                  <button class="seg-btn" data-lang="en">English</button>
+                  <button class="seg-btn" data-lang="fr">Français</button>
+                </div>
+              </div>
+              <div class="wz-panel">
                 <div class="wz-panel-label">AUDIO</div>
                 <div class="audio-controls">
                   <label class="vol-row"><span>SFX</span><input id="sfx-volume" type="range" min="0" max="1" step="0.05" value="0.75" /></label>
@@ -332,6 +339,7 @@
                   <label class="vol-row check-row"><span>Aide à la visée (manette)</span><input id="gp-aim-assist" type="checkbox" checked /></label>
                   <label class="vol-row check-row"><span>Annonceur vocal</span><input id="voice-enabled" type="checkbox" checked /></label>
                   <label class="vol-row"><span>Voix de l’annonceur</span><select id="voice-select" class="wz-select"><option value="">Auto (recommandé)</option></select></label>
+                  <div id="voice-hint" class="wz-muted" style="grid-column: 1 / -1; font-size: 11px;"></div>
                 </div>
               </div>
             </div>
@@ -394,6 +402,7 @@
             type="checkbox" checked /></label>
         <label class="vol-row check-row"><span>Annonceur vocal</span><input id="pause-voice-enabled"
             type="checkbox" checked /></label>
+        <label class="vol-row"><span>Langue</span><select id="pause-lang" class="wz-select"><option value="en">English</option><option value="fr">Français</option></select></label>
       </div>
       <div class="pause-actions">
         <button id="btn-resume" class="btn-primary">REPRENDRE</button>

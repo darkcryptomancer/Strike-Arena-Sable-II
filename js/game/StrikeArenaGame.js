@@ -6,6 +6,7 @@ import { GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { GamepadManager } from '../core/gamepad.js';
 import { Announcer } from '../core/voice.js';
 import { PlayerProfile } from '../core/profile.js';
+import { applyI18n, setLanguage, tr } from '../core/i18n.js';
 import { WeaponViewModel } from '../entities/weapons/index.js';
 import { $ } from '../ui/dom.js';
 import { TacticalMap } from '../world/map/index.js';
@@ -16,6 +17,8 @@ export class StrikeArenaGame {
     this.audio = new AudioEngine();
     // Profil persistant : crédits, XP, inventaire, statistiques (localStorage)
     this.profile = new PlayerProfile();
+    // Anglais par défaut, français en option (Paramètres)
+    setLanguage(this.profile.data.language || 'en');
     this.raycaster = new THREE.Raycaster();
 
     // État global
@@ -88,9 +91,13 @@ export class StrikeArenaGame {
 
     // Annonceur vocal (synthèse vocale du navigateur)
     this.announcer = new Announcer();
+    // Les annonces vocales passent par le dictionnaire de langue
+    const announce = this.announcer.say.bind(this.announcer);
+    this.announcer.say = (text, opts) => announce(tr(text), opts);
 
     this._initRenderer();
     this._bindUI();
+    applyI18n();
     this._renderCredits();
     this._boot();
   }
@@ -165,6 +172,8 @@ StrikeArenaGame.prototype._boot = async function () {
     $('loading-screen').classList.add('hidden');
     $('splash-screen').classList.remove('hidden');
     this.screen = 'splash';
+    // Répliques vocales enregistrées (assets/sfx/voice), si présentes
+    this.announcer.loadLines?.();
 
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this._loop(t));

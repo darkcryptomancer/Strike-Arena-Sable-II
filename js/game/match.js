@@ -4,6 +4,7 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
+import { t } from '../core/i18n.js';
 
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.lastStartedWithGamepad = fromGamepad;
@@ -422,13 +423,16 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     const xpGain = won ? 250 : rank <= 5 ? 100 : 50;
     this._awardProgress(reward, xpGain);
     this.profile?.recordMatch(won);
-    $('me-kicker').textContent = isDuo ? 'BATTLE ROYALE DUO — TERMINÉ' : 'BATTLE ROYALE — TERMINÉ';
-    $('me-title').textContent = won ? 'VICTOIRE' : 'ÉLIMINÉ';
+    $('me-kicker').textContent = isDuo ? t('end.duo.kicker') : t('end.br.kicker');
+    $('me-title').textContent = won ? t('end.win') : t('end.lose');
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
     $('me-score').textContent = `#${rank} / ${total}`;
+    const resultText = won
+      ? (isDuo ? t('end.duoWon') : t('end.lastAlive'))
+      : (isDuo ? t('end.duoLeft', { n: aliveEnemySquads }) : t('end.enemiesLeft', { n: aliveBots }));
     $('me-stats').textContent = isDuo
-      ? `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Votre binôme remporte la partie' : `${aliveEnemySquads} binôme(s) adverse(s) encore en vie`} • +${reward} crédits • +${xpGain} XP`
-      : `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Dernier survivant' : `${aliveBots} adversaire(s) encore en vie`} • +${reward} crédits • +${xpGain} XP`;
+      ? t('end.stats.duo', { kills: this.player.kills, result: resultText, credits: reward, xp: xpGain })
+      : t('end.stats.br', { kills: this.player.kills, result: resultText, credits: reward, xp: xpGain });
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');
@@ -481,7 +485,10 @@ StrikeArenaGame.prototype._finishMatch = function () {
     $('me-title').textContent = won ? 'VICTOIRE' : 'DÉFAITE';
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
     $('me-score').textContent = `${this.score.CT} — ${this.score.T}`;
-    $('me-stats').textContent = `Vos stats : ${this.player.kills} éliminations • ${this.player.deaths} morts • $${this.player.money} • +${reward} crédits • +${won ? 220 : 90} XP`;
+    $('me-stats').textContent = t('end.stats.mp', {
+      kills: this.player.kills, deaths: this.player.deaths, money: this.player.money,
+      credits: reward, xp: won ? 220 : 90,
+    });
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');

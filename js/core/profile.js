@@ -117,6 +117,7 @@ export class PlayerProfile {
     return {
       name: 'Opérateur',
       coins: 1500,
+      language: 'en', // 'en' par défaut, 'fr' en option
       xp: 0,
       xpEarned: 0, // XP cumulée (niveau / passe) : dépenser l'XP ne fait pas perdre de niveau
       weaponXp: {}, // XP par arme : { armeId: xp }
@@ -138,6 +139,7 @@ export class PlayerProfile {
       return {
         ...base,
         ...parsed,
+        language: parsed.language || base.language,
         stats: { ...base.stats, ...(parsed.stats || {}) },
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         attachments: { ...base.attachments, ...(parsed.attachments || {}) },
