@@ -27,17 +27,9 @@ function rarityFromHash(str) {
   return 'legendary';
 }
 
-// Finitions d'armes appliquées au modèle à la première personne.
+// Finitions d'armes : retirées de la boutique, les armes gardent leur couleur d'origine.
 export const WEAPON_FINISHES = [
   { id: 'fin_standard', name: 'Standard', rarity: 'common', price: 0, color: null },
-  { id: 'fin_sable', name: 'Sable doré', rarity: 'common', price: 250, color: 0xd8b46a },
-  { id: 'fin_foret', name: 'Broussaille', rarity: 'rare', price: 550, color: 0x5f7a45 },
-  { id: 'fin_rouille', name: 'Épave', rarity: 'rare', price: 550, color: 0x9a5a34 },
-  { id: 'fin_givre', name: 'Givre', rarity: 'rare', price: 550, color: 0x7fd8ef },
-  { id: 'fin_braise', name: 'Braise', rarity: 'epic', price: 950, color: 0xff5a2a },
-  { id: 'fin_obsidienne', name: 'Obsidienne', rarity: 'epic', price: 950, color: 0x6a4fa0 },
-  { id: 'fin_neo', name: 'Néon', rarity: 'epic', price: 950, color: 0xff3ea5 },
-  { id: 'fin_or', name: 'Lingot d’or', rarity: 'legendary', price: 1500, color: 0xe0a83c },
 ];
 
 // Cartes de visite affichées sur le profil.
@@ -67,7 +59,7 @@ export const OPERATOR_ITEMS = CHARACTER_MODEL_VARIANTS.map((variant) => {
 });
 
 export const SHOP_ITEMS = [
-  ...WEAPON_FINISHES.map((f) => ({ ...f, type: 'finish' })),
+  ...WEAPON_FINISHES.filter((f) => f.price > 0).map((f) => ({ ...f, type: 'finish' })),
   ...CALLING_CARDS.map((c) => ({ ...c, type: 'card' })),
   ...OPERATOR_ITEMS,
 ];
@@ -87,13 +79,13 @@ export const PASS_TIERS = [
   { tier: 1, xp: 250, type: 'coins', amount: 150 },
   { tier: 2, xp: 600, type: 'item', itemId: 'card_dune' },
   { tier: 3, xp: 1100, type: 'coins', amount: 250 },
-  { tier: 4, xp: 1800, type: 'item', itemId: 'fin_foret' },
+  { tier: 4, xp: 1800, type: 'coins', amount: 300 },
   { tier: 5, xp: 2600, type: 'coins', amount: 350 },
   { tier: 6, xp: 3600, type: 'item', itemId: 'card_orage' },
   { tier: 7, xp: 4800, type: 'coins', amount: 500 },
-  { tier: 8, xp: 6200, type: 'item', itemId: 'fin_braise' },
+  { tier: 8, xp: 6200, type: 'coins', amount: 450 },
   { tier: 9, xp: 8000, type: 'coins', amount: 800 },
-  { tier: 10, xp: 10000, type: 'item', itemId: 'fin_or' },
+  { tier: 10, xp: 10000, type: 'coins', amount: 900 },
 ];
 
 export function xpForLevel(level) {

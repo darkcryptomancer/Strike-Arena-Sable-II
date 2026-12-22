@@ -57,6 +57,20 @@ StrikeArenaGame.prototype._bindUI = function () {
     $('voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
     $('pause-voice-enabled').addEventListener('change', (e) => syncVoice(e.target.checked));
 
+    // Choix de la voix de synthèse (liste des voix françaises du navigateur)
+    const voiceSelect = $('voice-select');
+    const fillVoices = () => {
+      if (!voiceSelect) return;
+      const voices = this.announcer.frenchVoices();
+      const current = this.announcer.voice?.name || '';
+      voiceSelect.innerHTML = '<option value="">Auto (recommandé)</option>'
+        + voices.map((v) => `<option value="${v.name}">${v.name}</option>`).join('');
+      voiceSelect.value = voices.some((v) => v.name === current) ? current : '';
+    };
+    fillVoices();
+    window.speechSynthesis?.addEventListener?.('voiceschanged', fillVoices);
+    voiceSelect?.addEventListener('change', () => this.announcer.setVoice(voiceSelect.value));
+
     // Boutons menus
     $('btn-start').addEventListener('click', () => {
       this.audio.ensureContext();
@@ -278,7 +292,7 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
 
     const primaries = $('buy-primary-list');
     primaries.innerHTML = '';
-    for (const id of ['mp5', 'ak47', 'awp']) {
+    for (const id of ['uzi', 'mp5', 'shotgun', 'ak47', 'awp', 'rocket']) {
       const w = WEAPONS[id];
       if (!w.teams.includes(this.player.team)) continue;
       const owned = this.player.primaryId === id;

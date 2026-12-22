@@ -60,6 +60,17 @@ const MODEL_PATHS = {
   enemy_soldier: 'enemy_soldier.glb',
   enemy_hazmat: 'enemy_hazmat.glb',
   weapon_rifle: 'weapon_rifle.glb',
+  // Armes Kenney (CC0, low-poly) pour la vue à la première personne
+  wpn_pistol: 'weapons/k-weapon-pistol.glb',
+  wpn_pistolsilencer: 'weapons/k-weapon-pistolsilencer.glb',
+  wpn_uzi: 'weapons/k-weapon-uzi.glb',
+  wpn_machinegun: 'weapons/k-weapon-machinegun.glb',
+  wpn_sniper: 'weapons/k-weapon-sniper.glb',
+  wpn_shotgun: 'weapons/k-weapon-shotgun.glb',
+  wpn_rocketlauncher: 'weapons/k-weapon-rocketlauncher.glb',
+  wpn_knife: 'weapons/k-weapon-knife-sharp.glb',
+  wpn_grenade: 'weapons/k-weapon-grenade.glb',
+  wpn_grenadeflash: 'weapons/k-weapon-grenadeflash.glb',
 };
 
 // Personnages du pack « Ultimate Animated Character Pack » (Quaternius, CC0) :

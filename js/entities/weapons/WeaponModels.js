@@ -7,11 +7,14 @@ import { addPart, mat } from './helpers.js';
 WeaponViewModel.prototype.applyLoadedModels = function (models) {
     if (!models) return;
 
-    // Priorité : les modèles d'armes détaillés du GLB personnage (mêmes que les ennemis)
-    const appliedEnemy = models.enemy ? this._applyEnemyWeaponModels(models.enemy) : false;
+    // Armes Kenney (vraies maquettes low-poly) pour la vue à la première personne
+    const appliedKenney = this._applyKenneyWeaponModels(models);
 
-    // Fallback : ancien fusil GLB si enemy.glb n'a pas fourni les armes
-    if (!appliedEnemy && models.weapon_rifle) {
+    // Fallback : les armes du GLB personnage ennemi
+    const appliedEnemy = !appliedKenney && models.enemy ? this._applyEnemyWeaponModels(models.enemy) : false;
+
+    // Fallback : ancien fusil GLB si rien d'autre n'a fourni les armes
+    if (!appliedKenney && !appliedEnemy && models.weapon_rifle) {
       for (const id of ['ak47']) {
         const rifleGroup = this.models[id];
         if (!rifleGroup) continue;
@@ -36,6 +39,62 @@ WeaponViewModel.prototype.applyLoadedModels = function (models) {
 
     // Réapplique l'arme active pour positionner le flash sur la nouvelle bouche
     if (this.activeId) this.setWeapon(this.activeId);
+  };
+
+// Armes Kenney : le canon pointe vers +Z dans les fichiers, on le retourne vers -Z
+// (devant la caméra) et on cale chaque modèle dans la main.
+WeaponViewModel.prototype._applyKenneyWeaponModels = function (models) {
+    const defs = {
+      knife: { src: 'wpn_knife', scale: 0.7, rotX: -Math.PI / 2, rotY: 0, pos: [0.20, -0.22, -0.40] },
+      usp: { src: 'wpn_pistolsilencer', scale: 0.55, rotY: Math.PI, pos: [0.20, -0.18, -0.42] },
+      glock: { src: 'wpn_pistol', scale: 0.55, rotY: Math.PI, pos: [0.20, -0.18, -0.42] },
+      deagle: { src: 'wpn_pistol', scale: 0.65, rotY: Math.PI, pos: [0.20, -0.18, -0.42] },
+      mp5: { src: 'wpn_uzi', scale: 0.6, rotY: Math.PI, pos: [0.18, -0.20, -0.44] },
+      uzi: { src: 'wpn_uzi', scale: 0.55, rotY: Math.PI, pos: [0.18, -0.20, -0.44] },
+      shotgun: { src: 'wpn_shotgun', scale: 0.7, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
+      rocket: { src: 'wpn_rocketlauncher', scale: 0.6, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
+      ak47: { src: 'wpn_machinegun', scale: 0.62, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
+      awp: { src: 'wpn_sniper', scale: 0.55, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
+      he: { src: 'wpn_grenade', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
+      flash: { src: 'wpn_grenadeflash', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
+    };
+
+    let applied = 0;
+    for (const [id, def] of Object.entries(defs)) {
+      const src = models[def.src];
+      const group = this.models[id];
+      if (!src || !group) continue;
+
+      const clone = src.clone(true);
+      clone.traverse((o) => { o.visible = true; });
+
+      // Le groupe d'origine peut porter une rotation / position de présentation
+      group.rotation.set(0, 0, 0);
+      group.position.set(0, 0, 0);
+
+      // Recentre le modèle PUIS l'oriente : canon vers -Z, crosse vers la caméra
+      const orient = new THREE.Group();
+      orient.add(clone);
+      orient.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(clone);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      clone.position.sub(center);
+      orient.rotation.set(def.rotX || 0, def.rotY || 0, 0);
+
+      const wrap = new THREE.Group();
+      wrap.add(orient);
+      wrap.scale.setScalar(def.scale);
+      wrap.position.set(...def.pos);
+
+      group.clear();
+      group.add(wrap);
+      // Bouche du canon : extrémité avant après rotation
+      const len = Math.max(size.x, size.y, size.z) * def.scale;
+      this.muzzleOffsets[id] = new THREE.Vector3(def.pos[0], def.pos[1] + 0.04, def.pos[2] - len * 0.5);
+      applied++;
+    }
+    return applied > 0;
   };
 
 WeaponViewModel.prototype._applyEnemyWeaponModels = function (enemyModel) {

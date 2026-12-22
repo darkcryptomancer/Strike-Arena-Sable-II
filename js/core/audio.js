@@ -24,6 +24,14 @@ const SFX_URLS = {
   female_death: 'assets/sfx/female_death.wav',
   monster_death: 'assets/sfx/monster_death.wav',
   bullet_headshot: 'assets/sfx/Bullet_headshot.wav',
+  uzi_shot: 'assets/sfx/uzi_shot.wav',
+  shotgun_shot: 'assets/sfx/shotgun_shot.wav',
+  shotgun_pump: 'assets/sfx/shotgun_pump.wav',
+  rocket_launch: 'assets/sfx/rocket_launch.wav',
+  knife_slash: 'assets/sfx/knife_slash.wav',
+  grenade_throw: 'assets/sfx/grenade_throw.wav',
+  armor_plate: 'assets/sfx/armor_plate.wav',
+  flashbang: 'assets/sfx/flashbang.wav',
 };
 
 export class AudioEngine {
@@ -256,9 +264,27 @@ export class AudioEngine {
       if (!isRemote) {
         this._playBuffer('bolt_cock', { volume: 0.45, rate: 0.95, delay: 0.55 });
       }
+    } else if (soundType === 'uzi') {
+      const ok = this._playBuffer('uzi_shot', { volume: baseVol * 0.62, rate: jitter, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.06, 2400, baseVol * 0.35, pan);
+    } else if (soundType === 'shotgun') {
+      const ok = this._playBuffer('shotgun_shot', { volume: baseVol * 0.85, rate: jitter, pan, filterFreq });
+      if (!ok) this._playNoiseBurst(0.28, 700, baseVol * 0.9, pan, 'lowpass');
+      this._playBuffer('shotgun_pump', { volume: baseVol * 0.5, rate: 0.97 + Math.random() * 0.06, pan, delay: 0.32 });
+    } else if (soundType === 'rocket') {
+      const ok = this._playBuffer('rocket_launch', { volume: baseVol * 0.9, rate: jitter, pan });
+      if (!ok) this.playRocketLaunch(pan);
     } else if (soundType === 'knife') {
-      this._playNoiseBurst(0.11, 2400, 0.35 * gain, pan, 'bandpass');
+      const ok = this._playBuffer('knife_slash', { volume: baseVol * 0.7, rate: 0.92 + Math.random() * 0.2, pan });
+      if (!ok) this._playNoiseBurst(0.11, 2400, 0.35 * gain, pan, 'bandpass');
     }
+  }
+
+  // Départ de roquette : souffle + sifflement descendant
+  playRocketLaunch(pan = 0) {
+    this.ensureContext();
+    this._playNoiseBurst(0.55, 900, 0.5, pan, 'highpass');
+    this._playTone(220, 90, 0.5, 0.25, 'sawtooth');
   }
 
   playReload(category) {
@@ -325,8 +351,12 @@ export class AudioEngine {
   playFlashbang(intensity) {
     this.ensureContext();
     if (intensity > 0.25) {
+      this._playBuffer('flashbang', { volume: 0.75 * intensity, rate: 0.98 + Math.random() * 0.04 });
       this._playNoiseBurst(0.18, 2200, 0.55 * intensity, 0, 'highpass');
-      this._playTone(4150, 3900, Math.min(2.6, 1.2 + intensity * 1.4), 0.14 * intensity, 'sine', 0.05);
+      // Acouphène : sifflement aigu qui s'estompe lentement (deux sinus proches = battement)
+      this._playTone(3950, 3850, Math.min(3.4, 1.6 + intensity * 2.0), 0.15 * intensity, 'sine', 0.03);
+      this._playTone(4120, 4020, Math.min(2.8, 1.2 + intensity * 1.6), 0.08 * intensity, 'sine', 0.03);
+      this._playTone(140, 55, 0.7, 0.22 * intensity, 'sine', 0.02);
     } else {
       this._playNoiseBurst(0.16, 1800, 0.25, 0, 'bandpass');
     }
@@ -374,9 +404,17 @@ export class AudioEngine {
   // Verrouillage de la plaque posée
   playPlate() {
     this.ensureContext();
-    const ok = this._playBuffer('bolt_cock', { volume: 0.45, rate: 1.3 });
-    if (!ok) this._playNoiseBurst(0.08, 1800, 0.25, 0, 'bandpass');
-    this._playTone(430, 250, 0.07, 0.12, 'square');
+    const ok = this._playBuffer('armor_plate', { volume: 0.7, rate: 0.97 + Math.random() * 0.06 });
+    if (!ok) {
+      this._playBuffer('bolt_cock', { volume: 0.45, rate: 1.3 });
+      this._playTone(430, 250, 0.07, 0.12, 'square');
+    }
+  }
+
+  // Lancer d'une grenade
+  playGrenadeThrow() {
+    this.ensureContext();
+    this._playBuffer('grenade_throw', { volume: 0.6, rate: 0.95 + Math.random() * 0.1 });
   }
 
   // Cri de mort d'un bot : voix féminine, masculine ou monstre

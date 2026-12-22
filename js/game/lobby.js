@@ -7,10 +7,10 @@ import { $ } from '../ui/dom.js';
 import { WEAPONS } from '../core/config.js';
 import {
   RARITIES, SHOP_ITEMS, ITEM_BY_ID, CHALLENGES, PASS_TIERS,
-  WEAPON_FINISHES, OPERATOR_ITEMS,
+  OPERATOR_ITEMS,
 } from '../core/profile.js';
 
-const ARMORY_IDS = ['ak47', 'mp5', 'awp', 'deagle', 'usp', 'glock', 'knife'];
+const ARMORY_IDS = ['ak47', 'uzi', 'mp5', 'shotgun', 'rocket', 'awp', 'deagle', 'usp', 'glock', 'knife'];
 const fmtCoins = (n) => Math.round(n).toLocaleString('fr-FR');
 const barPct = (v, max) => `${Math.max(5, Math.min(100, (v / max) * 100))}%`;
 const TYPE_LABEL = { finish: 'FINITION D’ARME', card: 'CARTE DE VISITE', operator: 'OPÉRATEUR' };
@@ -62,7 +62,7 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
 
 StrikeArenaGame.prototype._renderShop = function () {
   const filters = $('wz-shop-filters');
-  const cats = [['all', 'TOUT'], ['finish', 'ARMES'], ['operator', 'OPÉRATEURS'], ['card', 'CARTES'], ['owned', 'POSSÉDÉS']];
+  const cats = [['all', 'TOUT'], ['operator', 'OPÉRATEURS'], ['card', 'CARTES'], ['owned', 'POSSÉDÉS']];
   filters.innerHTML = cats
     .map(([id, label]) => `<button class="wz-filter${this._shopFilter === id ? ' active' : ''}" data-filter="${id}">${label}</button>`)
     .join('');
@@ -442,9 +442,8 @@ StrikeArenaGame.prototype._afterCosmeticChange = function () {
 };
 
 StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
-  const finishId = this.profile?.equippedOf('finish');
-  const finish = WEAPON_FINISHES.find((f) => f.id === finishId) || WEAPON_FINISHES[0];
-  if (this.viewModel?.applyFinish) this.viewModel.applyFinish(finish.color);
+  // Les armes gardent leur couleur d'origine (plus de finitions en boutique)
+  if (this.viewModel?.applyFinish) this.viewModel.applyFinish(null);
 };
 
 // ---------------------------------------------------------------------------

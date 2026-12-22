@@ -650,8 +650,7 @@ body {
   font-size: 26px;
 }
 
-/* Plaques d'armure transportées */
-.plate-count {
+/* Plaques d'armure transportées */.plate-count {
   font-size: 14px;
   font-weight: 700;
   color: #90caf9;
@@ -670,6 +669,22 @@ body {
 @keyframes platePulse {
   0%, 100% { transform: scale(1); text-shadow: none; }
   50% { transform: scale(1.18); text-shadow: 0 0 10px rgba(255, 209, 102, 0.8); }
+}
+
+.wz-select {
+  min-width: 190px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--wz-text, #e8ece7);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--wz-line, rgba(255, 255, 255, 0.12));
+  outline: none;
+}
+
+.wz-select option {
+  background: #14181a;
+  color: #e8ece7;
 }
 
 .vital-sep {

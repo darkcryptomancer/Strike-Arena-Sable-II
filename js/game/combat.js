@@ -43,7 +43,15 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
       this.gamepad.rumble(w.category === 'sniper' ? 140 : 65, heavy * 0.6, heavy);
     }
 
-    this._performRaycastShot(w, false);
+    if (w.projectile) {
+      this._fireRocket(w);
+    } else {
+      // Chevrotine : plusieurs rayons avec dispersion pour le fusil à pompe
+      const pellets = w.pellets || 1;
+      for (let i = 0; i < pellets; i++) {
+        this._performRaycastShot(w, false, pellets > 1 ? (w.pelletSpread || 0.05) : 0);
+      }
+    }
 
     // Recul progressif
     p.recoilPitch = Math.min(0.18, p.recoilPitch + w.recoilPitch);
@@ -56,7 +64,7 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
     this._updateHUD();
   };
 
-StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee) {
+StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSpread = 0) {
     const p = this.player;
     // Origine et direction calculées depuis l'état de visée courant (et non depuis
     // la caméra, mise à jour en fin de frame) : le tir part exactement là où pointe
@@ -90,6 +98,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee) {
       if (!p.onGround) spread += p.scoped ? (w.category === 'sniper' ? 0.008 : 0.02) : 0.055;
       // Visée (ADS) : précision accrue (la lunette AWP a déjà son propre réglage)
       if (p.ads && !p.scoped) spread *= 0.45;
+      spread += extraSpread;
       dir.x += (Math.random() - 0.5) * spread;
       dir.y += (Math.random() - 0.5) * spread;
       dir.z += (Math.random() - 0.5) * spread;
@@ -159,6 +168,7 @@ StrikeArenaGame.prototype._throwGrenade = function (type) {
     if (type === 'flash' && p.flashCount <= 0) return;
     if (type === 'he') p.heCount--;
     else p.flashCount--;
+    this.audio.playGrenadeThrow?.();
 
     const mesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 10, 8),
@@ -177,6 +187,28 @@ StrikeArenaGame.prototype._throwGrenade = function (type) {
     this._equipWeapon(p.primaryId || p.pistolId);
   };
 
+// Roquette : projectile rapide qui explose à l'impact
+StrikeArenaGame.prototype._fireRocket = function (w) {
+    const p = this.player;
+    const euler = new THREE.Euler(
+      Math.max(-1.45, Math.min(1.45, p.pitch + p.recoilPitch)),
+      p.yaw + p.recoilYaw, 0, 'YXZ'
+    );
+    const dir = new THREE.Vector3(0, 0, -1).applyEuler(euler).normalize();
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.09, 0.5, 8),
+      new THREE.MeshStandardMaterial({ color: 0x6b5a3a, roughness: 0.5, metalness: 0.4 })
+    );
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    mesh.position.copy(this.camera.position).addScaledVector(dir, 0.9);
+    this.scene.add(mesh);
+    this.grenades.push({
+      type: 'he', rocket: true, weaponName: 'Roquette', mesh,
+      vel: dir.clone().multiplyScalar(w.projectileSpeed || 55),
+      timer: 4, owner: p, blastRadius: 8, blastDamage: 130,
+    });
+  };
+
 StrikeArenaGame.prototype._detonateGrenade = function (g) {
     const pos = g.mesh.position.clone();
     this.scene.remove(g.mesh);
@@ -192,12 +224,12 @@ StrikeArenaGame.prototype._detonateGrenade = function (g) {
       this._spawnParticles(pos, 0xff8c2b, 26, 10.5);
       this._spawnParticles(pos, 0x444444, 18, 5.5);
 
-      const radius = 9.5;
+      const radius = g.blastRadius || 9.5;
       for (const a of this.allActors) {
         if (!a.alive) continue;
         const dist = pos.distanceTo(a.pos.clone().add(new THREE.Vector3(0, 1.0, 0)));
         if (dist < radius) {
-          const dmg = Math.round(98 * (1 - dist / radius));
+          const dmg = Math.round((g.blastDamage || 98) * (1 - dist / radius));
           if (a.isPlayer) {
             this._damagePlayer(dmg, g.owner, { name: 'Grenade HE', killReward: 300 }, false);
           } else if (this.mode === 'br' ? a !== g.owner : (a.team !== g.owner.team || a === g.owner)) {
@@ -561,6 +593,23 @@ StrikeArenaGame.prototype._updateFX = function (dt) {
     for (let i = this.grenades.length - 1; i >= 0; i--) {
       const g = this.grenades[i];
       g.timer -= dt;
+      if (g.rocket) {
+        // Roquette : pas de gravité, explose au premier contact
+        g.mesh.position.addScaledVector(g.vel, dt);
+        const px = g.mesh.position.x;
+        const pz = g.mesh.position.z;
+        const py = g.mesh.position.y;
+        this.map.resolvePosition(g.mesh.position, 0.15, 0.25, g.vel.y);
+        const touched = Math.abs(g.mesh.position.x - px) > 0.001
+          || Math.abs(g.mesh.position.z - pz) > 0.001
+          || g.mesh.position.y < 0.2;
+        g.mesh.position.y = Math.max(0.2, g.mesh.position.y);
+        if (touched || g.timer <= 0 || g.mesh.position.y < py - 0.001) {
+          this._detonateGrenade(g);
+          this.grenades.splice(i, 1);
+        }
+        continue;
+      }
       g.vel.y -= 18 * dt;
       g.mesh.position.addScaledVector(g.vel, dt);
       // Rebond sol
