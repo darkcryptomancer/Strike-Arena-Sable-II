@@ -10,5 +10,6 @@ import './combat.js';
 import './hud.js';
 import './radar.js';
 import './tacmap.js';
+import './lobby.js';
 
 export { StrikeArenaGame };

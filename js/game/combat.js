@@ -306,6 +306,15 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     }
     this._addKillFeed(killer, victim, weapon.name, isHead);
 
+    // Carrière : éliminations du joueur et morts
+    if (this.profile) {
+      if (killer && killer.isPlayer && victim !== killer) {
+        this.profile.recordKill(!!isHead);
+        this._awardProgress(isHead ? 18 : 12, isHead ? 40 : 25);
+      }
+      if (victim.isPlayer) this.profile.recordDeath();
+    }
+
     // Cri de mort des bots (voix féminine / masculine / monstre selon le personnage)
     if (!victim.isPlayer && victim.modelVariant) {
       this.audio.playBotDeath(characterVoiceKind(victim.modelVariant), {
@@ -367,6 +376,14 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
 
     this._checkRoundEnd();
   };
+
+// Récompenses de carrière : crédits et XP du profil persistant
+StrikeArenaGame.prototype._awardProgress = function (coins, xp) {
+    if (!this.profile) return;
+    this.profile.addCoins(coins);
+    this.profile.addXp(xp);
+    if (this._refreshLobbyHeader) this._refreshLobbyHeader();
+};
 
 StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, isHead) {
     const p = this.player;

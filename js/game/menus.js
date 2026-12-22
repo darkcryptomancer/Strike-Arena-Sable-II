@@ -111,6 +111,9 @@ StrikeArenaGame.prototype._bindUI = function () {
         this._openPause();
       }
     });
+
+    // Caserne (boutique, profil, armurerie…)
+    this._initLobby();
   };
 
 StrikeArenaGame.prototype._renderCredits = function () {
@@ -189,6 +192,8 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     $('match-end').classList.add('hidden');
     $('main-menu').classList.remove('hidden');
     this.viewModel.setVisible(false);
+    // Rafraîchit la caserne (crédits, statistiques…) au retour au menu
+    if (this.profile) this._showLobbyTab(this._lobbyTab || 'play');
   };
 
 StrikeArenaGame.prototype._openPause = function () {
@@ -273,7 +278,7 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
 
     const primaries = $('buy-primary-list');
     primaries.innerHTML = '';
-    for (const id of ['mp5', 'm4a4', 'ak47', 'awp']) {
+    for (const id of ['mp5', 'ak47', 'awp']) {
       const w = WEAPONS[id];
       if (!w.teams.includes(this.player.team)) continue;
       const owned = this.player.primaryId === id;

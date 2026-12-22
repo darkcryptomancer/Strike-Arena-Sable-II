@@ -331,11 +331,16 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     this.phase = 'post';
     const total = GAME_CONFIG.brBotCount + 1;
     const rank = won ? 1 : Math.min(total, aliveBots + 1);
+    // Carrière : récompense selon le classement
+    const reward = won ? 350 : rank <= 5 ? 120 : 40;
+    const xpGain = won ? 250 : rank <= 5 ? 100 : 50;
+    this._awardProgress(reward, xpGain);
+    this.profile?.recordMatch(won);
     $('me-kicker').textContent = 'BATTLE ROYALE — TERMINÉ';
     $('me-title').textContent = won ? 'VICTOIRE' : 'ÉLIMINÉ';
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
     $('me-score').textContent = `#${rank} / ${total}`;
-    $('me-stats').textContent = `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Dernier survivant' : `${aliveBots} adversaire(s) encore en vie`}`;
+    $('me-stats').textContent = `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Dernier survivant' : `${aliveBots} adversaire(s) encore en vie`} • +${reward} crédits`;
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');
@@ -364,6 +369,7 @@ StrikeArenaGame.prototype._endRound = function (winner, reason) {
     }
 
     const playerWon = winner === this.player.team;
+    if (this.profile) this._awardProgress(playerWon ? 80 : 35, playerWon ? 60 : 30);
     this.audio.playRoundResult(playerWon);
     this.announcer.say(playerWon ? 'Manche gagnée.' : 'Manche perdue.', { interrupt: true });
     this._showBanner(
@@ -379,12 +385,15 @@ StrikeArenaGame.prototype._finishMatch = function () {
     this.screen = 'end';
     const winner = this.score.CT >= GAME_CONFIG.roundsToWin ? 'CT' : 'T';
     const won = winner === this.player.team;
+    const reward = won ? 300 : 100;
+    this._awardProgress(reward, won ? 220 : 90);
+    this.profile?.recordMatch(won);
     this.announcer.say(won ? 'Victoire.' : 'Défaite.', { interrupt: true });
     $('me-kicker').textContent = won ? 'OPÉRATION RÉUSSIE' : 'OPÉRATION ÉCHOUÉE';
     $('me-title').textContent = won ? 'VICTOIRE' : 'DÉFAITE';
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
     $('me-score').textContent = `${this.score.CT} — ${this.score.T}`;
-    $('me-stats').textContent = `Vos stats : ${this.player.kills} éliminations • ${this.player.deaths} morts • $${this.player.money}`;
+    $('me-stats').textContent = `Vos stats : ${this.player.kills} éliminations • ${this.player.deaths} morts • $${this.player.money} • +${reward} crédits`;
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');

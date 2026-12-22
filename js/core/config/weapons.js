@@ -119,30 +119,6 @@ export const WEAPONS = {
     sound: 'smg',
     teams: ['CT', 'T'],
   },
-  m4a4: {
-    id: 'm4a4',
-    name: 'M4A4',
-    slot: 1,
-    category: 'rifle',
-    price: 3100,
-    damage: 32,
-    headshotMult: 3.0,
-    fireRate: 0.092,
-    magSize: 30,
-    reserveAmmo: 90,
-    reloadTime: 2.2,
-    range: 180,
-    auto: true,
-    moveSpeedMult: 0.93,
-    killReward: 300,
-    recoilPitch: 0.021,
-    recoilYaw: 0.013,
-    baseSpread: 0.0045,
-    moveSpread: 0.04,
-    adsFov: 45,
-    sound: 'rifle_ct',
-    teams: ['CT'],
-  },
   ak47: {
     id: 'ak47',
     name: 'AK-47',
@@ -165,7 +141,7 @@ export const WEAPONS = {
     moveSpread: 0.046,
     adsFov: 45,
     sound: 'rifle_t',
-    teams: ['T'],
+    teams: ['CT', 'T'],
   },
   awp: {
     id: 'awp',
@@ -217,6 +193,6 @@ export const UTILITY_ITEMS = {
 };
 
 export const BUY_ORDER_BY_TEAM = {
-  CT: ['deagle', 'mp5', 'm4a4', 'awp'],
+  CT: ['deagle', 'mp5', 'ak47', 'awp'],
   T: ['deagle', 'mp5', 'ak47', 'awp'],
 };

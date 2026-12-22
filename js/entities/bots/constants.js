@@ -14,7 +14,6 @@ export const WEAPON_MESH_MAP = {
   glock: 'Pistol',
   deagle: 'Revolver', // ou Pistole/Revolver_Small selon modèle
   mp5: 'SMG',
-  m4a4: 'AK', // Modèle de fusil par défaut, pas de M4 spécifique
   ak47: 'AK',
   awp: 'Sniper_2',
 };

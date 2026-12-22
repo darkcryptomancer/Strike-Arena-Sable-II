@@ -5,6 +5,7 @@ import { AudioEngine } from '../core/audio.js';
 import { GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { GamepadManager } from '../core/gamepad.js';
 import { Announcer } from '../core/voice.js';
+import { PlayerProfile } from '../core/profile.js';
 import { WeaponViewModel } from '../entities/weapons/index.js';
 import { $ } from '../ui/dom.js';
 import { TacticalMap } from '../world/map/index.js';
@@ -13,6 +14,8 @@ export class StrikeArenaGame {
   constructor() {
     this.container = $('game-container');
     this.audio = new AudioEngine();
+    // Profil persistant : crédits, XP, inventaire, statistiques (localStorage)
+    this.profile = new PlayerProfile();
     this.raycaster = new THREE.Raycaster();
 
     // État global
@@ -123,6 +126,7 @@ StrikeArenaGame.prototype._boot = async function () {
     this.modelAnimations = assets.modelAnimations;
 
     this.viewModel.applyLoadedModels(this.models);
+    this._applyEquippedCosmetics();
 
     this.map = new TacticalMap(this.scene, this.textures, this.models);
 

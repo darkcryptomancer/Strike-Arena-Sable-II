@@ -12,7 +12,7 @@ WeaponViewModel.prototype.applyLoadedModels = function (models) {
 
     // Fallback : ancien fusil GLB si enemy.glb n'a pas fourni les armes
     if (!appliedEnemy && models.weapon_rifle) {
-      for (const id of ['ak47', 'm4a4']) {
+      for (const id of ['ak47']) {
         const rifleGroup = this.models[id];
         if (!rifleGroup) continue;
         rifleGroup.clear();
@@ -60,7 +60,6 @@ WeaponViewModel.prototype._applyEnemyWeaponModels = function (enemyModel) {
       glock: { src: 'Pistol', basis: STD, scale: 0.042, ry: 0.06, pos: [0.09, -0.07, -0.20], muzzle: [0.08, 0.0, -0.35] },
       deagle: { src: 'Revolver', basis: STD, scale: 0.044, ry: 0.06, pos: [0.09, -0.07, -0.20], muzzle: [0.08, 0.04, -0.38] },
       mp5: { src: 'SMG', basis: FLAT, scale: 0.42, ry: 0.06, pos: [0.05, -0.05, -0.18], muzzle: [0.035, 0.035, -0.42] },
-      m4a4: { src: 'AK', basis: STD, scale: 0.18, ry: 0.089, pos: [0.04, -0.04, -0.16], muzzle: [0.01, 0.04, -0.47] },
       ak47: { src: 'AK', basis: STD, scale: 0.18, ry: 0.089, pos: [0.04, -0.04, -0.16], muzzle: [0.01, 0.04, -0.47] },
       awp: { src: 'Sniper_2', basis: FLAT, scale: 0.42, ry: 0.06, pos: [0.05, -0.06, -0.16], muzzle: [0.03, 0.0, -0.56] },
     };
@@ -114,8 +113,8 @@ WeaponViewModel.prototype._applyEnemyWeaponModels = function (enemyModel) {
   };
 
 WeaponViewModel.prototype._buildHand = function (g, x, y, z, sleeveColor = 0x2f4354) {
-    addPart(g, new THREE.BoxGeometry(0.085, 0.08, 0.18), mat(sleeveColor, 0.85, 0.05), x, y - 0.02, z + 0.12);
-    addPart(g, new THREE.BoxGeometry(0.068, 0.062, 0.075), mat(0xd2a885, 0.72, 0.02), x, y, z);
+    addPart(g, new THREE.BoxGeometry(0.085, 0.08, 0.18), mat(sleeveColor, 0.85, 0.05), x, y - 0.02, z + 0.12).userData.handPart = true;
+    addPart(g, new THREE.BoxGeometry(0.068, 0.062, 0.075), mat(0xd2a885, 0.72, 0.02), x, y, z).userData.handPart = true;
   };
 
 WeaponViewModel.prototype._buildAll = function () {
@@ -194,25 +193,6 @@ WeaponViewModel.prototype._buildAll = function () {
       this._buildHand(g, 0.01, -0.05, 0.08);
       this.models.mp5 = g;
       this.muzzleOffsets.mp5 = new THREE.Vector3(0, 0.03, -0.47);
-      this.root.add(g);
-    }
-
-    // 6. M4A4
-    {
-      const g = new THREE.Group();
-      addPart(g, new THREE.BoxGeometry(0.058, 0.085, 0.36), darkMetal, 0, 0.03, -0.06);
-      addPart(g, new THREE.BoxGeometry(0.052, 0.065, 0.25), polymer, 0, 0.03, -0.31);
-      addPart(g, new THREE.CylinderGeometry(0.013, 0.013, 0.24, 10), steel, 0, 0.038, -0.5, Math.PI / 2, 0, 0);
-      // Crosse
-      addPart(g, new THREE.BoxGeometry(0.048, 0.095, 0.18), polymer, 0, 0.01, 0.19);
-      // Chargeur
-      addPart(g, new THREE.BoxGeometry(0.034, 0.15, 0.06), steel, 0, -0.085, -0.14, 0.14, 0, 0);
-      // Guidon / rail
-      addPart(g, new THREE.BoxGeometry(0.026, 0.038, 0.14), steel, 0, 0.085, -0.04);
-      addPart(g, new THREE.BoxGeometry(0.016, 0.055, 0.02), steel, 0, 0.07, -0.42);
-      this._buildHand(g, 0.015, -0.05, 0.06, 0x2a4d6d);
-      this.models.m4a4 = g;
-      this.muzzleOffsets.m4a4 = new THREE.Vector3(0, 0.038, -0.64);
       this.root.add(g);
     }
 

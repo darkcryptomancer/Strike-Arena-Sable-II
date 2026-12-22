@@ -115,6 +115,34 @@ WeaponViewModel.prototype.setVisible = function (vis) {
     this.root.visible = vis;
   };
 
+// Applique une finition colorée aux armes (null = couleurs d'origine).
+WeaponViewModel.prototype.applyFinish = function (colorHex) {
+    const tint = colorHex != null ? new THREE.Color(colorHex) : null;
+    for (const group of Object.values(this.models)) {
+      group.traverse((o) => {
+        if (!o.isMesh || !o.material || o.userData.handPart) return;
+        const m = o.material;
+        if (!m.userData.finishBase) {
+          m.userData.finishBase = {
+            color: m.color.clone(),
+            emissive: m.emissive ? m.emissive.clone() : null,
+          };
+        }
+        const base = m.userData.finishBase;
+        if (!tint) {
+          m.color.copy(base.color);
+          if (m.emissive && base.emissive) m.emissive.copy(base.emissive);
+          return;
+        }
+        m.color.copy(base.color).lerp(tint, 0.6);
+        if (m.emissive) {
+          m.emissive.copy(tint);
+          m.emissiveIntensity = 0.35;
+        }
+      });
+    }
+  };
+
 WeaponViewModel.prototype.triggerFire = function (isKnife = false) {
     if (isKnife) {
       this.slashTimer = 0.24;
