@@ -34,6 +34,8 @@ TacticalMap.prototype._buildBuildings = function () {
     // Toit : unités de ventilation
     this._addBox(26, 4.7, -40, 1.4, 0.7, 1.1, 'metal', { radar: false });
     this._addBox(47, 4.7, -22, 1.2, 0.6, 1.2, 'metal', { radar: false });
+    // Échelle extérieure (mur ouest) → toit
+    this._addLadder(18, -24, -1, 0, 4.7);
 
     // ===== APPARTEMENTS LES PALMIERS (Sud-Ouest) : x[-52,-24], z[-46,-16] =====
     this._roomShell(-38, -31, 28, 30, 4.6, 'wallPlaster', {
@@ -69,6 +71,8 @@ TacticalMap.prototype._buildBuildings = function () {
     // Toit
     this._addBox(-45, 4.9, -40, 1.2, 0.6, 1.0, 'metal', { radar: false });
     this._addBox(-30, 4.9, -22, 1.0, 0.7, 1.0, 'metal', { radar: false });
+    // Échelle extérieure (mur nord) → toit
+    this._addLadder(-26, -16, 0, 1, 4.9);
 
     // ===== CAFÉ LE SABLE (Nord-Est) : x[14,38], z[14,38] =====
     this._roomShell(26, 26, 24, 24, 4.0, 'wallAccent', {
@@ -98,6 +102,8 @@ TacticalMap.prototype._buildBuildings = function () {
     // Toit terrasse : tables + unité
     this._addBox(20, 4.3, 20, 1.2, 0.6, 1.0, 'metal', { radar: false });
     this._addBox(33, 4.3, 22, 1.0, 0.5, 1.0, 'metal', { radar: false });
+    // Échelle extérieure (mur ouest) → toit terrasse
+    this._addLadder(14, 22, -1, 0, 4.3);
 
     // ===== RÉSIDENCE EST (Nord-Est) : x[48,72], z[16,44] =====
     this._roomShell(60, 30, 24, 28, 4.4, 'wallPlaster', {
@@ -127,6 +133,8 @@ TacticalMap.prototype._buildBuildings = function () {
     // Toit
     this._addBox(55, 4.7, 36, 1.2, 0.6, 1.0, 'metal', { radar: false });
     this._addBox(67, 4.7, 22, 1.2, 0.7, 1.2, 'metal', { radar: false });
+    // Échelle extérieure (mur ouest) → toit
+    this._addLadder(48, 30, -1, 0, 4.7);
 
     // ===== KIOSQUE (Sud-Est) : x[60,72], z[-46,-34] =====
     this._roomShell(66, -40, 12, 12, 3.2, 'wallAccent', {
@@ -140,6 +148,8 @@ TacticalMap.prototype._buildBuildings = function () {
     this._addBox(63, 0, -35.2, 1.6, 1.2, 1.4, 'crate', { radar: false });
     this._addCeilingLamp(66, -40, 3.0);
     this._addBox(64, 3.5, -42, 1.0, 0.5, 0.9, 'metal', { radar: false });
+    // Échelle extérieure (mur est) → toit
+    this._addLadder(72, -44, 1, 0, 3.5);
 
     // ===== ENTREPÔT B — SITE B (Nord-Ouest) : x[-58,-22], z[16,48] =====
     this._roomShell(-40, 32, 36, 32, 4.4, 'wallSandstone', {
@@ -162,6 +172,8 @@ TacticalMap.prototype._buildBuildings = function () {
     this._addCeilingLamp(-40, 30, 4.2);
     this._addBox(-47, 4.7, 24, 1.4, 0.7, 1.1, 'metal', { radar: false });
     this._addBox(-27, 4.7, 40, 1.2, 0.6, 1.2, 'metal', { radar: false });
+    // Échelle extérieure (mur est) → toit
+    this._addLadder(-22, 26, 1, 0, 4.7);
   };
 
   // -------------------------------------------------------------------------

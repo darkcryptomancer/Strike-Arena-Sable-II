@@ -55,12 +55,51 @@ export function toStylizedTexture(tex, size = TEXTURE_SIZE) {
   return out;
 }
 
-const MODEL_LIST = [
-  'enemy',
-  'enemy_soldier',
-  'enemy_hazmat',
-  'weapon_rifle'
+const MODEL_PATHS = {
+  enemy: 'enemy.glb',
+  enemy_soldier: 'enemy_soldier.glb',
+  enemy_hazmat: 'enemy_hazmat.glb',
+  weapon_rifle: 'weapon_rifle.glb',
+};
+
+// Personnages du pack « Ultimate Animated Character Pack » (Quaternius, CC0) :
+// même squelette et mêmes animations pour tous. Soldier_Male garde ses animations
+// (référence partagée) ; les autres fichiers sont allégés (animations retirées).
+const CHARACTER_FILES = [
+  'BaseCharacter',
+  'BlueSoldier_Female', 'BlueSoldier_Male',
+  'Casual2_Female', 'Casual2_Male',
+  'Casual3_Female', 'Casual3_Male',
+  'Casual_Bald', 'Casual_Female', 'Casual_Male',
+  'Chef_Female', 'Chef_Hat', 'Chef_Male',
+  'Cow',
+  'Cowboy_Female', 'Cowboy_Hair', 'Cowboy_Male',
+  'Doctor_Female_Old', 'Doctor_Female_Young', 'Doctor_Male_Old', 'Doctor_Male_Young',
+  'Elf',
+  'Goblin_Female', 'Goblin_Male',
+  'Kimono_Female', 'Kimono_Male',
+  'Knight_Golden_Female', 'Knight_Golden_Male', 'Knight_Male',
+  'Ninja_Female', 'Ninja_Male', 'Ninja_Male_Hair', 'Ninja_Sand', 'Ninja_Sand_Female',
+  'OldClassy_Female', 'OldClassy_Male',
+  'Pirate_Female', 'Pirate_Male',
+  'Pug',
+  'Soldier_Female', 'Soldier_Male',
+  'Suit_Female', 'Suit_Male',
+  'VikingHelmet', 'Viking_Female', 'Viking_Male',
+  'Witch', 'Wizard',
+  'Worker_Female', 'Worker_Male',
+  'Zombie_Female', 'Zombie_Male',
 ];
+
+export const CHARACTER_MODEL_VARIANTS = CHARACTER_FILES.map(
+  (name) => `char_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`
+);
+
+for (const name of CHARACTER_FILES) {
+  MODEL_PATHS[`char_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`] = `characters/${name}.gltf`;
+}
+
+const MODEL_LIST = Object.keys(MODEL_PATHS);
 
 // Modèles de décor CC0 (Kenney / Quaternius via shooter-asset-library) dans assets/models/props/
 const PROP_MODEL_PATHS = {
@@ -208,10 +247,19 @@ export async function loadAllAssets(onProgress) {
   });
 
   const modelJobs = [
-    ...MODEL_LIST.map((key) => loadModel(key, `assets/models/${key}.glb`)),
+    ...MODEL_LIST.map((key) => loadModel(key, `assets/models/${MODEL_PATHS[key]}`)),
     ...PROP_MODEL_LIST.map((key) => loadModel(key, `assets/models/props/${PROP_MODEL_PATHS[key]}`)),
   ];
 
   await Promise.all([...textureJobs, ...modelJobs]);
+
+  // Le squelette est commun à tous les personnages du pack : on partage les clips
+  // du seul fichier complet entre toutes les variantes.
+  const sharedCharacterClips =
+    CHARACTER_MODEL_VARIANTS.map((key) => assets.modelAnimations[key] || []).find((clips) => clips.length > 0) || [];
+  for (const key of CHARACTER_MODEL_VARIANTS) {
+    if (!(assets.modelAnimations[key] || []).length) assets.modelAnimations[key] = sharedCharacterClips;
+  }
+
   return assets;
 }

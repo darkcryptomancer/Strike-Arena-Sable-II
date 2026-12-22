@@ -11,6 +11,7 @@ export class TacticalMap {
 
     this.colliders = []; // AABB {minX, maxX, minY, maxY, minZ, maxZ, tag, isCrate}
     this.ramps = []; // Rampes praticables : {minX,maxX,minZ,maxZ,axis,h0,h1}
+    this.ladders = []; // Échelles grimpables : zone d'entrée + géométrie de montée
     this.shootMeshes = []; // Meshes utilisés pour raycast balles
     this.radarWalls = []; // Pour dessin du radar 2D
     this._matCacheMap = new Map();
@@ -232,6 +233,17 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
       if (yy > h) h = yy;
     }
     return h;
+  };
+
+  // Échelle dont la zone contient la position du joueur (montée automatique), ou null.
+  TacticalMap.prototype.getLadderAt = function (pos) {
+    for (const l of this.ladders) {
+      if (pos.x < l.minX || pos.x > l.maxX) continue;
+      if (pos.z < l.minZ || pos.z > l.maxZ) continue;
+      if (pos.y < l.minY || pos.y > l.maxY) continue;
+      return l;
+    }
+    return null;
   };
 
   // Cherche un rebord franchissable devant le joueur (hissage / mantle).

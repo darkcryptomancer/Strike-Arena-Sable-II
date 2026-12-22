@@ -43,6 +43,8 @@ TacticalMap.prototype._buildBeachZone = function () {
     this._addCeilingLamp(-36, -137, 3.3);
     this._addSign('BAR LE LAGON', -42, 2.95, -129.78, 0, 'rgba(20,55,90,0.92)', '#e6f4ff', '#e5a93c', 0.55);
     this._addBox(-42, 2.68, -129.5, 3.4, 0.12, 0.85, 'awningOchre', { collide: false, shootable: false, radar: false, castShadow: false });
+    // Échelle extérieure (mur sud) → toit
+    this._addLadder(-49, -144, 0, -1, 3.8);
 
     // ===== CABANES DE PLAGE (visitables) =====
     for (const [hx, matKey] of [[55, 'wallSandstone'], [95, 'wallPlaster']]) {

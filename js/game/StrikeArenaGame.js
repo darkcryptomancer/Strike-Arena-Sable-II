@@ -162,6 +162,8 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       velY: 0,
       onGround: true,
       mantleTimer: 0,
+      climbLadder: null,
+      climbDist: 0,
       yaw: 0,
       pitch: 0,
       recoilPitch: 0,

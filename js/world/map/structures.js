@@ -170,6 +170,66 @@ TacticalMap.prototype._roomShell = function (cx, cz, w, d, h, matKey, openings =
     return { x0, x1, z0, z1 };
   };
 
+  // Échelle murale grimpable automatiquement : marcher vers elle suffit (aucun bouton).
+  // (x, z) : point sur l'axe du mur ; (nx, nz) : normale extérieure ; roofY : dessus du toit praticable (h + 0.3).
+  TacticalMap.prototype._addLadder = function (x, z, nx, nz, roofY, opts = {}) {
+    const width = opts.width ?? 0.78;
+    const rail = 0.06;
+    const wallHalf = 0.175; // demi-épaisseur standard des murs de _roomShell
+    const standoff = 0.55; // distance mur / joueur pendant la montée
+    const visOff = wallHalf + 0.12; // plan visuel de l'échelle contre la façade
+    const topY = roofY + 0.5; // bascule au-dessus de l'acrotère
+    const railTop = roofY + 0.62;
+
+    const vx = x + nx * visOff;
+    const vz = z + nz * visOff;
+    const alongX = Math.abs(nx) < 0.5; // mur orienté en Z → barreaux le long de X
+
+    // Rails verticaux + barreaux : purement visuels (aucune collision, les balles passent)
+    const vis = { collide: false, shootable: false, radar: false };
+    for (const side of [-1, 1]) {
+      const ox = alongX ? (side * width) / 2 : 0;
+      const oz = alongX ? 0 : (side * width) / 2;
+      this._addBox(vx + ox, 0, vz + oz, rail, railTop, rail, 'metalDark', vis);
+    }
+    for (let y = 0.26; y < railTop - 0.18; y += 0.34) {
+      this._addBox(vx, y, vz, alongX ? width : rail, 0.05, alongX ? rail : width, 'metal', vis);
+    }
+
+    // Zone de détection (centre du joueur) devant le mur
+    const halfW = width / 2 + 0.3;
+    const near = 0.25;
+    const far = 1.05;
+    let minX, maxX, minZ, maxZ;
+    if (alongX) {
+      minX = x - halfW;
+      maxX = x + halfW;
+      minZ = nz > 0 ? z + wallHalf + near : z - wallHalf - far;
+      maxZ = nz > 0 ? z + wallHalf + far : z - wallHalf - near;
+    } else {
+      minZ = z - halfW;
+      maxZ = z + halfW;
+      minX = nx > 0 ? x + wallHalf + near : x - wallHalf - far;
+      maxX = nx > 0 ? x + wallHalf + far : x - wallHalf - near;
+    }
+
+    this.ladders.push({
+      x: x + nx * (wallHalf + standoff),
+      z: z + nz * (wallHalf + standoff),
+      minX, maxX, minZ, maxZ,
+      minY: -0.8,
+      maxY: topY + 0.6,
+      baseY: opts.baseY ?? 0,
+      topY,
+      inX: -nx, // direction vers le mur (pour grimper)
+      inZ: -nz,
+      // Point d'atterrissage : sur le toit, à l'intérieur de l'acrotère
+      exitX: x - nx * 1.0,
+      exitZ: z - nz * 1.0,
+      exitY: roofY + 0.05,
+    });
+  };
+
 TacticalMap.prototype._addSign = function (text, x, y, z, rotY, bg, fg, border, scale = 1) {
     const tex = createDecalTexture(text, bg, fg, border);
     const mesh = new THREE.Mesh(

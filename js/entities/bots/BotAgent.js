@@ -1,7 +1,8 @@
 // Agent IA : état, dégâts et cycle de vie du bot
 import * as THREE from 'three';
 import { BUY_ORDER_BY_TEAM, DIFFICULTY_PRESETS, GAME_CONFIG, WEAPONS } from '../../core/config.js';
-import { ENEMY_GLB_WEAPONS, ENEMY_MODEL_VARIANTS } from './constants.js';
+import { CHARACTER_MODEL_VARIANTS } from '../../core/assets.js';
+import { ENEMY_GLB_WEAPONS } from './constants.js';
 
 // Palette des bots en Battle Royale (chacun une couleur différente)
 const BOT_COLORS = [0xe4572e, 0x2e9be4, 0x7bc043, 0xf3b72f, 0xb05ad2, 0x3fbfae, 0xe05a8e, 0x8d6e4d];
@@ -19,8 +20,8 @@ export class BotAgent {
     this.actions = {};
     this.currentAnim = null;
     this.tintMaterials = [];
-    // Apparence variée : chaque bot reçoit un des personnages ennemis disponibles
-    this.modelVariant = ENEMY_MODEL_VARIANTS[Math.floor(Math.random() * ENEMY_MODEL_VARIANTS.length)];
+    // Apparence variée : chaque bot reçoit un des personnages du pack
+    this.modelVariant = CHARACTER_MODEL_VARIANTS[Math.floor(Math.random() * CHARACTER_MODEL_VARIANTS.length)];
 
     this.isPlayer = false;
     this.alive = true;

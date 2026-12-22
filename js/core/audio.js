@@ -38,7 +38,7 @@ export class AudioEngine {
 
     this.gameMusic = new Audio('assets/music/tactical_loop.ogg');
     this.gameMusic.loop = true;
-    this.gameMusic.volume = this.musicVolume * 0.48;
+    this.gameMusic.volume = this.musicVolume * 0.45;
 
     this.activeMusicMode = 'none';
   }
@@ -98,7 +98,7 @@ export class AudioEngine {
   _syncMusicVolume() {
     const m = this.musicMuted ? 0 : this.musicVolume;
     this.menuMusic.volume = m * 0.72;
-    this.gameMusic.volume = m * 0.34;
+    this.gameMusic.volume = m * 0.45;
   }
 
   setMusicMode(mode) {

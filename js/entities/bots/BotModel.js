@@ -1,10 +1,26 @@
 // Modèle 3D du bot, animations et synchronisation des armes
 import * as THREE from 'three';
 import { BotAgent } from './BotAgent.js';
-import { ENEMY_GLB_WEAPONS, WEAPON_MESH_MAP } from './constants.js';
+import { ENEMY_GLB_WEAPONS, PACK_WEAPON_HOLDER, PACK_WEAPON_TRANSFORMS, WEAPON_MESH_MAP } from './constants.js';
 import { TEAMS } from '../../core/config.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mat } from '../weapons/helpers.js';
+
+// Nuances de peau variées pour les personnages du pack (matériau « Skin » d'origine très sombre)
+const SKIN_TONES = [0xf2c9a0, 0xe0ac69, 0xc68642, 0x9c6b3f, 0x6f4a2f, 0xf5d5b8];
+
+// Fige un clip à un instant : renvoie un clip statique (pose d'inactivité armée)
+function freezeClipAt(clip, time, name) {
+  const tracks = [];
+  for (const track of clip.tracks) {
+    const value = track.createInterpolant().evaluate(time);
+    const values = new value.constructor(value.length * 2);
+    values.set(value, 0);
+    values.set(value, value.length);
+    tracks.push(new track.constructor(track.name, [0, 0.001], values));
+  }
+  return new THREE.AnimationClip(name, 0.001, tracks);
+}
 
 BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
     const t = TEAMS[this.team] || {
@@ -17,8 +33,9 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
-    // Chaque bot utilise une apparence différente (variantes CC0), avec retour au modèle de base
+    // Chaque bot utilise une apparence différente (pack Quaternius), avec retour au modèle de base
     const variantKey = this.modelVariant && models && models[this.modelVariant] ? this.modelVariant : 'enemy';
+    const isPack = variantKey.startsWith('char_');
 
     if (models && models[variantKey]) {
       // Clonage sécurisé du squelette (SkinnedMesh) pour chaque bot
@@ -26,7 +43,10 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
 
       // Matériaux principaux à teinter selon l'équipe (un par variante)
       const TEAM_TINT_MATERIALS = new Set(['Enemy_Red', 'Character_Main', 'Hazmat_Main', 'Red']);
+      // Pack de personnages : teinter une pièce de vêtement principale
+      const PACK_TINT_PRIORITY = ['Main', 'Shirt', 'Top', 'Jacket', 'Clothes', 'Armor', 'Vest', 'Pants'];
       const tint = this._tintColor();
+      const skinTone = SKIN_TONES[(this.id - 1) % SKIN_TONES.length];
 
       this.characterModel.traverse((child) => {
         if (child.isMesh) {
@@ -35,7 +55,12 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
           // Clone les matériaux pour permettre le flash de dégât & teinte CT/T
           if (child.material) {
             const m = child.material.clone();
-            if (TEAM_TINT_MATERIALS.has(m.name)) {
+            if (isPack) {
+              // Couleur de peau : le matériau du pack est presque noir d'origine
+              if (m.name === 'Skin') m.color.setHex(skinTone);
+              // Tout le personnage flashe quand il est touché
+              this.tintMaterials.push(m);
+            } else if (TEAM_TINT_MATERIALS.has(m.name)) {
               m.color.setHex(tint);
               this.tintMaterials.push(m);
             }
@@ -43,6 +68,21 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
           }
         }
       });
+
+      if (isPack) {
+        // Teinte d'équipe sur la pièce de vêtement principale du personnage
+        let target = null;
+        let bestRank = Infinity;
+        this.characterModel.traverse((child) => {
+          if (!child.isMesh || !child.material) return;
+          const rank = PACK_TINT_PRIORITY.indexOf(child.material.name);
+          if (rank !== -1 && rank < bestRank) {
+            bestRank = rank;
+            target = child.material;
+          }
+        });
+        if (target) target.color.setHex(tint);
+      }
 
       // Normalise l'échelle pour une hauteur d'environ 1.78 m et pieds à y = 0
       this.characterModel.updateMatrixWorld(true);
@@ -62,19 +102,64 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
         for (const clip of clips) {
           this.actions[clip.name] = this.mixer.clipAction(clip);
         }
+        // Alias : noms d'animations attendus par l'IA, mappés sur les clips du pack
+        if (isPack) {
+          // Pose d'inactivité armée : la pose de visée de Shoot_OneHanded, figée
+          const shootClip = this.actions.Shoot_OneHanded?.getClip();
+          if (shootClip) {
+            this.actions.Armed_Idle = this.mixer.clipAction(
+              freezeClipAt(shootClip, shootClip.duration * 0.5, 'Armed_Idle')
+            );
+          }
+          const aliases = {
+            Idle: 'Armed_Idle',          // arme épaulée au repos
+            Idle_Shoot: 'Shoot_OneHanded',
+            Walk_Shoot: 'Walk_Carry',     // arme tenue en main en marchant
+            Run_Gun: 'Run_Carry',
+          };
+          for (const [alias, clipName] of Object.entries(aliases)) {
+            if (this.actions[clipName]) this.actions[alias] = this.actions[clipName];
+          }
+        }
         this._playAnim('Idle');
       }
 
       // Flash de bouche, sac C4 & pivot arme (requis par update / die / _shootAt)
       this.gunPivot = new THREE.Group();
-      this.gunPivot.position.set(0.26, 1.15, 0.35);
       this.muzzleFlash = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 6, 6),
         new THREE.MeshBasicMaterial({ color: 0xffdf6b, transparent: true, opacity: 0 })
       );
       this.muzzleFlash.position.set(0, 0.04, 0.42);
+      if (isPack) {
+        // Arme tenue dans la main droite : support accroché à l'os « FistR »
+        this._packWeaponRig = true;
+        const fist = this.characterModel.getObjectByName('FistR');
+        if (fist) {
+          this.gunPivot.position.fromArray(PACK_WEAPON_HOLDER.pos);
+          this.gunPivot.quaternion.fromArray(PACK_WEAPON_HOLDER.quat);
+          this.gunPivot.scale.setScalar(PACK_WEAPON_HOLDER.scale);
+          fist.add(this.gunPivot);
+        } else {
+          this.gunPivot.position.set(0.26, 1.15, 0.35);
+          this.group.add(this.gunPivot);
+        }
+        // Armes clonées du personnage ennemi, placées dans la main
+        for (const [weaponName, tr] of Object.entries(PACK_WEAPON_TRANSFORMS)) {
+          const src = models.enemy?.getObjectByName(weaponName);
+          if (!src) continue;
+          const weapon = src.clone(true);
+          weapon.position.fromArray(tr.pos);
+          weapon.quaternion.fromArray(tr.quat);
+          weapon.scale.fromArray(tr.scale);
+          weapon.visible = false;
+          this.gunPivot.add(weapon);
+        }
+      } else {
+        this.gunPivot.position.set(0.26, 1.15, 0.35);
+        this.group.add(this.gunPivot);
+      }
       this.gunPivot.add(this.muzzleFlash);
-      this.group.add(this.gunPivot);
 
       this.c4Pack = new THREE.Mesh(
         new THREE.BoxGeometry(0.28, 0.2, 0.12),
@@ -262,4 +347,10 @@ BotAgent.prototype._syncModelWeapon = function () {
         child.visible = weaponName === desired;
       }
     });
+    // Bouche du canon : le flash suit l'arme active du pack
+    if (this._packWeaponRig && this.muzzleFlash) {
+      const tr = PACK_WEAPON_TRANSFORMS[desired];
+      this.muzzleFlash.visible = !!tr;
+      if (tr) this.muzzleFlash.position.fromArray(tr.muzzle);
+    }
   };

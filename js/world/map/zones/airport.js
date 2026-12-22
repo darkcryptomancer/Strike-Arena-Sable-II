@@ -70,6 +70,8 @@ TacticalMap.prototype._buildAirportZone = function () {
     this._addBox(108, 5.3, 34, 1.2, 0.6, 1.0, 'metal', { radar: false });
     this._addSign('AÉROPORT', 113, 4.15, 9.78, Math.PI, 'rgba(20,55,90,0.92)', '#e6f4ff', '#5ca9e6', 0.8);
     this._addBox(120, 2.7, 9.45, 3.6, 0.12, 0.85, 'awningBlue', { collide: false, shootable: false, radar: false, castShadow: false });
+    // Échelle extérieure (mur est) → toit
+    this._addLadder(128, 26, 1, 0, 5.3);
 
     // ===== HANGAR : x[100,134], z[-104,-74] =====
     this._roomShell(117, -89, 34, 30, 5.4, 'wallSandstone', {
@@ -89,6 +91,8 @@ TacticalMap.prototype._buildAirportZone = function () {
     this._addCeilingLamp(126, -89, 5.2);
     this._addBox(110, 5.7, -96, 1.4, 0.6, 1.2, 'metal', { radar: false });
     this._addSign('HANGAR', 134.24, 4.85, -89, Math.PI / 2, 'rgba(28,32,38,0.92)', '#e6f4ff', '#5ca9e6', 0.55);
+    // Échelle extérieure (mur sud) → toit
+    this._addLadder(117, -104, 0, -1, 5.7);
 
     // ===== TOUR DE CONTRÔLE (136, 86) =====
     this._addBox(136, 0, 86, 6.0, 3.4, 6.0, 'wallPlaster', { tag: 'tower' });

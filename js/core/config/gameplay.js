@@ -31,6 +31,7 @@ export const GAME_CONFIG = {
   tacSprintDuration: 5.0,   // durée max du sprint tactique (secondes)
   tacSprintRecharge: 0.6,   // recharge par seconde quand il n'est pas utilisé
   crouchSpeed: 3.1,
+  ladderSpeed: 3.4, // vitesse de montée / descente aux échelles
   // Régénération de vie (style Warzone) : lente, après un délai sans subir de dégât.
   // L'armure absorbe les dégâts en premier et ne se régénère jamais.
   healthRegenDelay: 5.0,
