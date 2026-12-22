@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BotAgent } from './BotAgent.js';
 import { ENEMY_GLB_WEAPONS, PACK_WEAPON_HOLDER, PACK_WEAPON_TRANSFORMS, WEAPON_MESH_MAP } from './constants.js';
-import { TEAMS } from '../../core/config.js';
+import { TEAMS, WEAPONS } from '../../core/config.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mat } from '../weapons/helpers.js';
 
@@ -398,7 +398,10 @@ BotAgent.prototype._playAnim = function (name, loopOnce = false) {
 
 BotAgent.prototype._syncModelWeapon = function () {
     if (!this.characterModel) return;
-    const desired = WEAPON_MESH_MAP[this.weaponId] || 'AK';
+    const w = WEAPONS[this.weaponId];
+    const CATEGORY_MESH = { rifle: 'AK', smg: 'SMG', pistol: 'Pistol', shotgun: 'Shotgun', sniper: 'Sniper_2', launcher: 'RocketLauncher', melee: 'Knife_1' };
+    let desired = WEAPON_MESH_MAP[this.weaponId] || CATEGORY_MESH[w?.category] || 'AK';
+    if (String(this.weaponId).startsWith('rev_')) desired = 'Revolver';
     // Dans le GLB, chaque arme est un noeud multi-primitives : GLTFLoader crée un Group
     // nommé "AK", "Pistol", "Sniper_2"... dont les enfants Mesh s'appellent "Cube.xxx".
     // On filtre donc sur le nom du Group/objet (ou préfixe en cas de suffixe "_1").

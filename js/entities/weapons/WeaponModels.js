@@ -2,19 +2,68 @@
 import * as THREE from 'three';
 import { WeaponViewModel } from './WeaponViewModel.js';
 import { ENEMY_GLB_WEAPONS } from '../bots/constants.js';
+import { WEAPONS, ATTACHMENTS } from '../../core/config.js';
 import { addPart, mat } from './helpers.js';
+
+// Armes Quaternius Guns50 : les maquettes d'origine sont noires (matériaux
+// métalliques sans texture). On leur donne une palette lisible par pièce,
+// avec un accent de couleur propre à chaque arme.
+const GUN50_PART_COLORS = {
+  Wood: 0x8a5a33,
+  DarkWood: 0x5f3b20,
+  Metal: 0x8a949e,
+  DarkMetal: 0x4a525c,
+  Black: 0x2b2f35,
+  LightMetal: 0xb4bec7,
+  Grey: 0x626a73,
+  Green: 0x5a6b45,
+  Glass: 0x1d3552,
+};
+
+// Accent de couleur par famille (métaux légèrement teintés)
+const GUN50_ACCENTS = {
+  melee: 0x9aa4ad,
+  pistol: 0x8a6a4a,
+  smg: 0x3f8a7a,
+  rifle: 0xb8863f,
+  shotgun: 0x9a6b3a,
+  sniper: 0x6b7a4a,
+};
+
+function styleGun50(root, accentHex) {
+  const accent = accentHex != null ? new THREE.Color(accentHex) : null;
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const srcMats = Array.isArray(o.material) ? o.material : [o.material];
+    const styled = srcMats.map((m) => {
+      const c = m.clone();
+      const part = String(o.name || '').replace(/[._]\d+$/, '');
+      const baseHex = GUN50_PART_COLORS[part];
+      if (baseHex != null) c.color.setHex(baseHex);
+      else if (c.color) c.color.offsetHSL(0, 0, 0.12); // pièce inconnue : éclaircit
+      if (accent && /Metal|Grey|Black/i.test(part)) c.color.lerp(accent, 0.38);
+      c.metalness = 0.28;
+      c.roughness = 0.5;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? styled : styled[0];
+  });
+}
 
 WeaponViewModel.prototype.applyLoadedModels = function (models) {
     if (!models) return;
 
-    // Armes Kenney (vraies maquettes low-poly) pour la vue à la première personne
+    // Armes Quaternius Guns50 (maquettes low-poly) pour la vue à la première personne
+    const appliedGuns = this._applyGuns50WeaponModels(models);
+
+    // Lance-roquettes et grenades Kenney (complètent le set)
     const appliedKenney = this._applyKenneyWeaponModels(models);
 
     // Fallback : les armes du GLB personnage ennemi
-    const appliedEnemy = !appliedKenney && models.enemy ? this._applyEnemyWeaponModels(models.enemy) : false;
+    const appliedEnemy = !appliedGuns && models.enemy ? this._applyEnemyWeaponModels(models.enemy) : false;
 
     // Fallback : ancien fusil GLB si rien d'autre n'a fourni les armes
-    if (!appliedKenney && !appliedEnemy && models.weapon_rifle) {
+    if (!appliedGuns && !appliedEnemy && models.weapon_rifle) {
       for (const id of ['ak47']) {
         const rifleGroup = this.models[id];
         if (!rifleGroup) continue;
@@ -41,20 +90,166 @@ WeaponViewModel.prototype.applyLoadedModels = function (models) {
     if (this.activeId) this.setWeapon(this.activeId);
   };
 
-// Armes Kenney : le canon pointe vers +Z dans les fichiers, on le retourne vers -Z
-// (devant la caméra) et on cale chaque modèle dans la main.
+// Position/taille du modèle dans la main, par famille d'arme
+const GUN50_VIEW_PRESETS = {
+  melee: { length: 0.38, pos: [0.22, -0.22, -0.34] },
+  pistol: { length: 0.40, pos: [0.19, -0.17, -0.32] },
+  smg: { length: 0.56, pos: [0.18, -0.19, -0.36] },
+  rifle: { length: 0.68, pos: [0.18, -0.20, -0.40] },
+  shotgun: { length: 0.64, pos: [0.18, -0.20, -0.40] },
+  sniper: { length: 0.78, pos: [0.18, -0.20, -0.42] },
+};
+
+// Pointe du canon : moyenne des sommets situés à l'extrémité avant (+X) du modèle
+function findMuzzleLocal(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const maxX = box.max.x;
+  const tol = Math.max(0.01, (box.max.x - box.min.x) * 0.01);
+  const v = new THREE.Vector3();
+  let sx = 0, sy = 0, sz = 0, n = 0;
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      if (v.x >= maxX - tol) { sx += v.x; sy += v.y; sz += v.z; n++; }
+    }
+  });
+  return n ? new THREE.Vector3(sx / n, sy / n, sz / n) : new THREE.Vector3(maxX, 0, 0);
+}
+
+// Armes Quaternius Guns50 : une maquette par arme du catalogue (WEAPONS[*].model).
+WeaponViewModel.prototype._applyGuns50WeaponModels = function (models) {
+    let applied = 0;
+    for (const w of Object.values(WEAPONS)) {
+      if (!w.model || !w.model.startsWith('g50_')) continue;
+      const src = models[w.model];
+      if (!src) continue;
+
+      let group = this.models[w.id];
+      if (!group) {
+        group = new THREE.Group();
+        this.models[w.id] = group;
+        this.root.add(group);
+      }
+
+      const preset = GUN50_VIEW_PRESETS[w.category] || GUN50_VIEW_PRESETS.rifle;
+      const clone = src.clone(true);
+      clone.traverse((o) => { o.visible = true; });
+      styleGun50(clone, GUN50_ACCENTS[w.category]);
+
+      const muzzleRaw = findMuzzleLocal(clone);
+      clone.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(clone);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      clone.position.sub(center);
+
+      const orient = new THREE.Group();
+      orient.add(clone);
+      orient.rotation.y = Math.PI / 2; // canon +X → -Z (devant la caméra)
+
+      const wrap = new THREE.Group();
+      wrap.add(orient);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = preset.length / maxDim;
+      wrap.scale.setScalar(scale);
+      wrap.position.set(...preset.pos);
+
+      group.rotation.set(0, 0, 0);
+      group.position.set(0, 0, 0);
+      group.clear();
+      group.add(wrap);
+
+      // Bouche du canon après centrage, rotation et mise à l'échelle
+      const muzzleRel = new THREE.Vector3(
+        muzzleRaw.z - center.z,
+        muzzleRaw.y - center.y,
+        -(muzzleRaw.x - center.x)
+      ).multiplyScalar(scale).add(new THREE.Vector3(...preset.pos));
+      this.muzzleOffsets[w.id] = muzzleRel;
+      (this._gunLayouts ||= {})[w.id] = {
+        preset,
+        halfHeight: (size.y * scale) / 2,
+        muzzle: muzzleRel.clone(),
+      };
+      applied++;
+    }
+    this._weaponModels = models;
+    this._mountAllAttachments();
+    return applied > 0;
+  };
+
+// Monte les accessoires choisis sur chaque arme (visuel).
+WeaponViewModel.prototype._mountAllAttachments = function () {
+    if (!this._gunLayouts) return;
+    for (const id of Object.keys(this._gunLayouts)) this._mountAttachments(id);
+  };
+
+WeaponViewModel.prototype.setAttachmentLoadout = function (loadout) {
+    this._attachmentLoadout = loadout || {};
+    this._mountAllAttachments();
+  };
+
+WeaponViewModel.prototype._mountAttachments = function (weaponId) {
+    const group = this.models[weaponId];
+    const layout = this._gunLayouts?.[weaponId];
+    if (!group || !layout) return;
+    for (const child of [...group.children]) {
+      if (child.userData.attachment) group.remove(child);
+    }
+    const list = this._attachmentLoadout?.[weaponId] || [];
+    for (const attId of list) {
+      const att = ATTACHMENTS[attId];
+      const src = att && this._weaponModels?.[att.model];
+      if (!src) continue;
+
+      const clone = src.clone(true);
+      clone.traverse((o) => { o.visible = true; });
+      styleGun50(clone, 0x8899aa);
+      clone.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(clone);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      clone.position.sub(center);
+
+      const orient = new THREE.Group();
+      orient.add(clone);
+      // Les maquettes du pack ont leur axe long sur X : on l'aligne sur -Z
+      if (att.slot !== 'underbarrel') orient.rotation.y = Math.PI / 2;
+
+      const wrap = new THREE.Group();
+      wrap.add(orient);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const gunLen = layout.preset.length;
+      const targetLen = {
+        scope: gunLen * 0.22,
+        muzzle: gunLen * 0.16,
+        underbarrel: gunLen * 0.13,
+        stock: gunLen * 0.14,
+      }[att.slot] || gunLen * 0.12;
+      wrap.scale.setScalar(targetLen / maxDim);
+
+      const [x, y, z] = layout.preset.pos;
+      const hh = layout.halfHeight;
+      if (att.slot === 'scope') {
+        wrap.position.set(x, y + hh * 0.55, z + gunLen * 0.08);
+      } else if (att.slot === 'muzzle') {
+        wrap.position.copy(layout.muzzle).add(new THREE.Vector3(0, 0, -targetLen * 0.4));
+      } else if (att.slot === 'stock') {
+        wrap.position.set(x, y - hh * 0.05, z + gunLen * 0.36);
+      } else {
+        wrap.position.set(x, y - hh * 0.55, z - gunLen * 0.12);
+      }
+      wrap.userData.attachment = true;
+      group.add(wrap);
+    }
+  };
+
 WeaponViewModel.prototype._applyKenneyWeaponModels = function (models) {
     const defs = {
-      knife: { src: 'wpn_knife', scale: 0.7, rotX: -Math.PI / 2, rotY: 0, pos: [0.20, -0.22, -0.40] },
-      usp: { src: 'wpn_pistolsilencer', scale: 0.55, rotY: Math.PI, pos: [0.20, -0.18, -0.42] },
-      glock: { src: 'wpn_pistol', scale: 0.55, rotY: Math.PI, pos: [0.20, -0.18, -0.42] },
-      deagle: { src: 'wpn_pistol', scale: 0.65, rotY: Math.PI, pos: [0.20, -0.18, -0.42] },
-      mp5: { src: 'wpn_uzi', scale: 0.6, rotY: Math.PI, pos: [0.18, -0.20, -0.44] },
-      uzi: { src: 'wpn_uzi', scale: 0.55, rotY: Math.PI, pos: [0.18, -0.20, -0.44] },
-      shotgun: { src: 'wpn_shotgun', scale: 0.7, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
       rocket: { src: 'wpn_rocketlauncher', scale: 0.6, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
-      ak47: { src: 'wpn_machinegun', scale: 0.62, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
-      awp: { src: 'wpn_sniper', scale: 0.55, rotY: Math.PI, pos: [0.18, -0.22, -0.46] },
       he: { src: 'wpn_grenade', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
       flash: { src: 'wpn_grenadeflash', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
     };
@@ -62,8 +257,13 @@ WeaponViewModel.prototype._applyKenneyWeaponModels = function (models) {
     let applied = 0;
     for (const [id, def] of Object.entries(defs)) {
       const src = models[def.src];
-      const group = this.models[id];
-      if (!src || !group) continue;
+      let group = this.models[id];
+      if (!src) continue;
+      if (!group) {
+        group = new THREE.Group();
+        this.models[id] = group;
+        this.root.add(group);
+      }
 
       const clone = src.clone(true);
       clone.traverse((o) => { o.visible = true; });

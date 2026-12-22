@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { WEAPONS } from '../core/config.js';
+import { WEAPONS, WEAPON_IDS, ATTACHMENTS, ATTACHMENT_SLOTS, ATTACHMENTS_BY_CATEGORY, applyAttachmentLoadout } from '../core/config.js';
 import {
   RARITIES, SHOP_ITEMS, ITEM_BY_ID, CHALLENGES, PASS_TIERS,
   OPERATOR_ITEMS,
 } from '../core/profile.js';
 
-const ARMORY_IDS = ['ak47', 'uzi', 'mp5', 'shotgun', 'rocket', 'awp', 'deagle', 'usp', 'glock', 'knife'];
+const ARMORY_IDS = [...WEAPON_IDS, 'knife', 'rocket'];
 const fmtCoins = (n) => Math.round(n).toLocaleString('fr-FR');
 const barPct = (v, max) => `${Math.max(5, Math.min(100, (v / max) * 100))}%`;
 const TYPE_LABEL = { finish: 'FINITION D’ARME', card: 'CARTE DE VISITE', operator: 'OPÉRATEUR' };
@@ -444,6 +444,10 @@ StrikeArenaGame.prototype._afterCosmeticChange = function () {
 StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
   // Les armes gardent leur couleur d'origine (plus de finitions en boutique)
   if (this.viewModel?.applyFinish) this.viewModel.applyFinish(null);
+  // Accessoires montés sur les armes (armurerie)
+  const loadout = this.profile?.data?.attachments || {};
+  applyAttachmentLoadout(loadout);
+  this.viewModel?.setAttachmentLoadout?.(loadout);
 };
 
 // ---------------------------------------------------------------------------
@@ -473,6 +477,21 @@ StrikeArenaGame.prototype._renderArmory = function () {
       <span class="wz-stat-val">${display ?? Math.round(val)}</span>
     </div>`;
 
+  // Accessoires montables sur cette arme
+  const slots = ATTACHMENTS_BY_CATEGORY[w.category] || [];
+  const loadout = this.profile?.data?.attachments?.[w.id] || [];
+  const attachHtml = slots.length ? `
+    <div class="wz-attachments">
+      ${slots.map((slot) => `
+        <div class="wz-attach-row">
+          <span class="wz-attach-slot">${ATTACHMENT_SLOTS[slot]}</span>
+          <div class="wz-attach-list">
+            ${Object.values(ATTACHMENTS).filter((a) => a.slot === slot).map((a) => `
+              <button class="wz-mini-btn ghost wz-attach-btn${loadout.includes(a.id) ? ' active' : ''}" data-att="${a.id}">${a.name}</button>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>` : '';
+
   $('wz-armory-detail').innerHTML = `
     <div class="wz-armory-sub">${w.category ? w.category.toUpperCase() : 'ARME'} • EMPLACEMENT ${w.slot}</div>
     <div class="wz-armory-name">${w.name}</div>
@@ -484,9 +503,13 @@ StrikeArenaGame.prototype._renderArmory = function () {
       ${statRow('RÉSERVE', w.reserveAmmo || 0, 120)}
       ${statRow('MOBILITÉ', w.moveSpeedMult || 1, 1.2, `${Math.round((w.moveSpeedMult || 1) * 100)}%`)}
     </div>
+    ${attachHtml}
     <button id="wz-open-range" class="wz-range-btn">▸ STAND DE TIR</button>`;
 
   $('wz-open-range').addEventListener('click', () => this._openRange());
+  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-attach-btn')) {
+    btn.addEventListener('click', () => this._toggleAttachment(w.id, btn.dataset.att));
+  }
 
   // Aperçu 3D de l'arme sélectionnée
   const preview = $('wz-weapon-preview');
@@ -494,6 +517,23 @@ StrikeArenaGame.prototype._renderArmory = function () {
     const url = this._renderWeaponThumb(this._armorySelected);
     if (url) preview.style.backgroundImage = `url(${url})`;
   }
+};
+
+// Monte / démonte un accessoire sur l'arme sélectionnée (un seul par emplacement)
+StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId) {
+  const prof = this.profile;
+  const att = ATTACHMENTS[attId];
+  if (!prof || !att) return;
+  prof.data.attachments = prof.data.attachments || {};
+  const list = prof.data.attachments[weaponId] || [];
+  const sameSlot = list.find((id) => ATTACHMENTS[id]?.slot === att.slot);
+  let next = list.filter((id) => id !== attId && id !== sameSlot);
+  if (!list.includes(attId)) next.push(attId);
+  prof.data.attachments[weaponId] = next;
+  prof.save();
+  applyAttachmentLoadout(prof.data.attachments);
+  this.viewModel?.setAttachmentLoadout?.(prof.data.attachments);
+  this._renderArmory();
 };
 
 // ---------------------------------------------------------------------------

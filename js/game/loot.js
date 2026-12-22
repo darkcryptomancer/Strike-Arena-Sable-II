@@ -1,7 +1,7 @@
 // Caisses de butin et ramassage d’armes
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
-import { WEAPONS } from '../core/config.js';
+import { WEAPONS, WEAPON_IDS } from '../core/config.js';
 import { addPart, mat } from '../entities/weapons/helpers.js';
 
   // -------------------------------------------------------------------------
@@ -101,8 +101,7 @@ StrikeArenaGame.prototype._spawnLootCrates = function () {
       // Collines (terrasses)
       [8, 132, 2.2], [-105, 180, 4.4], [-55, 181, 6.6],
     ];
-    const pool = ['mp5', 'ak47', 'deagle', 'uzi', 'shotgun', 'awp', 'mp5', 'ak47',
-      'deagle', 'awp', 'uzi', 'mp5', 'shotgun', 'ak47', 'deagle', 'awp', 'ak47', 'rocket'];
+    const pool = [...WEAPON_IDS, 'rocket'];
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];

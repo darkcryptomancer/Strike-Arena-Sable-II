@@ -8,6 +8,8 @@ Source : **Quaternius** via **Touhid-HZ/shooter-asset-library** — https://gith
 - `assets/models/enemy_soldier.glb` — `q-toonshooter-character-soldier.glb` (variante soldat, 17 animations et variantes d'armes)
 - `assets/models/enemy_hazmat.glb` — `q-toonshooter-character-hazmat.glb` (variante combinaison hazmat, 17 animations et variantes d'armes)
 - `assets/models/weapon_rifle.glb` — `q-guns50-assaultrifle-2.glb` (fusil d'assaut style AK-47)
+- `assets/models/weapons/q-guns50-*.glb` — **Quaternius Guns50** (CC0) : 40 armes à feu (fusils d'assaut, bullpups, PM, pistolets, revolvers, fusils à pompe, fusils de précision) + baïonnette
+- `assets/models/weapons/attachments/q-guns50-*.glb` — accessoires Guns50 (viseurs, silencieux, poignées, bipied, lampe, baïonnette, crosse, trépied)
 
 ### Personnages animés (CC0 1.0)
 - `assets/models/characters/*.gltf` — **Ultimate Animated Character Pack** par **Quaternius** (quaternius.com) : 51 personnages (soldats, ninjas, cowboys, pirates, chevaliers, robots de science-fiction…), squelette et animations communs. Les animations dupliquées ont été retirées de chaque fichier (seul `Soldier_Male.gltf` conserve le jeu complet, partagé à l'exécution).

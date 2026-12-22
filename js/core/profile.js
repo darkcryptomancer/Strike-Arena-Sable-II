@@ -112,6 +112,7 @@ export class PlayerProfile {
       owned: [...DEFAULT_OWNED],
       equipped: { finish: 'fin_standard', operator: 'op_soldier_male', card: 'card_recrue' },
       stats: { matches: 0, wins: 0, kills: 0, headshots: 0, deaths: 0, coinsEarned: 0 },
+      attachments: {}, // accessoires montés : { armeId: [accessoireId, ...] }
       claimedChallenges: [],
       claimedPass: [],
     };
@@ -128,6 +129,7 @@ export class PlayerProfile {
         ...parsed,
         stats: { ...base.stats, ...(parsed.stats || {}) },
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
+        attachments: { ...base.attachments, ...(parsed.attachments || {}) },
         owned: Array.isArray(parsed.owned) && parsed.owned.length ? parsed.owned : base.owned,
         claimedChallenges: parsed.claimedChallenges || [],
         claimedPass: parsed.claimedPass || [],

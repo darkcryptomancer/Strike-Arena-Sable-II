@@ -2014,6 +2014,14 @@ body {
 
 .wz-stat-val { text-align: right; color: var(--wz-text); }
 
+/* Accessoires montables (armurerie) */
+.wz-attachments { display: grid; gap: 6px; }
+.wz-attach-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wz-attach-slot { min-width: 86px; font-size: 9px; font-weight: 800; letter-spacing: 0.16em; color: var(--wz-muted); }
+.wz-attach-list { display: flex; gap: 4px; flex-wrap: wrap; }
+.wz-attach-btn { padding: 4px 8px; font-size: 9px; letter-spacing: 0.06em; }
+.wz-attach-btn.active { color: #10130a; background: var(--wz-accent); border-color: var(--wz-accent); }
+
 #wz-weapon-preview {
   width: 100%;
   height: 240px;
