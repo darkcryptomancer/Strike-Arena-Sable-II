@@ -7,4 +7,8 @@
 - Ajouter 3 autres map différentes
 - Système de loadout avec l'argent gagné pendant le jeu
 - Version anglaise par défaut avec option en français dans les settings
-- La voix de synthèse au lieu de dire Bienvenue à Sable II elle doit dire Opération Sable II, éliminez tous les hostiles de la zone
+- des armes et munitions peuvent être par terre dans les batiments sur le sol.
+- Plus de munitions qu'on peut porter
+- Type de munition par catégorie
+- Les son des armes pareil pour le bots que pour le joueur
+- Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
