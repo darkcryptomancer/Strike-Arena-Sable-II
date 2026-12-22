@@ -21,6 +21,7 @@ StrikeArenaGame.prototype._getLootAssets = function () {
       ringCyan: new THREE.MeshBasicMaterial({ color: 0x6fd3ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
       ammoBoxMat: new THREE.MeshStandardMaterial({ color: 0x4d5a34, roughness: 0.65, metalness: 0.25 }),
       ammoBandMat: new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.4, metalness: 0.5, emissive: 0x2e2308 }),
+      plateMat: new THREE.MeshStandardMaterial({ color: 0x9fb4c4, roughness: 0.35, metalness: 0.55 }),
     };
     return this._lootAssets;
   };
@@ -209,6 +210,45 @@ StrikeArenaGame.prototype._spawnAmmoLoot = function (pos) {
     return pickup;
   };
 
+// Plaques d'armure au sol (style Warzone)
+StrikeArenaGame.prototype._spawnPlateLoot = function (pos, count = 1) {
+  const A = this._getLootAssets();
+  const pickup = { type: 'plate', count, opened: false, phase: Math.random() * 6 };
+
+  const g = new THREE.Group();
+  g.position.set(pos.x, pos.y || 0, pos.z);
+
+  for (let i = 0; i < Math.min(3, count); i++) {
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.055, 0.26), A.plateMat);
+    plate.position.set(0, 0.12 + i * 0.06, 0);
+    plate.rotation.y = i * 0.3;
+    plate.castShadow = true;
+    plate.receiveShadow = true;
+    g.add(plate);
+  }
+
+  const ring = new THREE.Mesh(A.ringGeo, A.ringCyan.clone());
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.07;
+  g.add(ring);
+  pickup.ring = ring;
+  pickup.ringMat = ring.material;
+
+  const hitbox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), A.hitMat);
+  hitbox.position.y = 0.35;
+  hitbox.visible = false;
+  hitbox.userData.lootRef = pickup;
+  g.add(hitbox);
+  pickup.hitbox = hitbox;
+  pickup.mesh = g;
+
+  this.scene.add(g);
+  g.updateMatrixWorld(true);
+  this.lootPickups.push(pickup);
+  this.lootHitMeshes.push(hitbox);
+  return pickup;
+};
+
 StrikeArenaGame.prototype._clearLoot = function () {    for (const l of this.lootPickups) {
       if (l.mesh) this.scene.remove(l.mesh);
       if (l.ringMat) l.ringMat.dispose();
@@ -305,6 +345,8 @@ StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
 
   if (WEAPONS[pickup.weaponId]) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
   this._spawnAmmoLoot(dropPos.clone().addScaledVector(perp, 1.25));
+  // Plaques d'armure (style Warzone)
+  this._spawnPlateLoot(dropPos.clone().addScaledVector(perp, -1.2), 1 + (Math.random() < 0.4 ? 1 : 0));
 
   this.audio.playOpenCrate?.();
   return true;
@@ -320,6 +362,23 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
       if (!this._openLootCrate(pickup, p.pos)) return false;
       const w = WEAPONS[pickup.weaponId];
       this._showBanner('CAISSE OUVERTE', w ? `${w.name} au sol` : '', 1.5);
+      return true;
+    }
+
+    // Plaque d'armure : stockée, puis posée avec [V]
+    if (pickup.type === 'plate') {
+      const maxPlates = 3;
+      if (p.plates >= maxPlates) return false; // stock plein : la plaque reste au sol
+      this._consumeLootPickup(pickup);
+      const before = p.plates;
+      p.plates = Math.min(maxPlates, p.plates + (pickup.count || 1));
+      this.audio.playPickup?.();
+      this._showBanner(
+        'PLAQUES D’ARMURE',
+        `+${p.plates - before} (${p.plates}/${maxPlates}) — [V] pour poser`,
+        1.4
+      );
+      this._updateHUD();
       return true;
     }
 

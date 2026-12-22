@@ -168,7 +168,11 @@ BotAgent.prototype.update = function (dt, ctx) {
           continue;
         }
         if (d2 > 1.7) continue; // ~1.3 m
-        if (l.type === 'weapon') {
+        if (l.type === 'plate') {
+          // Les bots se servent aussi des plaques d'armure
+          if (this.armor >= 100) continue;
+          this.armor = Math.min(100, this.armor + 50);
+        } else if (l.type === 'weapon') {
           const w = WEAPONS[l.weaponId];
           if (!w || !this._wantsWeapon(w)) continue;
           this.weaponId = w.id;
@@ -303,6 +307,8 @@ BotAgent.prototype.update = function (dt, ctx) {
             } else if (l.type === 'ammo') {
               const w = WEAPONS[this.weaponId];
               if (!w || w.magSize <= 0 || this.reserve >= w.reserveAmmo * 0.6) continue;
+            } else if (l.type === 'plate') {
+              if (this.armor >= 100) continue;
             } else {
               continue;
             }

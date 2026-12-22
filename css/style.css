@@ -650,6 +650,16 @@ body {
   font-size: 26px;
 }
 
+/* Plaques d'armure transportées */
+.plate-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: #90caf9;
+  opacity: 0.8;
+  align-self: flex-end;
+  margin-bottom: 3px;
+}
+
 .vital-sep {
   width: 1px;
   height: 28px;

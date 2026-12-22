@@ -6,6 +6,7 @@ export const GAME_CONFIG = {
   bombTimer: 35,
   plantTime: 3.0,
   defuseTime: 4.5,
+  plateTime: 1.0, // pose d'une plaque d'armure (style Warzone)
   postRoundTime: 4.0,
   startMoney: 800,
   maxMoney: 16000,

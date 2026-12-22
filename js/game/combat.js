@@ -10,6 +10,7 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (this.phase !== 'live') return;
     const p = this.player;
     if (p.dropState) return; // pas de tir pendant le largage
+    if (p.plateTimer > 0) return; // pas de tir pendant la pose d'une plaque
     const w = WEAPONS[p.activeId];
     if (!w || p.fireCooldown > 0 || p.reloadTimer > 0) return;
     // Tirer interrompt le sprint (tactique)

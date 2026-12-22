@@ -42,6 +42,8 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     this.gpWalkToggle = false;
     p.reloadTimer = 0;
     p.fireCooldown = 0.25;
+    p.plateTimer = 0;
+    p.plates = 0;
     p.plantProgress = 0;
     p.defuseProgress = 0;
     p.timeSinceDamage = 0;
@@ -186,6 +188,8 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
       }
     } else if (e.code === 'KeyR') {
       this._startReload();
+    } else if (e.code === 'KeyV' && !e.repeat) {
+      this._startPlate();
     } else if (e.code === 'Space' && this.player.onGround && this.phase !== 'buy') {
       this.player.velY = GAME_CONFIG.jumpVelocity;
       this.player.onGround = false;
@@ -226,6 +230,14 @@ StrikeArenaGame.prototype._onMouseDown = function (e) {
       this.aimHeld = true;
     }
   };
+
+StrikeArenaGame.prototype._startPlate = function () {
+  const p = this.player;
+  if (!p.alive || p.dropState || p.plateTimer > 0) return;
+  if (p.plates <= 0 || p.armor >= 100) return;
+  p.plateTimer = GAME_CONFIG.plateTime;
+  p.reloadTimer = 0;
+};
 
 StrikeArenaGame.prototype._startReload = function () {
     const w = WEAPONS[this.player.activeId];
@@ -321,6 +333,19 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
 
     // Rechargement / cadences
     if (p.fireCooldown > 0) p.fireCooldown -= dt;
+    // Pose d'une plaque d'armure (style Warzone)
+    if (p.plateTimer > 0) {
+      p.plateTimer -= dt;
+      if (p.plateTimer <= 0) {
+        p.plateTimer = 0;
+        if (p.plates > 0 && p.armor < 100) {
+          p.plates--;
+          p.armor = Math.min(100, p.armor + 50);
+          this.audio.playPlate();
+          this._updateHUD();
+        }
+      }
+    }
     if (p.reloadTimer > 0) {
       p.reloadTimer -= dt;
       if (p.reloadTimer <= 0) {
@@ -731,12 +756,20 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       }
     }
 
+    // Pose d'une plaque d'armure en cours
+    if (p.plateTimer > 0) {
+      promptText = 'POSE D’UNE PLAQUE D’ARMURE...';
+      progress = 1 - p.plateTimer / GAME_CONFIG.plateTime;
+    }
+
     // Invite de ramassage quand on vise une caisse, une arme ou des munitions au sol
     if (!promptText && this.screen === 'playing') {
       const tl = this._getTargetedLoot();
       if (tl) {
         const key = this.gamepad.isRecentlyActive() ? '[X]' : '[Clic G]';
-        if (tl.type === 'ammo') {
+        if (tl.type === 'plate') {
+          promptText = `Plaques d’armure ${key}`;
+        } else if (tl.type === 'ammo') {
           promptText = `Munitions ${key}`;
         } else {
           const lw = WEAPONS[tl.weaponId];

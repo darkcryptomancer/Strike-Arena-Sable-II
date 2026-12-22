@@ -59,6 +59,7 @@ Puis ouvrez `http://localhost:8080` dans votre navigateur (Chrome, Edge ou Firef
 | `Ctrl` / `C` | S'accroupir (silencieux) |
 | `Espace` | Sauter — ou, en plein largage (Battle Royale) : ouvrir / larguer le parachute |
 | `R` | Recharger |
+| `V` | Poser une plaque d'armure (restaure 50 d'armure, en réserve jusqu'à 3) |
 | `B` | Ouvrir le menu d'achat (mode 4v4, pendant la phase d'achat au spawn) |
 | `E` | Planter / Désamorcer la bombe C4 (mode 4v4) |
 | `1` - `5` / `Molette` / `F` | Changer d'arme |

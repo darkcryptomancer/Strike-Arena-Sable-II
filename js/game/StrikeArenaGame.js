@@ -159,6 +159,8 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       hp: 100,
       armor: 0,
       hasHelmet: false,
+      plates: 0, // plaques d'armure transportées (style Warzone)
+      plateTimer: 0,
       money: GAME_CONFIG.startMoney,
       kills: 0,
       deaths: 0,

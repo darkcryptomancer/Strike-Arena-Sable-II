@@ -364,6 +364,14 @@ export class AudioEngine {
     if (!ok) this.playHurt();
   }
 
+  // Pose d'une plaque d'armure (style Warzone)
+  playPlate() {
+    this.ensureContext();
+    const ok = this._playBuffer('bolt_cock', { volume: 0.45, rate: 1.3 });
+    if (!ok) this._playNoiseBurst(0.08, 1800, 0.25, 0, 'bandpass');
+    this._playTone(430, 250, 0.07, 0.12, 'square');
+  }
+
   // Cri de mort d'un bot : voix féminine, masculine ou monstre
   playBotDeath(kind = 'male', spatial = null) {
     this.ensureContext();
