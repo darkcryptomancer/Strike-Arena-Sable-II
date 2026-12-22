@@ -115,6 +115,7 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   p.recoilPitch = 0;
   p.recoilYaw = 0;
   p.yaw = Math.atan2(-ride.dx, -ride.dz);
+  p.pitch = -0.28;
 
   const mesh = this._ensurePlaneVisual();
   mesh.visible = true;
@@ -131,7 +132,7 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   $('ammo-panel').classList.add('hidden');
   this.viewModel.setVisible(false);
   this.audio.startPlaneLoop();
-  this._setHudText('drop-hint', "ESPACE / A : sauter de l'avion");
+  this._setHudText('drop-hint', "ESPACE / A : sauter — souris / stick D : vue");
 };
 
 // Saut volontaire ou automatique (fin du trajet) : passage en chute libre
@@ -171,6 +172,13 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
   }
 
   if (this.gamepad.connected) {
+    // Stick droit : orientation libre de la vue autour de l'avion
+    if (this.gamepad.look.mag > 0) {
+      const speedRad = this.gpSens;
+      p.yaw -= this.gamepad.look.x * speedRad * dt;
+      p.pitch -= this.gamepad.look.y * speedRad * 0.78 * dt;
+      p.pitch = Math.max(-1.35, Math.min(1.35, p.pitch));
+    }
     if (this.gamepad.pressed(GP.START)) {
       this._openPause();
       return;
@@ -194,10 +202,16 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
   mesh.rotation.set(0, Math.atan2(ride.dx, ride.dz), 0);
   for (const prop of mesh.userData.props || []) prop.rotation.z += dt * 38;
 
-  // Caméra de poursuite : avion au centre-bas, carte et horizon devant
-  this.camera.position.set(ride.x - ride.dx * 22, ride.y + 9, ride.z - ride.dz * 22);
+  // Caméra orbitale libre autour de l'avion (souris / stick droit), avion au centre
+  const pitch = Math.max(-1.35, Math.min(1.35, p.pitch));
+  const radius = 26;
+  const cp = Math.cos(pitch);
+  const fx = -Math.sin(p.yaw) * cp;
+  const fy = Math.sin(pitch);
+  const fz = -Math.cos(p.yaw) * cp;
+  this.camera.position.set(ride.x - fx * radius, ride.y - fy * radius, ride.z - fz * radius);
   this.camera.up.set(0, 1, 0);
-  this.camera.lookAt(ride.x + ride.dx * 60, ride.y - 20, ride.z + ride.dz * 60);
+  this.camera.quaternion.setFromEuler(new THREE.Euler(pitch, p.yaw, 0, 'YXZ'));
   const targetFov = 74;
   if (Math.abs(this.camera.fov - targetFov) > 0.05) {
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 5);
@@ -215,7 +229,7 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
   this._setHudText('drop-speed', `${Math.round(cfg.planeSpeed)} m/s`);
   this._setHudText(
     'drop-hint',
-    `ESPACE / A : sauter de l'avion — largage auto dans ${remaining} s`
+    `ESPACE / A : sauter — souris / stick D : vue — auto dans ${remaining} s`
   );
 };
 
