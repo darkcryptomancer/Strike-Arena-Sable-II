@@ -42,7 +42,10 @@ export const GAME_CONFIG = {
 
 // Largage en parachute (style Warzone) en Battle Royale
 export const DROP_CONFIG = {
-  startAltitude: 190,     // hauteur de largage (m)
+  startAltitude: 190,     // hauteur de largage / de vol de l'avion (m)
+  planeSpeed: 42,         // vitesse de l'avion de largage (m/s)
+  planeHalfSpan: 245,     // demi-côté de la zone traversée par l'avion (dans l'enceinte)
+  planeMaxOffset: 110,    // écart latéral max de la trajectoire par rapport au centre
   autoDeployAltitude: 38, // ouverture automatique du parachute
   freefallMinSpeed: 21,   // vitesse verticale en plané (regard à l'horizon)
   freefallMaxSpeed: 58,   // vitesse verticale en piqué

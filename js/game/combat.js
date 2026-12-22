@@ -444,8 +444,9 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       p.hasBomb = false;
       p.armor = 0;
       p.hasHelmet = false;
-      // Mort en plein largage : on coupe le parachute et on masque l'interface dédiée
+      // Mort en plein largage : on coupe le parachute / l'avion et on masque l'interface dédiée
       if (p.dropState) {
+        this._clearPlaneRide();
         p.dropState = null;
         if (this.canopyMesh) this.canopyMesh.visible = false;
         $('drop-hud').classList.add('hidden');

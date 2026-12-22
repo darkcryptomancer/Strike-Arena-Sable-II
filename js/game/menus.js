@@ -189,6 +189,7 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     this.aimHeld = false;
     this.mouseDown = false;
     this.audio.setMusicMode('menu');
+    this._clearPlaneRide();
     this._clearBots();
     this._clearTempFX();
     this._clearLoot();

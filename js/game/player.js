@@ -14,7 +14,8 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     p.onGround = true;
     p.climbLadder = null;
     p.climbDist = 0;
-    // Fin d'un éventuel largage en parachute
+    // Fin d'un éventuel largage en parachute / vol en avion
+    this._clearPlaneRide();
     p.dropState = null;
     p.dropAlt = 0;
     p.dropCutCooldown = 0;

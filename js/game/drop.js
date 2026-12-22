@@ -1,4 +1,4 @@
-// Largage en parachute (style Warzone) : chute libre pilotée puis voile
+// Largage en parachute (style Warzone) : vol en avion, chute libre pilotée puis voile
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
@@ -23,23 +23,103 @@ StrikeArenaGame.prototype._initCanopyVisual = function () {
   this.camera.add(this.canopyMesh);
 };
 
-// Démarre un largage : le joueur apparaît très haut au-dessus de spawnPos.
+// Avion de largage (low-poly, nez vers +Z local)
+StrikeArenaGame.prototype._ensurePlaneVisual = function () {
+  if (this._planeMesh) return this._planeMesh;
+  const g = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.5, metalness: 0.3 });
+  const stripe = new THREE.MeshStandardMaterial({ color: 0x9c3a30, roughness: 0.6, metalness: 0.2 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x232a30, roughness: 0.55, metalness: 0.4 });
+  const add = (geo, mat, x, y, z, rx = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.x = rx;
+    g.add(m);
+    return m;
+  };
+  add(new THREE.CylinderGeometry(1.45, 1.45, 13, 12), body, 0, 0, 0, Math.PI / 2);
+  add(new THREE.ConeGeometry(1.45, 3.2, 12), body, 0, 0, 8.1, Math.PI / 2);
+  add(new THREE.ConeGeometry(1.2, 2.6, 12), body, 0, 0.2, -7.8, -Math.PI / 2);
+  add(new THREE.BoxGeometry(19, 0.3, 3.2), body, 0, -0.2, -0.6);
+  add(new THREE.BoxGeometry(7.5, 0.24, 2.0), body, 0, 0.35, -6.6);
+  add(new THREE.BoxGeometry(0.32, 3.2, 2.6), stripe, 0, 1.9, -6.8);
+  add(new THREE.BoxGeometry(2.9, 0.22, 12.2), stripe, 0, 0.05, -0.4);
+  const props = [];
+  for (const sx of [-4.8, 4.8]) {
+    add(new THREE.CylinderGeometry(0.65, 0.65, 2.6, 10), dark, sx, -0.25, 0.8, Math.PI / 2);
+    const prop = add(new THREE.BoxGeometry(0.22, 3.0, 0.1), dark, sx, -0.25, 2.35);
+    props.push(prop);
+  }
+  g.visible = false;
+  g.userData.props = props;
+  this.scene.add(g);
+  this._planeMesh = g;
+  return g;
+};
+
+// Trajectoire rectiligne aléatoire traversant toute la carte
+StrikeArenaGame.prototype._createPlaneRide = function () {
+  const cfg = DROP_CONFIG;
+  const half = cfg.planeHalfSpan;
+  const ang = Math.random() * Math.PI * 2;
+  const dx = Math.cos(ang);
+  const dz = Math.sin(ang);
+  const off = (Math.random() * 2 - 1) * cfg.planeMaxOffset;
+  const ox = -dz * off;
+  const oz = dx * off;
+  let tmin = -Infinity;
+  let tmax = Infinity;
+  for (const [oc, dc] of [[ox, dx], [oz, dz]]) {
+    if (Math.abs(dc) < 1e-6) continue;
+    let a = (-half - oc) / dc;
+    let b = (half - oc) / dc;
+    if (a > b) [a, b] = [b, a];
+    tmin = Math.max(tmin, a);
+    tmax = Math.min(tmax, b);
+  }
+  const len = Math.max(120, tmax - tmin);
+  return {
+    x: ox + dx * tmin,
+    y: cfg.startAltitude,
+    z: oz + dz * tmin,
+    dx,
+    dz,
+    len,
+    dist: 0,
+  };
+};
+
+StrikeArenaGame.prototype._clearPlaneRide = function () {
+  this._planeRide = null;
+  if (this._planeMesh) this._planeMesh.visible = false;
+  if (this.audio) this.audio.stopPlaneLoop();
+};
+
+// Démarre un largage : le joueur monte dans l'avion qui traverse la carte.
+// Il saute quand il veut (Espace / A) ; arrivé au bout du trajet, saut forcé.
 StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   const p = this.player;
   const cfg = DROP_CONFIG;
   this._initCanopyVisual();
 
-  p.dropState = 'freefall';
+  const ride = this._createPlaneRide();
+  this._planeRide = ride;
+  p.dropState = 'plane';
   p.dropAlt = cfg.startAltitude;
   p.dropCutCooldown = 0;
-  p.pos.set(spawnPos.x, cfg.startAltitude + (spawnPos.y || 0), spawnPos.z);
-  p.velY = -14;
+  p.pos.set(ride.x, ride.y, ride.z);
+  p.velY = 0;
   p.onGround = false;
   p.ads = false;
   p.scoped = false;
   p.recoilPitch = 0;
   p.recoilYaw = 0;
-  p.pitch = Math.max(p.pitch, -0.5); // léger regard vers le sol au largage
+  p.yaw = Math.atan2(-ride.dx, -ride.dz);
+
+  const mesh = this._ensurePlaneVisual();
+  mesh.visible = true;
+  mesh.position.set(ride.x, ride.y, ride.z);
+  mesh.rotation.set(0, Math.atan2(ride.dx, ride.dz), 0);
 
   this.camera.fov = 76;
   this.camera.updateProjectionMatrix();
@@ -50,11 +130,102 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   $('weapon-strip').classList.add('hidden');
   $('ammo-panel').classList.add('hidden');
   this.viewModel.setVisible(false);
+  this.audio.startPlaneLoop();
+  this._setHudText('drop-hint', "ESPACE / A : sauter de l'avion");
+};
+
+// Saut volontaire ou automatique (fin du trajet) : passage en chute libre
+StrikeArenaGame.prototype._jumpFromPlane = function (auto = false) {
+  const p = this.player;
+  if (p.dropState !== 'plane') return;
+  const cfg = DROP_CONFIG;
+  const ride = this._planeRide;
+  const x = ride ? ride.x : p.pos.x;
+  const z = ride ? ride.z : p.pos.z;
+  const dx = ride ? ride.dx : 0;
+  const dz = ride ? ride.dz : -1;
+
+  p.dropState = 'freefall';
+  p.pos.set(x, cfg.startAltitude, z);
+  p.velY = -cfg.freefallMinSpeed * 0.5;
+  p.dropAlt = cfg.startAltitude;
+  p.dropCutCooldown = 0;
+  p.onGround = false;
+  p.yaw = Math.atan2(-dx, -dz); // regarde dans le sens du vol
+  p.pitch = -0.35;
+
+  this._clearPlaneRide();
+  if (this.canopyMesh) this.canopyMesh.visible = false;
+  this._setHudText('drop-hint', 'ESPACE / A : ouvrir le parachute');
+  if (auto) this._showBanner('LARGAGE AUTOMATIQUE', "Fin du trajet : saut de l'avion", 1.8);
+};
+
+// Vol à bord de l'avion : caméra de poursuite, HUD et saut volontaire
+StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
+  const p = this.player;
+  const ride = this._planeRide;
+  const cfg = DROP_CONFIG;
+  if (!ride) {
+    this._jumpFromPlane(true);
+    return;
+  }
+
+  if (this.gamepad.connected) {
+    if (this.gamepad.pressed(GP.START)) {
+      this._openPause();
+      return;
+    }
+    if (this.gamepad.pressed(GP.A)) {
+      this._jumpFromPlane(false);
+      return;
+    }
+  }
+
+  const step = Math.min(cfg.planeSpeed * dt, Math.max(0, ride.len - ride.dist));
+  ride.dist += step;
+  ride.x += ride.dx * step;
+  ride.z += ride.dz * step;
+  p.pos.set(ride.x, ride.y, ride.z);
+  p.dropAlt = ride.y;
+
+  const mesh = this._ensurePlaneVisual();
+  mesh.visible = true;
+  mesh.position.set(ride.x, ride.y, ride.z);
+  mesh.rotation.set(0, Math.atan2(ride.dx, ride.dz), 0);
+  for (const prop of mesh.userData.props || []) prop.rotation.z += dt * 38;
+
+  // Caméra de poursuite : avion au centre-bas, carte et horizon devant
+  this.camera.position.set(ride.x - ride.dx * 22, ride.y + 9, ride.z - ride.dz * 22);
+  this.camera.up.set(0, 1, 0);
+  this.camera.lookAt(ride.x + ride.dx * 60, ride.y - 20, ride.z + ride.dz * 60);
+  const targetFov = 74;
+  if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 5);
+    this.camera.updateProjectionMatrix();
+  }
+
+  // Bout du trajet atteint sans sauter : largage automatique
+  if (ride.dist >= ride.len - 1e-3) {
+    this._jumpFromPlane(true);
+    return;
+  }
+
+  const remaining = Math.max(1, Math.ceil((ride.len - ride.dist) / cfg.planeSpeed));
+  this._setHudText('drop-altitude', `${Math.round(ride.y)} m`);
+  this._setHudText('drop-speed', `${Math.round(cfg.planeSpeed)} m/s`);
+  this._setHudText(
+    'drop-hint',
+    `ESPACE / A : sauter de l'avion — largage auto dans ${remaining} s`
+  );
 };
 
 StrikeArenaGame.prototype._toggleParachute = function () {
   const p = this.player;
   if (!p.dropState) return;
+  if (p.dropState === 'plane') {
+    this._jumpFromPlane(false);
+    return;
+  }
   if (p.dropState === 'freefall') {
     p.dropState = 'canopy';
     // Frein immédiat à l'ouverture : la voile ne conserve pas la vitesse de chute libre
@@ -74,10 +245,16 @@ StrikeArenaGame.prototype._toggleParachute = function () {
 };
 
 // Physique du largage. Appelée à chaque frame depuis _updatePlayer tant que
-// le joueur est en l'air (chute libre ou voile ouverte).
+// le joueur est en l'air (avion, chute libre ou voile ouverte).
 StrikeArenaGame.prototype._updateDrop = function (dt) {
   const p = this.player;
   const cfg = DROP_CONFIG;
+
+  // À bord de l'avion : vol le long de la trajectoire jusqu'au saut
+  if (p.dropState === 'plane') {
+    this._updatePlaneRide(dt);
+    return;
+  }
 
   // Altitude au-dessus du sol, mise à jour avant les entrées : sert à l'ouverture
   // automatique, au HUD et à la garde de largage volontaire.
@@ -193,6 +370,7 @@ StrikeArenaGame.prototype._landDrop = function (impact) {
   const p = this.player;
   const wasCanopy = p.dropState === 'canopy';
 
+  this._clearPlaneRide();
   p.dropState = null;
   p.dropAlt = 0;
   p.dropCutCooldown = 0;

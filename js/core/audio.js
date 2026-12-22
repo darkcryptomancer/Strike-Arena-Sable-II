@@ -18,6 +18,7 @@ const SFX_URLS = {
   step_stone_3: 'assets/sfx/step_stone_3.wav',
   open_crate: 'assets/sfx/open_crate.wav',
   parachute_opened: 'assets/sfx/parachute_opened.wav',
+  airplane_prop: 'assets/sfx/airplane_prop.wav',
   bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
   bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
   male_death: 'assets/sfx/male_death.wav',
@@ -459,6 +460,36 @@ export class AudioEngine {
       pan,
     });
     if (!ok && gain > 0.4) this.playPickup();
+  }
+
+  // Moteur d'avion : boucle tant que le joueur est à bord de l'avion de largage
+  startPlaneLoop(volume = 0.55) {
+    this.ensureContext();
+    if (!this.ctx || !this.buffers.airplane_prop) return;
+    if (this.planeLoop) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers.airplane_prop;
+    src.loop = true;
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume;
+    src.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start();
+    this.planeLoop = { src, gain };
+  }
+
+  stopPlaneLoop() {
+    if (!this.planeLoop) return;
+    const { src, gain } = this.planeLoop;
+    this.planeLoop = null;
+    try {
+      const now = this.ctx ? this.ctx.currentTime : 0;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0.0001, now, 0.08);
+      src.stop(now + 0.4);
+    } catch (e) {
+      // source déjà arrêtée
+    }
   }
 
   // Déploiement / largage du parachute : souffle d'air
