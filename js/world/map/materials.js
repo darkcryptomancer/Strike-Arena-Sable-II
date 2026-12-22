@@ -10,6 +10,9 @@ TacticalMap.prototype._cloneTex = function (tex, rx, ry) {
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rx, ry);
+    // Filtrage anisotrope : sans ça les textures de mur/toit scintillent
+    // (clignotement) dès qu'on les regarde de biais ou en mouvement.
+    t.anisotropy = 8;
     return t;
   };
 
@@ -90,8 +93,8 @@ TacticalMap.prototype._initMaterials = function () {
       dumpster: this._makeMat('metal_plate', 2, 1, { roughness: 0.72, metalness: 0.12, tint: 0x466a55, fallback: 0x466a55 }),
       lampPole: new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.5, metalness: 0.6 }),
       lampGlow: new THREE.MeshBasicMaterial({ color: 0xfff0c4 }),
-      markWhite: new THREE.MeshBasicMaterial({ color: 0xd9d6c8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
-      markYellow: new THREE.MeshBasicMaterial({ color: 0xc9b56a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+      markWhite: new THREE.MeshBasicMaterial({ color: 0xd9d6c8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -24 }),
+      markYellow: new THREE.MeshBasicMaterial({ color: 0xc9b56a, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -24 }),
       woodDark: new THREE.MeshStandardMaterial({ color: 0x5a4128, roughness: 0.9 }),
       leaf: new THREE.MeshStandardMaterial({ color: 0x4f7a3f, roughness: 0.9 }),
       awningRed: new THREE.MeshStandardMaterial({ color: 0xa34a3a, roughness: 0.85 }),
@@ -100,8 +103,12 @@ TacticalMap.prototype._initMaterials = function () {
       towerRoof: new THREE.MeshStandardMaterial({ color: 0x5d6b66, roughness: 0.8 }),
       // Nouveaux matériaux (grande carte)
       water: new THREE.MeshStandardMaterial({ color: 0x2f7392, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.86 }),
-      waterDeep: new THREE.MeshStandardMaterial({ color: 0x1f5875, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.92 }),
-      foam: new THREE.MeshBasicMaterial({ color: 0xdceff2, transparent: true, opacity: 0.62 }),
+      // Eau profonde repoussée dans le depth buffer : l'eau peu profonde (plus
+      // haute) gagne toujours le test de profondeur, même vue de loin.
+      waterDeep: new THREE.MeshStandardMaterial({ color: 0x1f5875, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.92, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 2 }),
+      // Écume tirée vers l'avant : elle reste au-dessus de l'eau quel que soit
+      // l'ordre de tri des objets transparents.
+      foam: new THREE.MeshBasicMaterial({ color: 0xdceff2, transparent: true, opacity: 0.62, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }),
       wetSand: new THREE.MeshStandardMaterial({ color: 0x9c8a68, roughness: 0.55 }),
       deckWood: this._makeMat('crate_wood', 4, 1, { roughness: 0.85, tint: 0xc9a97a, fallback: 0x9a7a4e }),
       deckWoodDark: this._makeMat('crate_wood', 2, 1, { roughness: 0.9, tint: 0x8a6f4c, fallback: 0x6f5638 }),
@@ -111,7 +118,7 @@ TacticalMap.prototype._initMaterials = function () {
       planeBody: new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.4, metalness: 0.35 }),
       planeStripe: new THREE.MeshStandardMaterial({ color: 0xb23a32, roughness: 0.5, metalness: 0.2 }),
       planeDark: new THREE.MeshStandardMaterial({ color: 0x20262c, roughness: 0.5, metalness: 0.4 }),
-      runwayMark: new THREE.MeshBasicMaterial({ color: 0xe8e6dc, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+      runwayMark: new THREE.MeshBasicMaterial({ color: 0xe8e6dc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -24 }),
       // Variations de sol (couleurs unies)
       groundGrass: this._flatMat(0x7a9455, { roughness: 0.96 }),
       groundDirt: this._flatMat(0x9a7a55, { roughness: 0.97 }),
@@ -119,22 +126,35 @@ TacticalMap.prototype._initMaterials = function () {
       groundRock: this._flatMat(0x8f897d, { roughness: 0.96 }),
     };
 
-    // Ordre de superposition des calques plats posés sur le sol : chaque couche
-    // a un décalage de profondeur explicite pour éviter le z-fighting à distance
-    // (routes, dalle de place, béton, intérieurs, taches de sol).
+    // Ordre de superposition des calques plats posés sur le sol, du plus bas au
+    // plus haut. Ce décalage de profondeur DOIT suivre exactement l'ordre réel
+    // des hauteurs : sinon, à distance, la surface « prioritaire » s'inverse et
+    // les textures clignotent (z-fighting). Marge de 4 unités par couche (la
+    // profondeur interpolée sur les grands triangles varie de quelques unités).
+    //   1. taches de sol (y ≈ 0,006)   2. dalles / trottoirs (y ≈ 0,01)
+    //   3. béton (parkings, dalles)    4. routes (y ≈ 0,02-0,037)
+    //   5. sols intérieurs (y ≈ 0,03)  puis les marquages au sol (-24).
     const layers = [
-      ['sidewalk', 1],
-      ['asphalt', 2],
+      ['groundGrass', 1], ['groundDirt', 1], ['groundGravel', 1], ['groundRock', 1],
+      ['sidewalk', 2],
       ['concreteFlat', 3],
-      ['floorInterior', 4],
-      ['groundGrass', 5], ['groundDirt', 5], ['groundGravel', 5], ['groundRock', 5],
+      ['asphalt', 4],
+      ['floorInterior', 5],
     ];
-    for (const [key, units] of layers) {
+    for (const [key, level] of layers) {
       const m = this.matCache[key];
       if (!m) continue;
       m.polygonOffset = true;
       m.polygonOffsetFactor = 0;
-      m.polygonOffsetUnits = -units;
+      m.polygonOffsetUnits = -level * 4;
+    }
+
+    // Les taches de sol se chevauchent entre elles (formes organiques) et sont
+    // toutes à la même hauteur : sans profondeur écrite, elles se recouvrent
+    // dans l'ordre de dessin (déterministe) au lieu de clignoter (z-fighting).
+    for (const key of ['groundGrass', 'groundDirt', 'groundGravel', 'groundRock']) {
+      const m = this.matCache[key];
+      if (m) m.depthWrite = false;
     }
   };
 

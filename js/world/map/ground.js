@@ -114,6 +114,10 @@ TacticalMap.prototype._addGroundPatch = function (cx, cz, radius, matKey, seed =
     const mesh = new THREE.Mesh(geo, this.matCache[matKey]);
     mesh.position.set(cx, y, cz);
     mesh.receiveShadow = true;
+    // Dessinées après le sol et les routes (qui écrivent la profondeur), les
+    // taches ne peuvent donc pas passer devant eux ; entre elles, l'ordre de
+    // dessin décide (pas de z-fighting).
+    mesh.renderOrder = 1;
     mesh.userData.surface = 'sand';
     this.group.add(mesh);
   };

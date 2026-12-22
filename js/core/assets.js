@@ -242,6 +242,18 @@ export async function loadAllAssets(onProgress) {
       (gltf) => {
         assets.models[key] = gltf.scene;
         assets.modelAnimations[key] = gltf.animations || [];
+        // Filtrage anisotrope des textures des modèles : sans ça les façades,
+        // toits et accessoires scintillent (clignotent) vus de biais ou en
+        // mouvement. three.js plafonne la valeur au maximum du GPU.
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            for (const slot of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
+              if (m[slot]) m[slot].anisotropy = 8;
+            }
+          }
+        });
         loaded++;
         onProgress?.(loaded / total, `Modèle : ${key}`);
         resolve();

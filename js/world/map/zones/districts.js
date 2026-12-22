@@ -113,8 +113,8 @@ TacticalMap.prototype._buildKitDistricts = function () {
       fi += 2;
     }
   }
-  // Dalle béton sous la zone industrielle
-  this._addBox(-134, 0.001, -77, 86, 0.004, 40, 'floorConcrete', { collide: false, castShadow: false, radar: false });
+  // Dalle béton sous la zone industrielle (au-dessus des taches de sol, sous les rues)
+  this._addBox(-134, 0.007, -77, 86, 0.004, 40, 'floorConcrete', { collide: false, castShadow: false, radar: false });
   // Décors industriels
   this._addProp('fac_pipe', -120, -60, { targetH: 3.2, rotY: 0, tag: 'pipe', surface: 'metal' });
   this._addProp('fac_hopper', -104, -88, { targetH: 4.5, rotY: 0.4, tag: 'hopper', surface: 'metal' });

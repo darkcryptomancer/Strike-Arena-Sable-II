@@ -18,11 +18,11 @@ TacticalMap.prototype._buildAirportZone = function () {
 
     // Chaussées : accès + parking + aire de trafic + taxiway + piste
     const flat = { collide: false, castShadow: false, radar: false };
-    this._addBox(121.5, 0.006, 0, 53, 0.025, 16, 'asphalt', flat); // route d'accès x[95,148]
+    this._addBox(111.5, 0.006, 0, 33, 0.025, 16, 'asphalt', flat); // route d'accès x[95,128] (s'arrête au tarmac)
     this._addBox(113, 0.012, -40, 30, 0.025, 56, 'floorConcrete', flat); // parking sud du terminal
     this._addBox(136, 0.014, 0, 16, 0.03, 136, 'floorConcrete', flat); // aire de trafic x[128,144]
     this._addBox(143, 0.014, -90, 18, 0.03, 44, 'floorConcrete', flat); // parvis hangar x[134,152]
-    this._addBox(148, 0.012, 0, 8, 0.025, 180, 'asphalt', flat); // taxiway x[144,152], z[-90,90]
+    this._addBox(148, 0.012, 11, 8, 0.025, 158, 'asphalt', flat); // taxiway x[144,152], z[-68,90] (s'arrête au parvis)
     this._addBox(156, 0.012, 30, 8, 0.025, 10, 'asphalt', flat); // connecteur nord
     this._addBox(156, 0.012, -33, 8, 0.025, 10, 'asphalt', flat); // connecteur sud
     this._addBox(172, 0.012, 0, 24, 0.025, 236, 'asphalt', flat); // piste x[160,184], z[-118,118]

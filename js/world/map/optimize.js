@@ -49,7 +49,7 @@ TacticalMap.prototype._bakeStatic = function () {
         const ctor = a.array ? a.array.constructor.name : 'x';
         return `${k}:${a.itemSize}:${a.normalized ? 1 : 0}:${ctor}`;
       }).join(',');
-      const key = `${mesh.material.uuid}|${mesh.castShadow ? 1 : 0}|${mesh.receiveShadow ? 1 : 0}|${surface}|${shootable ? 1 : 0}|${geo.index ? 'i' : 'n'}|${attrsSig}`;
+      const key = `${mesh.material.uuid}|${mesh.castShadow ? 1 : 0}|${mesh.receiveShadow ? 1 : 0}|${mesh.renderOrder || 0}|${surface}|${shootable ? 1 : 0}|${geo.index ? 'i' : 'n'}|${attrsSig}`;
 
       let g;
       try {
@@ -67,6 +67,7 @@ TacticalMap.prototype._bakeStatic = function () {
           material: mesh.material,
           castShadow: mesh.castShadow,
           receiveShadow: mesh.receiveShadow,
+          renderOrder: mesh.renderOrder || 0,
           surface,
           shootable,
           geos: [],
@@ -103,6 +104,7 @@ TacticalMap.prototype._bakeStatic = function () {
       const m = new THREE.Mesh(mergedGeo, b.material);
       m.castShadow = b.castShadow;
       m.receiveShadow = b.receiveShadow;
+      m.renderOrder = b.renderOrder || 0;
       m.matrixAutoUpdate = false;
       m.userData.surface = b.surface || undefined;
       mergedByKey.set(key, m);

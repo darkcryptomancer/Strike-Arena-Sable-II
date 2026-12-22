@@ -13,11 +13,15 @@ TacticalMap.prototype._buildHillsZone = function () {
     this._addBox(-70, 0, 171, 100, 4.4, 50, 'cliff', hillOpts);   // T2 : x[-120,-20], z[146,196]
     this._addBox(-72.5, 0, 182, 55, 6.6, 28, 'cliff', hillOpts);  // T3 : x[-100,-45], z[168,196]
 
-    // Habillage sable/roche des sommets
+    // Habillage sable/roche des sommets : posés AU-DESSUS du dessus des boîtes
+    // de falaise (2.2 / 4.4 / 6.6). Avant, ils étaient à 2.12 / 4.32 / 6.52
+    // (soit 1 cm SOUS le sommet) : le dessus de la falaise masquait le sable et
+    // les deux surfaces z-fightingaient à distance (plaques claires qui
+    // clignotaient sur les terrasses).
     const capOpts = { collide: false, shootable: false, radar: false, castShadow: false };
-    this._addBox(-55, 2.12, 160, 188, 0.07, 70, 'hillTop', capOpts);
-    this._addBox(-70, 4.32, 171, 98, 0.07, 48, 'hillTop', capOpts);
-    this._addBox(-72.5, 6.52, 182, 53, 0.07, 26, 'hillTop', capOpts);
+    this._addBox(-55, 2.2, 160, 188, 0.04, 70, 'hillTop', capOpts);
+    this._addBox(-70, 4.4, 171, 98, 0.04, 48, 'hillTop', capOpts);
+    this._addBox(-72.5, 6.6, 182, 53, 0.04, 26, 'hillTop', capOpts);
 
     // Rampes praticables
     this._addRamp(-4.5, 4.5, 108, 124, 'z', 0, 2.2);      // sol -> T1
