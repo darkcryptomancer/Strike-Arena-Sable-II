@@ -423,8 +423,8 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
     $('me-score').textContent = `#${rank} / ${total}`;
     $('me-stats').textContent = isDuo
-      ? `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Votre binôme remporte la partie' : `${aliveEnemySquads} binôme(s) adverse(s) encore en vie`} • +${reward} crédits`
-      : `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Dernier survivant' : `${aliveBots} adversaire(s) encore en vie`} • +${reward} crédits`;
+      ? `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Votre binôme remporte la partie' : `${aliveEnemySquads} binôme(s) adverse(s) encore en vie`} • +${reward} crédits • +${xpGain} XP`
+      : `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Dernier survivant' : `${aliveBots} adversaire(s) encore en vie`} • +${reward} crédits • +${xpGain} XP`;
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');
@@ -477,7 +477,7 @@ StrikeArenaGame.prototype._finishMatch = function () {
     $('me-title').textContent = won ? 'VICTOIRE' : 'DÉFAITE';
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
     $('me-score').textContent = `${this.score.CT} — ${this.score.T}`;
-    $('me-stats').textContent = `Vos stats : ${this.player.kills} éliminations • ${this.player.deaths} morts • $${this.player.money} • +${reward} crédits`;
+    $('me-stats').textContent = `Vos stats : ${this.player.kills} éliminations • ${this.player.deaths} morts • $${this.player.money} • +${reward} crédits • +${won ? 220 : 90} XP`;
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');

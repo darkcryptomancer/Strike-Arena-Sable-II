@@ -269,20 +269,20 @@ export const ATTACHMENT_SLOTS = {
 };
 
 export const ATTACHMENTS = {
-  scope_1: { id: 'scope_1', name: 'Viseur reflex', slot: 'scope', model: 'at_scope_1', effects: { adsFov: -3 } },
-  scope_2: { id: 'scope_2', name: 'Viseur 4x', slot: 'scope', model: 'at_scope_2', effects: { adsFov: -7, range: 20 } },
-  scope_3: { id: 'scope_3', name: 'Lunette longue', slot: 'scope', model: 'at_scope_3', effects: { adsFov: -9, range: 30 } },
-  silencer_1: { id: 'silencer_1', name: 'Silencieux', slot: 'muzzle', model: 'at_silencer_1', effects: { damage: -2, range: -10 } },
-  silencer_2: { id: 'silencer_2', name: 'Silencieux lourd', slot: 'muzzle', model: 'at_silencer_2', effects: { damage: -3, range: -15, recoilPitch: -0.004 } },
-  silencer_3: { id: 'silencer_3', name: 'Modérateur', slot: 'muzzle', model: 'at_silencer_3', effects: { damage: -4, range: -20, recoilPitch: -0.006 } },
-  silencer_long: { id: 'silencer_long', name: 'Silencieux long', slot: 'muzzle', model: 'at_silencer_long', effects: { damage: -3, range: 5, moveSpeedMult: -0.02 } },
-  silencer_short: { id: 'silencer_short', name: 'Silencieux court', slot: 'muzzle', model: 'at_silencer_short', effects: { damage: -1, range: -8 } },
-  grip: { id: 'grip', name: 'Poignée avant', slot: 'underbarrel', model: 'at_grip', effects: { recoilPitch: -0.004, baseSpread: -0.001 } },
-  bipod: { id: 'bipod', name: 'Bipied', slot: 'underbarrel', model: 'at_bipod', effects: { moveSpread: -0.012 } },
-  flashlight: { id: 'flashlight', name: 'Lampe tactique', slot: 'underbarrel', model: 'at_flashlight', effects: {} },
-  bayonet: { id: 'bayonet', name: 'Baïonnette', slot: 'underbarrel', model: 'at_bayonet', effects: { range: 0.5 } },
-  stock: { id: 'stock', name: 'Crosse tactique', slot: 'stock', model: 'at_stock', effects: { recoilPitch: -0.003, moveSpread: -0.006 } },
-  tripod: { id: 'tripod', name: 'Trépied', slot: 'underbarrel', model: 'at_tripod', effects: { moveSpeedMult: -0.04, baseSpread: -0.002 } },
+  scope_1: { id: 'scope_1', name: 'Viseur reflex', slot: 'scope', model: 'at_scope_1', unlockLevel: 2, effects: { adsFov: -3 } },
+  scope_2: { id: 'scope_2', name: 'Viseur 4x', slot: 'scope', model: 'at_scope_2', unlockLevel: 4, effects: { adsFov: -7, range: 20 } },
+  scope_3: { id: 'scope_3', name: 'Lunette longue', slot: 'scope', model: 'at_scope_3', unlockLevel: 6, effects: { adsFov: -9, range: 30 } },
+  silencer_1: { id: 'silencer_1', name: 'Silencieux', slot: 'muzzle', model: 'at_silencer_1', unlockLevel: 3, effects: { damage: -2, range: -10 } },
+  silencer_2: { id: 'silencer_2', name: 'Silencieux lourd', slot: 'muzzle', model: 'at_silencer_2', unlockLevel: 5, effects: { damage: -3, range: -15, recoilPitch: -0.004 } },
+  silencer_3: { id: 'silencer_3', name: 'Modérateur', slot: 'muzzle', model: 'at_silencer_3', unlockLevel: 7, effects: { damage: -4, range: -20, recoilPitch: -0.006 } },
+  silencer_long: { id: 'silencer_long', name: 'Silencieux long', slot: 'muzzle', model: 'at_silencer_long', unlockLevel: 8, effects: { damage: -3, range: 5, moveSpeedMult: -0.02 } },
+  silencer_short: { id: 'silencer_short', name: 'Silencieux court', slot: 'muzzle', model: 'at_silencer_short', unlockLevel: 2, effects: { damage: -1, range: -8 } },
+  grip: { id: 'grip', name: 'Poignée avant', slot: 'underbarrel', model: 'at_grip', unlockLevel: 3, effects: { recoilPitch: -0.004, baseSpread: -0.001 } },
+  bipod: { id: 'bipod', name: 'Bipied', slot: 'underbarrel', model: 'at_bipod', unlockLevel: 5, effects: { moveSpread: -0.012 } },
+  flashlight: { id: 'flashlight', name: 'Lampe tactique', slot: 'underbarrel', model: 'at_flashlight', unlockLevel: 2, effects: {} },
+  bayonet: { id: 'bayonet', name: 'Baïonnette', slot: 'underbarrel', model: 'at_bayonet', unlockLevel: 4, effects: { range: 0.5 } },
+  stock: { id: 'stock', name: 'Crosse tactique', slot: 'stock', model: 'at_stock', unlockLevel: 4, effects: { recoilPitch: -0.003, moveSpread: -0.006 } },
+  tripod: { id: 'tripod', name: 'Trépied', slot: 'underbarrel', model: 'at_tripod', unlockLevel: 7, effects: { moveSpeedMult: -0.04, baseSpread: -0.002 } },
 };
 
 // Emplacements d'accessoires disponibles par catégorie d'arme

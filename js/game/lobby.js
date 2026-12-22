@@ -462,7 +462,8 @@ StrikeArenaGame.prototype._renderArmory = function () {
     if (!w) continue;
     const btn = document.createElement('button');
     btn.className = `wz-armory-item${this._armorySelected === id ? ' active' : ''}`;
-    btn.innerHTML = `<span>${w.name}</span><span class="slot">${w.slot === 1 ? 'PRINC.' : 'SEC.'}</span>`;
+    const lvl = this.profile?.weaponLevel(id) || 1;
+    btn.innerHTML = `<span>${w.name}</span><span class="slot">${w.slot === 1 ? 'PRINC.' : 'SEC.'} · N${lvl}</span>`;
     btn.addEventListener('click', () => { this._armorySelected = id; this._renderArmory(); });
     list.appendChild(btn);
   }
@@ -470,6 +471,8 @@ StrikeArenaGame.prototype._renderArmory = function () {
   const w = WEAPONS[this._armorySelected];
   if (!w) return;
   const rpm = w.fireRate > 0 ? Math.round(60 / w.fireRate) : 0;
+  const weaponLevel = this.profile?.weaponLevel(w.id) || 1;
+  const wlp = this.profile?.weaponLevelProgress(w.id) || { level: 1, from: 0, to: 120, current: 0, ratio: 0 };
   const statRow = (label, val, max, display) => `
     <div class="wz-stat">
       <span>${label}</span>
@@ -486,8 +489,11 @@ StrikeArenaGame.prototype._renderArmory = function () {
         <div class="wz-attach-row">
           <span class="wz-attach-slot">${ATTACHMENT_SLOTS[slot]}</span>
           <div class="wz-attach-list">
-            ${Object.values(ATTACHMENTS).filter((a) => a.slot === slot).map((a) => `
-              <button class="wz-mini-btn ghost wz-attach-btn${loadout.includes(a.id) ? ' active' : ''}" data-att="${a.id}">${a.name}</button>`).join('')}
+            ${Object.values(ATTACHMENTS).filter((a) => a.slot === slot).map((a) => {
+              const locked = weaponLevel < (a.unlockLevel || 1);
+              return `
+              <button class="wz-mini-btn ghost wz-attach-btn${loadout.includes(a.id) ? ' active' : ''}" data-att="${a.id}"${locked ? ' disabled' : ''}>${a.name}${locked ? ` · Niv. ${a.unlockLevel}` : ''}</button>`;
+            }).join('')}
           </div>
         </div>`).join('')}
     </div>` : '';
@@ -495,6 +501,11 @@ StrikeArenaGame.prototype._renderArmory = function () {
   $('wz-armory-detail').innerHTML = `
     <div class="wz-armory-sub">${w.category ? w.category.toUpperCase() : 'ARME'} • EMPLACEMENT ${w.slot}</div>
     <div class="wz-armory-name">${w.name}</div>
+    <div class="wz-weapon-level">
+      <span>NIV. ${wlp.level}</span>
+      <div class="wz-xpbar"><div class="wz-xpfill" style="width:${Math.round(wlp.ratio * 100)}%"></div></div>
+      <span>${wlp.current - wlp.from} / ${wlp.to - wlp.from} XP</span>
+    </div>
     <div id="wz-weapon-preview"></div>
     <div>
       ${statRow('DÉGÂTS', w.damage || 0, 100)}
@@ -524,6 +535,7 @@ StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId) {
   const prof = this.profile;
   const att = ATTACHMENTS[attId];
   if (!prof || !att) return;
+  if (prof.weaponLevel(weaponId) < (att.unlockLevel || 1)) return;
   prof.data.attachments = prof.data.attachments || {};
   const list = prof.data.attachments[weaponId] || [];
   const sameSlot = list.find((id) => ATTACHMENTS[id]?.slot === att.slot);
@@ -563,7 +575,7 @@ StrikeArenaGame.prototype._renderProfile = function () {
     <div class="wz-profile-card">
       <div class="wz-profile-banner" style="background:${card?.gradient || '#39423c'}"></div>
       <div class="wz-profile-name">${prof.data.name}</div>
-      <div class="wz-profile-level">NIVEAU ${lp.level} • ${fmtCoins(prof.coins)} CRÉDITS</div>
+      <div class="wz-profile-level">NIVEAU ${lp.level} • ${fmtCoins(prof.coins)} CRÉDITS • ${fmtCoins(prof.xp)} XP</div>
       <div class="wz-levelrow" style="margin-top:14px">
         <span class="wz-level">XP</span>
         <div class="wz-xpbar"><div class="wz-xpfill" style="width:${Math.round(lp.ratio * 100)}%"></div></div>

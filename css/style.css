@@ -2021,6 +2021,8 @@ body {
 .wz-attach-list { display: flex; gap: 4px; flex-wrap: wrap; }
 .wz-attach-btn { padding: 4px 8px; font-size: 9px; letter-spacing: 0.06em; }
 .wz-attach-btn.active { color: #10130a; background: var(--wz-accent); border-color: var(--wz-accent); }
+.wz-attach-btn:disabled { opacity: 0.4; cursor: default; }
+.wz-weapon-level { display: grid; grid-template-columns: 58px 1fr 90px; align-items: center; gap: 8px; font-size: 9px; font-weight: 800; letter-spacing: 0.12em; color: var(--wz-muted); }
 
 #wz-weapon-preview {
   width: 100%;

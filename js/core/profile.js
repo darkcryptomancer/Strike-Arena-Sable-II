@@ -96,6 +96,15 @@ export function levelForXp(xp) {
   return 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 200));
 }
 
+// Niveau d'arme (style Warzone) : chaque arme gagne son XP en étant utilisée.
+export function weaponXpForLevel(level) {
+  return 120 * (level - 1) * (level - 1);
+}
+
+export function weaponLevelForXp(xp) {
+  return 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 120));
+}
+
 const DEFAULT_OWNED = ['fin_standard', 'card_recrue', 'op_soldier_male', 'op_soldier_female'];
 
 export class PlayerProfile {
@@ -109,6 +118,8 @@ export class PlayerProfile {
       name: 'Opérateur',
       coins: 1500,
       xp: 0,
+      xpEarned: 0, // XP cumulée (niveau / passe) : dépenser l'XP ne fait pas perdre de niveau
+      weaponXp: {}, // XP par arme : { armeId: xp }
       owned: [...DEFAULT_OWNED],
       equipped: { finish: 'fin_standard', operator: 'op_soldier_male', card: 'card_recrue' },
       stats: { matches: 0, wins: 0, kills: 0, headshots: 0, deaths: 0, coinsEarned: 0 },
@@ -130,6 +141,8 @@ export class PlayerProfile {
         stats: { ...base.stats, ...(parsed.stats || {}) },
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         attachments: { ...base.attachments, ...(parsed.attachments || {}) },
+        weaponXp: { ...base.weaponXp, ...(parsed.weaponXp || {}) },
+        xpEarned: parsed.xpEarned ?? parsed.xp ?? 0,
         owned: Array.isArray(parsed.owned) && parsed.owned.length ? parsed.owned : base.owned,
         claimedChallenges: parsed.claimedChallenges || [],
         claimedPass: parsed.claimedPass || [],
@@ -149,14 +162,16 @@ export class PlayerProfile {
 
   get coins() { return this.data.coins; }
   get xp() { return this.data.xp; }
-  get level() { return levelForXp(this.data.xp); }
+  get xpEarned() { return this.data.xpEarned || 0; }
+  get level() { return levelForXp(this.xpEarned); }
   get stats() { return this.data.stats; }
 
   levelProgress() {
     const level = this.level;
     const from = xpForLevel(level);
     const to = xpForLevel(level + 1);
-    return { level, from, to, current: this.data.xp, ratio: Math.max(0, Math.min(1, (this.data.xp - from) / Math.max(1, to - from))) };
+    const current = this.xpEarned;
+    return { level, from, to, current, ratio: Math.max(0, Math.min(1, (current - from) / Math.max(1, to - from))) };
   }
 
   addCoins(n) {
@@ -169,6 +184,38 @@ export class PlayerProfile {
   addXp(n) {
     if (!n) return;
     this.data.xp = Math.max(0, this.data.xp + n);
+    this.data.xpEarned = Math.max(0, (this.data.xpEarned || 0) + n);
+    this.save();
+  }
+
+  // Dépense de l'XP (prévu pour l'achat d'armes) : ne touche pas au niveau
+  spendXp(n) {
+    if (n <= 0 || this.data.xp < n) return false;
+    this.data.xp -= n;
+    this.save();
+    return true;
+  }
+
+  weaponXpOf(id) {
+    return this.data.weaponXp?.[id] || 0;
+  }
+
+  weaponLevel(id) {
+    return weaponLevelForXp(this.weaponXpOf(id));
+  }
+
+  weaponLevelProgress(id) {
+    const xp = this.weaponXpOf(id);
+    const level = weaponLevelForXp(xp);
+    const from = weaponXpForLevel(level);
+    const to = weaponXpForLevel(level + 1);
+    return { level, from, to, current: xp, ratio: Math.max(0, Math.min(1, (xp - from) / Math.max(1, to - from))) };
+  }
+
+  addWeaponXp(id, n) {
+    if (!id || !n) return;
+    this.data.weaponXp ||= {};
+    this.data.weaponXp[id] = (this.data.weaponXp[id] || 0) + n;
     this.save();
   }
 
@@ -233,7 +280,7 @@ export class PlayerProfile {
   }
 
   passUnlocked(tier) {
-    return this.data.xp >= tier.xp;
+    return this.xpEarned >= tier.xp;
   }
 
   canClaimPass(tier) {

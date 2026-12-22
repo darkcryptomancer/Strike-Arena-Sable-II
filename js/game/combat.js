@@ -344,6 +344,8 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       if (killer && killer.isPlayer && victim !== killer) {
         this.profile.recordKill(!!isHead);
         this._awardProgress(isHead ? 18 : 12, isHead ? 40 : 25);
+        // XP d'arme : fait monter le niveau de l'arme utilisée (débloque les accessoires)
+        if (WEAPONS[this.player.activeId]) this.profile.addWeaponXp(this.player.activeId, isHead ? 40 : 25);
       }
       if (victim.isPlayer) this.profile.recordDeath();
     }
