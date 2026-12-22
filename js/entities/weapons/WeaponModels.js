@@ -5,50 +5,26 @@ import { ENEMY_GLB_WEAPONS } from '../bots/constants.js';
 import { WEAPONS, ATTACHMENTS } from '../../core/config.js';
 import { addPart, mat } from './helpers.js';
 
-// Armes Quaternius Guns50 : les maquettes d'origine sont noires (matériaux
-// métalliques sans texture). On leur donne une palette lisible par pièce,
-// avec un accent de couleur propre à chaque arme.
-const GUN50_PART_COLORS = {
-  Wood: 0x9a6437,
-  DarkWood: 0x6b4424,
-  Metal: 0x98a2ac,
-  DarkMetal: 0x555d66,
-  Black: 0x34383e,
-  LightMetal: 0xc2cbd3,
-  Grey: 0x6e767f,
-  Green: 0x66784f,
-  Glass: 0x243f5e,
-};
-
-// Accent de couleur par famille (métaux légèrement teintés)
-const GUN50_ACCENTS = {
-  melee: 0x9aa4ad,
-  pistol: 0x8a6a4a,
-  smg: 0x3f8a7a,
-  rifle: 0xb8863f,
-  shotgun: 0x9a6b3a,
-  sniper: 0x6b7a4a,
-};
-
-function styleGun50(root, accentHex) {
-  const accent = accentHex != null ? new THREE.Color(accentHex) : null;
+// Armes Quaternius Guns50 : les maquettes ont déjà leurs couleurs de matériaux
+// (bois, acier...), mais très sombres et métalliques. On les éclaircit et on
+// baisse la métallicité pour qu'elles restent lisibles sans environment map.
+function styleGun50(root) {
   root.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     const srcMats = Array.isArray(o.material) ? o.material : [o.material];
     const styled = srcMats.map((m) => {
       const c = m.clone();
-      const part = String(o.name || '').replace(/[._]\d+$/, '');
-      const baseHex = GUN50_PART_COLORS[part];
-      if (baseHex != null) c.color.setHex(baseHex);
-      else if (c.color) c.color.offsetHSL(0, 0, 0.12); // pièce inconnue : éclaircit
-      if (accent && /Metal|Grey|Black/i.test(part)) c.color.lerp(accent, 0.22);
-      // Matériaux peu métalliques (sans environment map le métal vire au noir)
-      // et légère émission : la couleur de base reste lisible même à l'ombre.
+      if (c.color) {
+        const hsl = {};
+        c.color.getHSL(hsl);
+        // Teinte d'origine conservée, saturation modérée, luminosité relevée
+        c.color.setHSL(hsl.h, hsl.s * 0.55, Math.max(0.3, Math.min(0.68, hsl.l + 0.2)));
+      }
       c.metalness = 0.08;
       c.roughness = 0.55;
       if (c.emissive) {
         c.emissive.copy(c.color);
-        c.emissiveIntensity = 0.12;
+        c.emissiveIntensity = 0.1;
       }
       return c;
     });
@@ -61,9 +37,6 @@ WeaponViewModel.prototype.applyLoadedModels = function (models) {
 
     // Armes Quaternius Guns50 (maquettes low-poly) pour la vue à la première personne
     const appliedGuns = this._applyGuns50WeaponModels(models);
-
-    // Lance-roquettes et grenades Kenney (complètent le set)
-    const appliedKenney = this._applyKenneyWeaponModels(models);
 
     // Fallback : les armes du GLB personnage ennemi
     const appliedEnemy = !appliedGuns && models.enemy ? this._applyEnemyWeaponModels(models.enemy) : false;
@@ -143,7 +116,7 @@ WeaponViewModel.prototype._applyGuns50WeaponModels = function (models) {
       const preset = GUN50_VIEW_PRESETS[w.category] || GUN50_VIEW_PRESETS.rifle;
       const clone = src.clone(true);
       clone.traverse((o) => { o.visible = true; });
-      styleGun50(clone, GUN50_ACCENTS[w.category]);
+      styleGun50(clone);
 
       const muzzleRaw = findMuzzleLocal(clone);
       clone.updateMatrixWorld(true);
@@ -213,7 +186,7 @@ WeaponViewModel.prototype._mountAttachments = function (weaponId) {
 
       const clone = src.clone(true);
       clone.traverse((o) => { o.visible = true; });
-      styleGun50(clone, 0x8899aa);
+      styleGun50(clone);
       clone.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(clone);
       const center = box.getCenter(new THREE.Vector3());
@@ -251,55 +224,6 @@ WeaponViewModel.prototype._mountAttachments = function (weaponId) {
       wrap.userData.attachment = true;
       group.add(wrap);
     }
-  };
-
-WeaponViewModel.prototype._applyKenneyWeaponModels = function (models) {
-    const defs = {
-      he: { src: 'wpn_grenade', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
-      flash: { src: 'wpn_grenadeflash', scale: 0.8, rotY: 0, pos: [0.22, -0.20, -0.40] },
-    };
-
-    let applied = 0;
-    for (const [id, def] of Object.entries(defs)) {
-      const src = models[def.src];
-      let group = this.models[id];
-      if (!src) continue;
-      if (!group) {
-        group = new THREE.Group();
-        this.models[id] = group;
-        this.root.add(group);
-      }
-
-      const clone = src.clone(true);
-      clone.traverse((o) => { o.visible = true; });
-
-      // Le groupe d'origine peut porter une rotation / position de présentation
-      group.rotation.set(0, 0, 0);
-      group.position.set(0, 0, 0);
-
-      // Recentre le modèle PUIS l'oriente : canon vers -Z, crosse vers la caméra
-      const orient = new THREE.Group();
-      orient.add(clone);
-      orient.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(clone);
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      clone.position.sub(center);
-      orient.rotation.set(def.rotX || 0, def.rotY || 0, 0);
-
-      const wrap = new THREE.Group();
-      wrap.add(orient);
-      wrap.scale.setScalar(def.scale);
-      wrap.position.set(...def.pos);
-
-      group.clear();
-      group.add(wrap);
-      // Bouche du canon : extrémité avant après rotation
-      const len = Math.max(size.x, size.y, size.z) * def.scale;
-      this.muzzleOffsets[id] = new THREE.Vector3(def.pos[0], def.pos[1] + 0.04, def.pos[2] - len * 0.5);
-      applied++;
-    }
-    return applied > 0;
   };
 
 WeaponViewModel.prototype._applyEnemyWeaponModels = function (enemyModel) {
