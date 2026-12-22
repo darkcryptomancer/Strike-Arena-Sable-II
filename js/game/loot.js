@@ -348,7 +348,7 @@ StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
   // Plaques d'armure (style Warzone)
   this._spawnPlateLoot(dropPos.clone().addScaledVector(perp, -1.2), 1 + (Math.random() < 0.4 ? 1 : 0));
 
-  this.audio.playOpenCrate?.();
+  this.audio.playOpenCrate?.({ pos: pickup.mesh.position, ...this._getListenerInfo() });
   return true;
 };
 

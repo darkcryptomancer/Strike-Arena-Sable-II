@@ -237,6 +237,7 @@ StrikeArenaGame.prototype._startPlate = function () {
   if (p.plates <= 0 || p.armor >= 100) return;
   p.plateTimer = GAME_CONFIG.plateTime;
   p.reloadTimer = 0;
+  this.audio.playPlateStart();
 };
 
 StrikeArenaGame.prototype._startReload = function () {
@@ -474,9 +475,10 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         if (!this._tryLootInteraction()) this._startReload();
       }
 
-      // Y : Menu d'achat
+      // Y : Menu d'achat (4v4) ou pose d'une plaque d'armure (Battle Royale)
       if (this.gamepad.pressed(GP.Y)) {
-        this._openBuyMenu(true);
+        if (this.mode === 'br' && this.player.plates > 0 && this.player.armor < 100) this._startPlate();
+        else this._openBuyMenu(true);
         return;
       }
 

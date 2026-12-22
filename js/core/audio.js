@@ -284,7 +284,7 @@ export class AudioEngine {
     const prefix = surface === 'sand' ? 'step_sand_' : 'step_stone_';
     const idx = 1 + Math.floor(Math.random() * 3);
     this._playBuffer(`${prefix}${idx}`, {
-      volume: Math.min(0.8, gain * (spatial ? 0.55 : 0.72) * volumeMul),
+      volume: Math.min(0.6, gain * (spatial ? 0.36 : 0.5) * volumeMul),
       rate: 0.88 + Math.random() * 0.24,
       pan,
     });
@@ -364,7 +364,14 @@ export class AudioEngine {
     if (!ok) this.playHurt();
   }
 
-  // Pose d'une plaque d'armure (style Warzone)
+  // Pose d'une plaque d'armure (style Warzone) : clic d'insertion puis verrouillage
+  playPlateStart() {
+    this.ensureContext();
+    this._playTone(760, 460, 0.05, 0.12, 'square');
+    this._playNoiseBurst(0.05, 2400, 0.1, 0, 'bandpass');
+  }
+
+  // Verrouillage de la plaque posée
   playPlate() {
     this.ensureContext();
     const ok = this._playBuffer('bolt_cock', { volume: 0.45, rate: 1.3 });
@@ -401,11 +408,19 @@ export class AudioEngine {
     if (!ok) this._playTone(1650, 900, 0.06, 0.12 * gain, 'square');
   }
 
-  // Ouverture d'une caisse de butin
-  playOpenCrate() {
+  // Ouverture d'une caisse de butin (atténuée selon la distance au joueur)
+  playOpenCrate(spatial = null) {
     this.ensureContext();
-    const ok = this._playBuffer('open_crate', { volume: 0.85, rate: 0.96 + Math.random() * 0.08 });
-    if (!ok) this.playPickup();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 42)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const ok = this._playBuffer('open_crate', {
+      volume: Math.min(0.85, gain * 0.85),
+      rate: 0.96 + Math.random() * 0.08,
+      pan,
+    });
+    if (!ok && gain > 0.4) this.playPickup();
   }
 
   // Déploiement / largage du parachute : souffle d'air

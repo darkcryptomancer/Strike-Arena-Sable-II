@@ -61,6 +61,7 @@ StrikeArenaGame.prototype._updateHUD = function () {
     hpEl.classList.toggle('low', p.hp <= 25);
     this._setHudText('armor-value', Math.round(p.armor));
     this._setHudText('plate-count', `×${p.plates || 0}`);
+    $('plate-count').classList.toggle('low', p.armor < 50 && (p.plates || 0) > 0);
     this._setHudText('money-value', `$${p.money}`);
     $('bomb-carry-badge').classList.toggle('hidden', !p.hasBomb);
     this._setHudText('zone-label', this.map.getZoneName(p.pos));

@@ -660,6 +660,18 @@ body {
   margin-bottom: 3px;
 }
 
+/* Armure basse et plaques disponibles : on attire l'œil sur la touche V */
+.plate-count.low {
+  color: #ffd166;
+  opacity: 1;
+  animation: platePulse 0.9s ease-in-out infinite;
+}
+
+@keyframes platePulse {
+  0%, 100% { transform: scale(1); text-shadow: none; }
+  50% { transform: scale(1.18); text-shadow: 0 0 10px rgba(255, 209, 102, 0.8); }
+}
+
 .vital-sep {
   width: 1px;
   height: 28px;
