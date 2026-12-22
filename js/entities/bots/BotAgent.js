@@ -74,6 +74,8 @@ export class BotAgent {
     this.avoidTimer = 0;
     this.avoidFailed = false;
     this.jumpCooldown = 0;
+    this.holdTimer = 0;
+    this.holdYaw = 0;
     this.lastPos = new THREE.Vector3();
     this.lastLastPos = new THREE.Vector3();
 
@@ -177,6 +179,7 @@ BotAgent.prototype._wantsWeapon = function (w) {
 BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
     if (!this.alive) return false;
     this.timeSinceDamage = 0;
+    this.holdTimer = 0; // sous le feu, plus de pause
     let dmg = amount;
     // Style Warzone : l'armure encaisse tout tant qu'elle n'est pas à 0
     if (this.armor > 0) {

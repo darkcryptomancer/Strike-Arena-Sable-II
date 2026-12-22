@@ -204,6 +204,8 @@ StrikeArenaGame.prototype._startRound = function () {
       }
 
       this._showBanner('BATTLE ROYALE', `${GAME_CONFIG.brBotCount + 1} combattants — le dernier survivant l'emporte !`, 3.0);
+      // Trêve après le largage : les bots se dispersent et s'équipent avant de s'affronter
+      this.brCalmTimer = GAME_CONFIG.brCalmTime;
       this._updateHUD();
       return;
     }
@@ -411,6 +413,7 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
 
     // Phase de round (mode 4v4 tactique uniquement — en Battle Royale, pas de manches)
     if (this.mode === 'br') {
+      if (this.brCalmTimer > 0) this.brCalmTimer = Math.max(0, this.brCalmTimer - dt);
       if (this.phase === 'live') this._updateGas(dt);
     } else {
       if (this.phase === 'buy') {

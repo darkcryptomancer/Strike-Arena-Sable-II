@@ -136,6 +136,7 @@ BotAgent.prototype.update = function (dt, ctx) {
       if (this.enemyTarget !== bestEnemy.entity) {
         this.seeEnemyTimer = 0;
       }
+      this.holdTimer = 0; // une cible visible interrompt la pause
       this.enemyTarget = bestEnemy.entity;
       this.lastKnownEnemyPos = bestEnemy.entity.pos.clone();
       this.seeEnemyTimer += dt;
@@ -154,13 +155,19 @@ BotAgent.prototype.update = function (dt, ctx) {
       }
     }
 
-    // 1ter. Ramassage du butin à portée : meilleure arme ou munitions si réserve basse
+    // 1ter. Ramassage du butin à portée : meilleure arme ou munitions si réserve basse.
+    // Pendant la trêve de largage, les bots ouvrent aussi les caisses pour changer d'arme.
     if (ctx.lootPickups) {
       for (const l of [...ctx.lootPickups]) {
-        if (l.opened || l.type === 'crate' || !l.mesh) continue;
+        if (l.opened || !l.mesh) continue;
         const dx = l.mesh.position.x - this.pos.x;
         const dz = l.mesh.position.z - this.pos.z;
-        if (dx * dx + dz * dz > 1.7) continue; // ~1.3 m
+        const d2 = dx * dx + dz * dz;
+        if (l.type === 'crate') {
+          if (ctx.calmActive && d2 < 4.0) ctx.openCrate?.(this, l); // ~2 m
+          continue;
+        }
+        if (d2 > 1.7) continue; // ~1.3 m
         if (l.type === 'weapon') {
           const w = WEAPONS[l.weaponId];
           if (!w || !this._wantsWeapon(w)) continue;
@@ -273,13 +280,22 @@ BotAgent.prototype.update = function (dt, ctx) {
         this.pathRecalcTimer -= dt;
         this.pitch += (0 - this.pitch) * Math.min(1, dt * 5);
 
-        // Butin utile le plus proche (meilleure arme ou munitions si réserve basse)
+        // Butin utile le plus proche (meilleure arme ou munitions si réserve basse).
+        // Pendant la trêve de largage, les caisses deviennent l'objectif prioritaire.
         let lootTarget = null;
         if (ctx.lootPickups) {
           let bestD2 = 22 * 22;
+          let bestCrateD2 = 45 * 45;
           for (const l of ctx.lootPickups) {
-            if (l.opened || l.type === 'crate' || !l.mesh) continue;
+            if (l.opened || !l.mesh) continue;
             const d2 = (l.mesh.position.x - this.pos.x) ** 2 + (l.mesh.position.z - this.pos.z) ** 2;
+            if (l.type === 'crate') {
+              if (ctx.calmActive && d2 < bestCrateD2) {
+                bestCrateD2 = d2;
+                lootTarget = l;
+              }
+              continue;
+            }
             if (d2 >= bestD2) continue;
             if (l.type === 'weapon') {
               const w = WEAPONS[l.weaponId];
@@ -356,6 +372,11 @@ BotAgent.prototype.update = function (dt, ctx) {
           } else if (ctx.bombState.planted && this.targetNodeId !== (ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b')) {
             this.targetNodeId = ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b';
             this.path = this.map.findPath(this.pos, this.targetNodeId);
+          } else if (this.holdTimer > 0) {
+            // Pause sur place : le bot observe les environs avant de repartir
+            this.holdTimer = Math.max(0, this.holdTimer - dt);
+            this.yaw = this._lerpAngle(this.yaw, this.holdYaw, Math.min(1, dt * 1.6));
+            this.walkPhase = 0;
           } else if (!this.path.length || this.pathRecalcTimer <= 0) {
             this.targetNodeId = this._chooseObjectiveNode(ctx);
             this.path = this.map.findPath(this.pos, this.targetNodeId);
@@ -371,6 +392,11 @@ BotAgent.prototype.update = function (dt, ctx) {
           const dist = Math.hypot(dx, dz);
           if (dist < 1.8) {
             this.path.shift();
+            // Arrivé à destination : pause d'observation avant de repartir
+            if (!this.path.length && this.holdTimer <= 0) {
+              this.holdTimer = 1.2 + Math.random() * 2.2;
+              this.holdYaw = this.yaw + (Math.random() - 0.5) * 2.2;
+            }
           } else {
             moveX = dx / dist;
             moveZ = dz / dist;

@@ -429,7 +429,10 @@ StrikeArenaGame.prototype._botContext = function () {
       roundSiteTarget: this.roundSiteTarget,
       zone: this.zone,
       lootPickups: this.lootPickups,
+      // Trêve de largage en Battle Royale : les bots en profitent pour s'équiper
+      calmActive: this.mode === 'br' && this.brCalmTimer > 0,
       consumeLoot: (l) => this._consumeLootPickup(l),
+      openCrate: (bot, crate) => this._openLootCrate(crate, bot.pos),
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
       getEnemies: (team, caller) => this.getEnemies(team, caller),
       plantBomb: (bot, siteId) => this._plantBomb(bot, siteId),

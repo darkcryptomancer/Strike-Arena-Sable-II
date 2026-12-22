@@ -98,7 +98,12 @@ StrikeArenaGame.prototype.getEnemies = function (team, caller) {
 
     // In Battle Royale (FFA), everyone except the caller is an enemy
     if (this.player.team === 'BR') {
-      return this.allActors.filter(a => a.alive && a.id !== caller?.id);
+      const list = this.allActors.filter(a => a.alive && a.id !== caller?.id);
+      // Trêve après le largage : les bots s'ignorent entre eux (le joueur reste une cible)
+      if (caller && !caller.isPlayer && this.brCalmTimer > 0) {
+        return list.filter((a) => a.isPlayer);
+      }
+      return list;
     }
 
     return this.allActors.filter((a) => a.team !== team && a.alive);

@@ -280,6 +280,36 @@ StrikeArenaGame.prototype._consumeLootPickup = function (pickup) {
     this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
   };
 
+// Ouvre une caisse de butin (joueur ou bot) : libère l'arme et les munitions au sol.
+StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
+  if (!pickup || pickup.opened || pickup.type !== 'crate') return false;
+  pickup.opened = true;
+  if (pickup.lid) {
+    pickup.lid.rotation.x = -1.05;
+    pickup.lid.position.y = 0.66;
+    pickup.lid.position.z = -0.26;
+  }
+  if (pickup.ringMat) {
+    pickup.ringMat.color.setHex(0x66707a);
+    pickup.ringMat.opacity = 0.22;
+  }
+  pickup.ring = null;
+
+  const dir = new THREE.Vector3(fromPos.x - pickup.mesh.position.x, 0, fromPos.z - pickup.mesh.position.z);
+  if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
+  dir.normalize();
+  const base = pickup.mesh.position.clone();
+  const dropPos = base.clone().addScaledVector(dir, 1.6);
+  dropPos.y = base.y;
+  const perp = new THREE.Vector3(dir.z, 0, -dir.x);
+
+  if (WEAPONS[pickup.weaponId]) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
+  this._spawnAmmoLoot(dropPos.clone().addScaledVector(perp, 1.25));
+
+  this.audio.playOpenCrate?.();
+  return true;
+};
+
 StrikeArenaGame.prototype._lootPickup = function (pickup) {
     if (!pickup || pickup.opened) return false;
     const p = this.player;
@@ -287,33 +317,8 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
     // Caisse : s'ouvre et révèle l'arme proposée + des munitions au sol.
     // Le joueur choisit ensuite de les ramasser ou non.
     if (pickup.type === 'crate') {
-      pickup.opened = true;
-      if (pickup.lid) {
-        pickup.lid.rotation.x = -1.05;
-        pickup.lid.position.y = 0.66;
-        pickup.lid.position.z = -0.26;
-      }
-      if (pickup.ringMat) {
-        pickup.ringMat.color.setHex(0x66707a);
-        pickup.ringMat.opacity = 0.22;
-      }
-      pickup.ring = null;
-
-      const dir = new THREE.Vector3(
-        p.pos.x - pickup.mesh.position.x, 0, p.pos.z - pickup.mesh.position.z
-      );
-      if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
-      dir.normalize();
-      const base = pickup.mesh.position.clone();
-      const dropPos = base.clone().addScaledVector(dir, 1.6);
-      dropPos.y = base.y;
-      const perp = new THREE.Vector3(dir.z, 0, -dir.x);
-
+      if (!this._openLootCrate(pickup, p.pos)) return false;
       const w = WEAPONS[pickup.weaponId];
-      if (w) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
-      this._spawnAmmoLoot(dropPos.clone().addScaledVector(perp, 1.25));
-
-      this.audio.playOpenCrate?.();
       this._showBanner('CAISSE OUVERTE', w ? `${w.name} au sol` : '', 1.5);
       return true;
     }
