@@ -83,11 +83,11 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee) {
         else if (p.tacticalSprint) movePenalty *= 1.9;
         else if (p.sprinting) movePenalty *= 1.35;
         // La lunette stabilise le tir : pénalité de déplacement fortement réduite
-        if (p.scoped) movePenalty *= 0.3;
+        if (p.scoped) movePenalty *= w.category === 'sniper' ? 0.08 : 0.3;
         spread += movePenalty;
       }
       if (w.hasScope && !p.scoped) spread += w.unscopedSpread;
-      if (!p.onGround) spread += p.scoped ? 0.02 : 0.055;
+      if (!p.onGround) spread += p.scoped ? (w.category === 'sniper' ? 0.008 : 0.02) : 0.055;
       // Visée (ADS) : précision accrue (la lunette AWP a déjà son propre réglage)
       if (p.ads && !p.scoped) spread *= 0.45;
       dir.x += (Math.random() - 0.5) * spread;

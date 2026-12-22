@@ -239,12 +239,12 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
         return mesh;
       };
 
-      this.torso = tag(new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.25, 0.36), new THREE.MeshBasicMaterial()), false);
-      this.torso.position.set(0, 0.78, 0);
+      this.torso = tag(new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.45, 0.42), new THREE.MeshBasicMaterial()), false);
+      this.torso.position.set(0, 0.73, 0);
       this.group.add(this.torso);
 
-      this.head = tag(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshBasicMaterial()), true);
-      this.head.position.set(0, 1.54, 0);
+      this.head = tag(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), new THREE.MeshBasicMaterial()), true);
+      this.head.position.set(0, 1.55, 0);
       this.group.add(this.head);
 
       this.hitMeshes = [this.torso, this.head];

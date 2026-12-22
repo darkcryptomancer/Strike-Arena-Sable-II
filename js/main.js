@@ -2,5 +2,7 @@
 import { StrikeArenaGame } from './game/index.js';
 
 window.addEventListener('DOMContentLoaded', () => {
-  new StrikeArenaGame();
+  const game = new StrikeArenaGame();
+  // Accès de debug (console navigateur / tests automatisés)
+  window.__game = game;
 });
