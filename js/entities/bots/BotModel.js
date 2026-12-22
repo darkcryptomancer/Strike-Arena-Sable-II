@@ -58,6 +58,8 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
             if (isPack) {
               // Couleur de peau : le matériau du pack est presque noir d'origine
               if (m.name === 'Skin') m.color.setHex(skinTone);
+              // Yeux et bouche : blancs d'origine, on les assombrit
+              if (m.name === 'Face') m.color.setHex(0x141414);
               // Tout le personnage flashe quand il est touché
               this.tintMaterials.push(m);
             } else if (TEAM_TINT_MATERIALS.has(m.name)) {
