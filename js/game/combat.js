@@ -111,7 +111,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
     const enemyMeshes = [];
     for (const b of this.bots) {
       if (!b.alive) continue;
-      if (this.mode !== 'br' && b.team === p.team) continue;
+      if (this._isAllyActor(b, p)) continue;
       enemyMeshes.push(...b.hitMeshes);
     }
 
@@ -231,8 +231,9 @@ StrikeArenaGame.prototype._detonateGrenade = function (g) {
         if (dist < radius) {
           const dmg = Math.round((g.blastDamage || 98) * (1 - dist / radius));
           if (a.isPlayer) {
+            if (a !== g.owner && this._isAllyActor(a, g.owner)) continue;
             this._damagePlayer(dmg, g.owner, { name: 'Grenade HE', killReward: 300 }, false);
-          } else if (this.mode === 'br' ? a !== g.owner : (a.team !== g.owner.team || a === g.owner)) {
+          } else if (a !== g.owner && !this._isAllyActor(a, g.owner)) {
             const killed = a.takeDamage(dmg, false);
             if (killed) this._onKill(g.owner, a, { name: 'Grenade HE', killReward: 300 }, false);
           }
@@ -361,8 +362,8 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       this.announcer.say('Ennemi éliminé.', { key: 'kill', cooldown: 1200 });
     }
 
-    // Si le porteur de C4 meurt avant la pose, la bombe tombe au sol ! (mode 4v4 uniquement)
-    if (this.mode !== 'br' && victim.team === 'T' && !this.bombState.planted) {
+    // Si le porteur de C4 meurt avant la pose, la bombe tombe au sol ! (mode tactique legacy uniquement)
+    if (!this._isBRMode() && victim.team === 'T' && !this.bombState.planted) {
       const anyTHasBomb = this.allActors.some((a) => a.team === 'T' && a.alive && a.hasBomb);
       if (!anyTHasBomb && !this.bombState.dropped) {
         this.bombState.dropped = true;
@@ -392,7 +393,17 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       $('scope-overlay').classList.add('hidden');
       $('crosshair').classList.add('hidden');
 
-      if (this.mode === 'br') {
+      if (this.mode === 'duo') {
+        // Duo : si le coéquipier est encore en vie, on le suit en spectateur
+        const mate = this.bots.find((b) => b.alive && b.squadId === this.player.squadId);
+        this.killCamMode = false;
+        this.spectateBot = mate || null;
+        if (mate) {
+          this._showBanner('ÉLIMINÉ', `Éliminé par ${killer ? killer.name : 'la zone'} — ${mate.name} continue le combat !`, 3.0);
+        } else {
+          this._showBanner('ÉLIMINÉ', `Éliminé par ${killer ? killer.name : 'la zone'} — ${this.player.kills} élimination(s)`, 2.6);
+        }
+      } else if (this.mode === 'br') {
         this._showBanner('ÉLIMINÉ', `Éliminé par ${killer ? killer.name : 'la zone'} — ${this.player.kills} élimination(s)`, 2.6);
       } else if (killer && killer !== this.player && killer.alive) {
         this.spectateBot = killer;
@@ -475,13 +486,14 @@ StrikeArenaGame.prototype._botContext = function () {
       phase: this.phase,
       mode: this.mode,
       playerPos: this.player.pos,
+      playerSquadId: this.player.squadId,
       poiNodes: this.map.poiNodes,
       bombState: this.bombState,
       roundSiteTarget: this.roundSiteTarget,
       zone: this.zone,
       lootPickups: this.lootPickups,
       // Trêve de largage en Battle Royale : les bots en profitent pour s'équiper
-      calmActive: this.mode === 'br' && this.brCalmTimer > 0,
+      calmActive: (this.mode === 'br' || this.mode === 'duo') && this.brCalmTimer > 0,
       consumeLoot: (l) => this._consumeLootPickup(l),
       openCrate: (bot, crate) => this._openLootCrate(crate, bot.pos),
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
@@ -489,7 +501,7 @@ StrikeArenaGame.prototype._botContext = function () {
       plantBomb: (bot, siteId) => this._plantBomb(bot, siteId),
       defuseBomb: (bot) => this._defuseBomb(bot),
       pickupBomb: (bot) => {
-        if (this.mode === 'br' || this.bombState.planted || !this.bombState.dropped) return;
+        if (this.mode === 'br' || this.mode === 'duo' || this.bombState.planted || !this.bombState.dropped) return;
         this.bombState.dropped = false;
         this.bombState.mesh.visible = false;
         bot.hasBomb = true;
@@ -517,11 +529,8 @@ StrikeArenaGame.prototype._botContext = function () {
 
         for (const a of this.allActors) {
           if (!a.alive) continue;
-          if (bot.team === 'BR') {
-            if (a.id === bot.id) continue; // Not self
-          } else if (a.team === bot.team) {
-            continue; // Not ally
-          }
+          if (a.id === bot.id) continue; // Not self
+          if (this._isAllyActor(a, bot)) continue; // Not ally / squadmate
           const center = a.isPlayer
             ? new THREE.Vector3(a.pos.x, a.pos.y + 1.05, a.pos.z)
             : new THREE.Vector3(a.pos.x, a.pos.y + 1.05, a.pos.z);

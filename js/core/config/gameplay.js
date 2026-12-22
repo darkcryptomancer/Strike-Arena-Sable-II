@@ -15,8 +15,9 @@ export const GAME_CONFIG = {
   lossRewardStep: 500,
   plantReward: 300,
   defuseReward: 300,
-  teamSize: 4, // 4v4 (joueur + 3 bots vs 4 bots)
-  brBotCount: 30, // nombre de bots en Battle Royale
+  teamSize: 4, // ancien mode tactique (legacy, non sélectionnable)
+  brBotCount: 30, // nombre de bots en Battle Royale FFA
+  duoTeams: 15, // Battle Royale Duo : nombre total de binômes (vous + votre coéquipier bot inclus)
   brCalmTime: 30, // trêve après le largage : les bots se dispersent avant de s'entretuer
   playerEyeHeight: 1.65,
   playerCrouchEyeHeight: 1.12,

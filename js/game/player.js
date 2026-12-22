@@ -290,7 +290,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     if (!p.alive) {
       // Caméra spectateur / Killcam
       if (!this.spectateBot || !this.spectateBot.alive) {
-        this.spectateBot = this.bots.find((b) => b.team === p.team && b.alive) || this.bots.find((b) => b.alive) || null;
+        this.spectateBot = this.bots.find((b) => this._isAllyActor(b, p) && b.alive) || this.bots.find((b) => b.alive) || null;
         this.killCamMode = false;
       }
       if (this.spectateBot) {
@@ -385,7 +385,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         let bestTarget = null;
         for (const b of this.bots) {
           if (!b.alive) continue;
-          if (this.mode !== 'br' && b.team === p.team) continue;
+          if (this._isAllyActor(b, p)) continue;
           const bPos = b.getEyePos().add(new THREE.Vector3(0, -0.22, 0));
           const toB = bPos.clone().sub(this.camera.position);
           const dist = toB.length();
@@ -478,7 +478,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
 
       // Y : Menu d'achat (4v4) ou pose d'une plaque d'armure (Battle Royale)
       if (this.gamepad.pressed(GP.Y)) {
-        if (this.mode === 'br' && this.player.plates > 0 && this.player.armor < 100) this._startPlate();
+        if (this._isBRMode() && this.player.plates > 0 && this.player.armor < 100) this._startPlate();
         else this._openBuyMenu(true);
         return;
       }

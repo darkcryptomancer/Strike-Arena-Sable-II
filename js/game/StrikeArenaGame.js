@@ -21,7 +21,7 @@ export class StrikeArenaGame {
     // État global
     this.screen = 'loading'; // loading | menu | playing | paused | buy | end
     this.difficulty = 'easy';
-    this.mode = 'br'; // 'br' (Battle Royale FFA) | '4v4' (Tactique C4)
+    this.mode = 'br'; // 'br' (Battle Royale FFA) | 'duo' (Battle Royale par binômes)
 
     // Match
     this.score = { CT: 0, T: 0 };
@@ -96,12 +96,28 @@ export class StrikeArenaGame {
 }
 
   // Helpers
-StrikeArenaGame.prototype.getEnemies = function (team, caller) {
+  StrikeArenaGame.prototype._isBRMode = function (mode = this.mode) {
+    return mode === 'br' || mode === 'duo';
+  };
+
+  // Deux acteurs sont alliés s'ils partagent le même binôme (Duo) ou la même équipe (mode tactique legacy)
+  StrikeArenaGame.prototype._isAllyActor = function (a, b = this.player) {
+    if (!a || !b || a === b) return false;
+    if (this.mode === 'duo') return a.squadId != null && a.squadId === b.squadId;
+    if (this.mode === 'br') return false;
+    return a.team === b.team;
+  };
+
+  StrikeArenaGame.prototype.getEnemies = function (team, caller) {
     if (this.phase === 'post') return [];
 
-    // In Battle Royale (FFA), everyone except the caller is an enemy
-    if (this.player.team === 'BR') {
-      const list = this.allActors.filter(a => a.alive && a.id !== caller?.id);
+    // En Battle Royale (FFA ou Duo), on cible tous les acteurs vivants sauf soi-même
+    // et, en Duo, les membres de son propre binôme.
+    if (this.player.team === 'BR' || this.mode === 'br' || this.mode === 'duo') {
+      let list = this.allActors.filter((a) => a.alive && a.id !== caller?.id);
+      if (this.mode === 'duo' && caller && caller.squadId != null) {
+        list = list.filter((a) => a.squadId !== caller.squadId);
+      }
       // Trêve après le largage : les bots s'ignorent entre eux (le joueur reste une cible)
       if (caller && !caller.isPlayer && this.brCalmTimer > 0) {
         return list.filter((a) => a.isPlayer);
@@ -169,6 +185,7 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       kills: 0,
       deaths: 0,
       hasBomb: false,
+      squadId: null, // identifiant de binôme (Battle Royale Duo : 0 = escouade du joueur)
       pos: new THREE.Vector3(0, 0, -37),
       velY: 0,
       onGround: true,

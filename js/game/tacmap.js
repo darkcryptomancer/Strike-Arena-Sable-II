@@ -66,8 +66,8 @@ StrikeArenaGame.prototype._renderTacMap = function () {
     ctx.fillRect(mx(w.x), mz(w.z), Math.max(1, w.w * scale), Math.max(1, w.d * scale));
   }
 
-  // Sites de bombe (4v4)
-  if (this.mode !== 'br') {
+  // Sites de bombe (mode tactique legacy)
+  if (!this._isBRMode()) {
     ctx.font = 'bold 15px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -107,21 +107,19 @@ StrikeArenaGame.prototype._renderTacMap = function () {
     }
   }
 
-  // Alliés (4v4)
-  if (this.mode !== 'br') {
-    ctx.fillStyle = '#5ca9e6';
-    for (const bot of this.bots) {
-      if (!bot.alive || bot.team !== this.player.team) continue;
-      ctx.beginPath();
-      ctx.arc(mx(bot.pos.x), mz(bot.pos.z), 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  // Alliés / coéquipier (Duo : binôme du joueur)
+  ctx.fillStyle = '#5ca9e6';
+  for (const bot of this.bots) {
+    if (!bot.alive || !this._isAllyActor(bot, this.player)) continue;
+    ctx.beginPath();
+    ctx.arc(mx(bot.pos.x), mz(bot.pos.z), 4, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Ennemis en Battle Royale : tous les bots survivants
-  if (this.mode === 'br') {
+  // Ennemis en Battle Royale : tous les bots survivants hors coéquipiers
+  if (this._isBRMode()) {
     for (const bot of this.bots) {
-      if (!bot.alive) continue;
+      if (!bot.alive || this._isAllyActor(bot, this.player)) continue;
       ctx.fillStyle = bot._tintColor ? `#${bot._tintColor().toString(16).padStart(6, '0')}` : '#ef5350';
       ctx.beginPath();
       ctx.arc(mx(bot.pos.x), mz(bot.pos.z), 4, 0, Math.PI * 2);

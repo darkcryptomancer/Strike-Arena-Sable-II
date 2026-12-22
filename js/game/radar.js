@@ -72,10 +72,10 @@ StrikeArenaGame.prototype._renderRadar = function () {
     }
 
     // Bots
-    const isBR = this.mode === 'br';
+    const isBR = this._isBRMode();
     for (const b of this.bots) {
       if (!b.alive) continue;
-      const isAlly = !isBR && b.team === this.player.team;
+      const isAlly = this._isAllyActor(b, this.player);
       const dist = b.pos.distanceTo(this.player.pos);
       let bx = (b.pos.x - px) * scale;
       let bz = (b.pos.z - pz) * scale;

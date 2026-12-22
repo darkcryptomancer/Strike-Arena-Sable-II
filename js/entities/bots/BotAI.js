@@ -8,7 +8,7 @@ BotAgent.prototype._chooseObjectiveNode = function (ctx) {
       return ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b';
     }
     // Battle Royale : les bots se dispersent sur toute la grande carte (villes, plage, aéroport, collines)
-    if (ctx.mode === 'br' || this.team === 'BR') {
+    if (ctx.mode === 'br' || ctx.mode === 'duo' || this.team === 'BR') {
       const list = ctx.poiNodes && ctx.poiNodes.length ? ctx.poiNodes : ['site_a', 'site_b', 'mid_north'];
       let pick = list[Math.floor(Math.random() * list.length)];
       if (pick === this.targetNodeId && list.length > 1) {
@@ -324,6 +324,13 @@ BotAgent.prototype.update = function (dt, ctx) {
           ? Math.hypot(ctx.bombState.pos.x - this.pos.x, ctx.bombState.pos.z - this.pos.z)
           : Infinity;
 
+        // Duo : le coéquipier du joueur reste dans son escouade et le suit
+        const followPlayer = ctx.mode === 'duo' && this.squadId != null && this.squadId === ctx.playerSquadId;
+        const playerDist = followPlayer && ctx.playerPos
+          ? Math.hypot(ctx.playerPos.x - this.pos.x, ctx.playerPos.z - this.pos.z)
+          : Infinity;
+        const shouldFollow = followPlayer && (playerDist > 12 || (!lootTarget && playerDist > 6));
+
         if (bombDroppedForT && distDropped < 12) {
           // Fonce directement sur la C4 tombée pour la récupérer
           if (distDropped > 0.05) {
@@ -368,6 +375,16 @@ BotAgent.prototype.update = function (dt, ctx) {
             // Déjà sur le nœud visé : cap direct sur la position exacte
             this.path = [new THREE.Vector3(this.lastKnownEnemyPos.x, 0, this.lastKnownEnemyPos.z)];
           }
+        } else if (shouldFollow) {
+          // Rejoint le joueur (son coéquipier) via le graphe de navigation
+          const followNode = this.map.getNearestNavNode(ctx.playerPos);
+          if (this.targetNodeId !== followNode || !this.path.length) {
+            this.targetNodeId = followNode;
+            this.path = this.map.findPath(this.pos, followNode);
+          }
+          if (this.path.length <= 1) {
+            this.path = [new THREE.Vector3(ctx.playerPos.x, 0, ctx.playerPos.z)];
+          }
         } else if (lootTarget) {
           // Va chercher le butin utile repéré
           const lootNode = this.map.getNearestNavNode(lootTarget.mesh.position);
@@ -393,6 +410,10 @@ BotAgent.prototype.update = function (dt, ctx) {
             this.holdTimer = Math.max(0, this.holdTimer - dt);
             this.yaw = this._lerpAngle(this.yaw, this.holdYaw, Math.min(1, dt * 1.6));
             this.walkPhase = 0;
+          } else if (followPlayer) {
+            // Près du joueur : reste dans les parages au lieu de repartir vers un POI
+            this.path = [];
+            this.targetNodeId = null;
           } else if (!this.path.length || this.pathRecalcTimer <= 0) {
             this.targetNodeId = this._chooseObjectiveNode(ctx);
             this.path = this.map.findPath(this.pos, this.targetNodeId);

@@ -8,10 +8,11 @@ import { ENEMY_GLB_WEAPONS } from './constants.js';
 const BOT_COLORS = [0xe4572e, 0x2e9be4, 0x7bc043, 0xf3b72f, 0xb05ad2, 0x3fbfae, 0xe05a8e, 0x8d6e4d];
 
 export class BotAgent {
-  constructor(id, name, team, scene, map, difficultyKey, textures, models, modelAnimations) {
+  constructor(id, name, team, scene, map, difficultyKey, textures, models, modelAnimations, squadId = null) {
     this.id = id;
     this.name = name;
     this.team = team;
+    this.squadId = squadId; // binôme (Battle Royale Duo : 0 = escouade du joueur)
     this.scene = scene;
     this.map = map;
     this.difficultyKey = difficultyKey;
@@ -160,10 +161,12 @@ BotAgent.prototype.buyForRound = function () {
 
 BotAgent.prototype._tintColor = function () {
     if (this.team !== 'BR') {
-      // 4v4 : on garde la couleur d'équipe, avec une nuance par bot
+      // Mode tactique legacy : couleur d'équipe avec une nuance par bot
       const base = new THREE.Color(this.team === 'CT' ? 0x3b7ec2 : 0xc44b32);
       return base.offsetHSL(0, 0, ((this.id % 3) - 1) * 0.07).getHex();
     }
+    // Battle Royale Duo : les deux membres d'un binôme partagent la même couleur
+    if (this.squadId != null) return BOT_COLORS[this.squadId % BOT_COLORS.length];
     // Battle Royale : une couleur franche par combattant
     return BOT_COLORS[(this.id - 1) % BOT_COLORS.length];
   };

@@ -18,11 +18,13 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.lossStreak = { CT: 0, T: 0 };
     this.roundNumber = 1;
 
-    const isBR = this.mode === 'br';
+    const isBR = this._isBRMode();
+    const isDuo = this.mode === 'duo';
 
     // Reset joueur : tout le monde démarre avec un pistolet de base (USP)
     this.player = this._createPlayerState();
     this.player.team = isBR ? 'BR' : 'CT';
+    this.player.squadId = isDuo ? 0 : null;
     this.player.pistolId = 'usp';
     this.player.activeId = 'usp';
     this.player.ammo = { usp: { mag: WEAPONS.usp.magSize, res: WEAPONS.usp.reserveAmmo } };
@@ -30,7 +32,32 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     // Création des bots
     let idCounter = 1;
 
-    if (isBR) {
+    if (isDuo) {
+      // Battle Royale Duo : un coéquipier bot (binôme 0) et des binômes adverses de 2 bots
+      const names = [...BOT_NAMES.CT, ...BOT_NAMES.T].sort(() => Math.random() - 0.5);
+      const addBot = (squadId) => {
+        this.bots.push(
+          new BotAgent(
+            idCounter,
+            names[(idCounter - 1) % names.length] || `Bot_${idCounter}`,
+            'BR',
+            this.scene,
+            this.map,
+            this.difficulty,
+            this.textures,
+            this.models,
+            this.modelAnimations,
+            squadId
+          )
+        );
+        idCounter++;
+      };
+      addBot(0); // coéquipier du joueur
+      for (let squad = 1; squad < GAME_CONFIG.duoTeams; squad++) {
+        addBot(squad);
+        addBot(squad);
+      }
+    } else if (isBR) {
       // Battle Royale : 30 bots en free-for-all (équipe 'BR')
       const names = [...BOT_NAMES.CT, ...BOT_NAMES.T].sort(() => Math.random() - 0.5);
       for (let i = 0; i < GAME_CONFIG.brBotCount; i++) {
@@ -163,7 +190,8 @@ StrikeArenaGame.prototype._startRound = function () {
     // Reset flags for all actors
     this.allActors.forEach((a) => { a.hasBomb = false; });
 
-    if (this.mode === 'br') {
+    if (this._isBRMode()) {
+      const isDuo = this.mode === 'duo';
       // === BATTLE ROYALE : un seul round, spawns répartis sur toute la carte ===
       this.phase = 'live';
       this.phaseTimer = 0;
@@ -192,10 +220,30 @@ StrikeArenaGame.prototype._startRound = function () {
       this._startGasZone();
       this.announcer.say('Bienvenue à Sable II. Largage imminent.', { interrupt: true });
 
+      // En Duo, les membres d'un même binôme sont largués côte à côte.
+      const squadSpawns = isDuo ? new Map([[this.player.squadId ?? 0, playerSpawn]]) : null;
+      const memberIdx = new Map();
       for (const a of this.allActors) {
         if (a.isPlayer) continue;
-        const sp = spreadSpawn();
-        used.push(sp);
+        let sp;
+        if (isDuo) {
+          const sid = a.squadId ?? 0;
+          let base = squadSpawns.get(sid);
+          if (!base) {
+            base = spreadSpawn();
+            used.push(base);
+            squadSpawns.set(sid, base);
+          }
+          const m = memberIdx.get(sid) || 0;
+          memberIdx.set(sid, m + 1);
+          const ang = sid * 1.7 + m * Math.PI;
+          sp = base.clone();
+          sp.x += Math.cos(ang) * 3.5;
+          sp.z += Math.sin(ang) * 3.5;
+        } else {
+          sp = spreadSpawn();
+          used.push(sp);
+        }
         a.respawn(sp);
         // Les bots sont largués en altitude et descendent sous "parachute"
         a.pos.y = DROP_CONFIG.startAltitude * (0.55 + Math.random() * 0.45);
@@ -203,7 +251,15 @@ StrikeArenaGame.prototype._startRound = function () {
         a.onGround = false;
       }
 
-      this._showBanner('BATTLE ROYALE', `${GAME_CONFIG.brBotCount + 1} combattants — le dernier survivant l'emporte !`, 3.0);
+      if (isDuo) {
+        this._showBanner(
+          'BATTLE ROYALE DUO',
+          `${GAME_CONFIG.duoTeams} binômes — le dernier binôme survivant l'emporte !`,
+          3.0
+        );
+      } else {
+        this._showBanner('BATTLE ROYALE', `${GAME_CONFIG.brBotCount + 1} combattants — le dernier survivant l'emporte !`, 3.0);
+      }
       // Trêve après le largage : les bots se dispersent et s'équipent avant de s'affronter
       this.brCalmTimer = GAME_CONFIG.brCalmTime;
       this._updateHUD();
@@ -302,9 +358,25 @@ StrikeArenaGame.prototype._defuseBomb = function (actor) {
 StrikeArenaGame.prototype._checkRoundEnd = function () {
     if (this.phase === 'post') return;
 
-    if (this.mode === 'br') {
+    if (this._isBRMode()) {
       if (this.screen !== 'playing') return;
       const aliveBots = this.bots.filter((b) => b.alive).length;
+      if (this.mode === 'duo') {
+        // Duo : victoire quand il ne reste plus qu'un binôme (forcément celui du joueur),
+        // défaite dès que le binôme du joueur est entièrement éliminé.
+        const playerSquad = this.player.squadId ?? 0;
+        const playerSquadAlive = this.allActors.some((a) => a.alive && a.squadId === playerSquad);
+        if (!playerSquadAlive) {
+          this._finishBRMatch(false, aliveBots);
+          return;
+        }
+        const enemySquads = new Set();
+        for (const a of this.allActors) {
+          if (a.alive && a.squadId != null && a.squadId !== playerSquad) enemySquads.add(a.squadId);
+        }
+        if (enemySquads.size === 0) this._finishBRMatch(true, 0);
+        return;
+      }
       if (!this.player.alive) {
         this._finishBRMatch(false, aliveBots);
       } else if (aliveBots === 0) {
@@ -325,22 +397,34 @@ StrikeArenaGame.prototype._checkRoundEnd = function () {
 
 StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     if (this.screen === 'end') return;
-    this.announcer.say(won ? 'Victoire. Dernier survivant.' : 'Éliminé.', { interrupt: true });
+    const isDuo = this.mode === 'duo';
+    this.announcer.say(won ? (isDuo ? 'Victoire. Dernier binôme survivant.' : 'Victoire. Dernier survivant.') : 'Éliminé.', { interrupt: true });
     this._exitLock();
     this.screen = 'end';
     this.phase = 'post';
-    const total = GAME_CONFIG.brBotCount + 1;
-    const rank = won ? 1 : Math.min(total, aliveBots + 1);
+    const total = isDuo ? GAME_CONFIG.duoTeams : GAME_CONFIG.brBotCount + 1;
+    let aliveEnemySquads = 0;
+    if (isDuo) {
+      const playerSquad = this.player.squadId ?? 0;
+      const squads = new Set();
+      for (const a of this.allActors) {
+        if (a.alive && a.squadId != null && a.squadId !== playerSquad) squads.add(a.squadId);
+      }
+      aliveEnemySquads = squads.size;
+    }
+    const rank = won ? 1 : isDuo ? Math.min(total, aliveEnemySquads + 1) : Math.min(total, aliveBots + 1);
     // Carrière : récompense selon le classement
     const reward = won ? 350 : rank <= 5 ? 120 : 40;
     const xpGain = won ? 250 : rank <= 5 ? 100 : 50;
     this._awardProgress(reward, xpGain);
     this.profile?.recordMatch(won);
-    $('me-kicker').textContent = 'BATTLE ROYALE — TERMINÉ';
+    $('me-kicker').textContent = isDuo ? 'BATTLE ROYALE DUO — TERMINÉ' : 'BATTLE ROYALE — TERMINÉ';
     $('me-title').textContent = won ? 'VICTOIRE' : 'ÉLIMINÉ';
     $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
     $('me-score').textContent = `#${rank} / ${total}`;
-    $('me-stats').textContent = `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Dernier survivant' : `${aliveBots} adversaire(s) encore en vie`} • +${reward} crédits`;
+    $('me-stats').textContent = isDuo
+      ? `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Votre binôme remporte la partie' : `${aliveEnemySquads} binôme(s) adverse(s) encore en vie`} • +${reward} crédits`
+      : `Vos stats : ${this.player.kills} élimination(s) • ${won ? 'Dernier survivant' : `${aliveBots} adversaire(s) encore en vie`} • +${reward} crédits`;
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');
@@ -420,8 +504,8 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
       $('damage-vignette').style.opacity = this.damageVignette;
     }
 
-    // Phase de round (mode 4v4 tactique uniquement — en Battle Royale, pas de manches)
-    if (this.mode === 'br') {
+    // Phase de round (modes Battle Royale FFA / Duo uniquement — pas de manches)
+    if (this._isBRMode()) {
       if (this.brCalmTimer > 0) this.brCalmTimer = Math.max(0, this.brCalmTimer - dt);
       if (this.phase === 'live') this._updateGas(dt);
     } else {

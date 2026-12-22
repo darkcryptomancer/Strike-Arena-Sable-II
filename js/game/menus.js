@@ -155,7 +155,7 @@ StrikeArenaGame.prototype._setDifficulty = function (diff) {
   };
 
 StrikeArenaGame.prototype._selectMode = function (mode) {
-    this.mode = mode === '4v4' ? '4v4' : 'br';
+    this.mode = mode === 'duo' ? 'duo' : 'br';
     document.querySelectorAll('#mode-group .seg-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.mode === this.mode);
     });
@@ -163,7 +163,7 @@ StrikeArenaGame.prototype._selectMode = function (mode) {
     if (desc) {
       desc.textContent = this.mode === 'br'
         ? 'Battle Royale : 8 combattants en free-for-all sur Sable II. Le dernier survivant l\'emporte. Aucun achat, pas de respawn.'
-        : '4v4 : Antiterroristes (CT) contre Terroristes (T). Les T doivent poser la bombe C4 sur le site A ou B ; les CT doivent les empêcher ou désamorcer la bombe.';
+        : 'Battle Royale Duo : 15 binômes de 2 (vous + votre coéquipier bot contre 14 binômes adverses). Les coéquipiers ne se tirent pas dessus. Le dernier binôme survivant l\'emporte.';
     }
   };
 
@@ -236,7 +236,7 @@ StrikeArenaGame.prototype._resumePlay = function (fromGamepad = false) {
 
 StrikeArenaGame.prototype._openBuyMenu = function (fromGamepad = false) {
     if (!this.player.alive || this.screen !== 'playing') return;
-    if (this.mode === 'br') {
+    if (this._isBRMode()) {
       this._showBanner('ACHAT INDISPONIBLE', 'Mode Battle Royale : équipement fourni au départ', 1.8);
       return;
     }
@@ -367,7 +367,7 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
         this._setDifficulty(diffs[(curIdx + 1) % diffs.length]);
       }
       if (this.gamepad.pressed(GP.DPAD_UP) || this.gamepad.pressed(GP.DPAD_DOWN)) {
-        this._selectMode(this.mode === 'br' ? '4v4' : 'br');
+        this._selectMode(this.mode === 'br' ? 'duo' : 'br');
       }
       if (this.gamepad.pressed(GP.START) || this.gamepad.pressed(GP.A)) {
         this.startNewMatch(true);

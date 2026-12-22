@@ -11,7 +11,7 @@ StrikeArenaGame.prototype._setHudText = function (id, value) {
 
 StrikeArenaGame.prototype._updateHUD = function () {
     const p = this.player;
-    const isBR = this.mode === 'br';
+    const isBR = this._isBRMode();
     const tEl = $('round-timer');
     $('bomb-badge').classList.toggle('hidden', !this.bombState.planted);
 
@@ -25,7 +25,7 @@ StrikeArenaGame.prototype._updateHUD = function () {
       const timeTxt = `👥 ${(p.alive ? 1 : 0) + aliveBots}`;
       if (tEl.textContent !== timeTxt) tEl.textContent = timeTxt;
       tEl.classList.remove('danger');
-      $('round-phase').textContent = 'BATTLE ROYALE';
+      $('round-phase').textContent = this.mode === 'duo' ? 'BATTLE ROYALE DUO' : 'BATTLE ROYALE';
       const gasEl = $('gas-info');
       if (this.zone && this.zone.mode !== 'final') {
         const sec = Math.max(0, Math.ceil(this.zone.timer));
@@ -119,12 +119,12 @@ StrikeArenaGame.prototype._renderScoreboard = function () {
       }
     };
 
-    if (this.mode === 'br') {
+    if (this._isBRMode()) {
       const aliveBots = this.bots.filter((b) => b.alive).length;
       const aliveTotal = (this.player.alive ? 1 : 0) + aliveBots;
       if (ctHead) ctHead.innerHTML = `BATTLE ROYALE — <span id="sb-full-ct">${aliveTotal} SURVIVANT(S)</span>`;
       if (tHead) tHead.innerHTML = `<span id="sb-full-t">${this.player.kills}</span> — VOS ÉLIMINATIONS`;
-      if (midHead) midHead.innerHTML = 'SABLE II • FREE-FOR-ALL';
+      if (midHead) midHead.innerHTML = this.mode === 'duo' ? 'SABLE II • DUOS' : 'SABLE II • FREE-FOR-ALL';
       const rows = [...this.allActors].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
       fillRows(rows, 'sb-ct-body');
       fillRows([], 'sb-t-body');

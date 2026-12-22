@@ -4,7 +4,7 @@ FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et de
 
 ## Modes de jeu (sélectionnables dans le menu)
 - **Battle Royale (FFA)** : 8 combattants (vous + 7 bots) en free-for-all sur toute la carte, **largués en parachute** à 190 m d'altitude façon Warzone : chute libre pilotée à la souris (piquer accélère la descente), `Espace` pour ouvrir la voile (ouverture automatique à 38 m), `Espace` à nouveau pour la larguer, atterrissage libre sur toute la carte. Tout le monde démarre avec un **pistolet de base** (USP pour vous, Glock pour les bots) et un couteau. Ouvrez les **caisses d'armes** dispersées sur les 4 zones (ville, plage, aéroport, collines) et **ramassez les armes des ennemis éliminés** (clic gauche sur la caisse / l'arme au sol) pour obtenir MP5, AK-47, AWP ou Desert Eagle. Pas d'achat, pas de respawn. Le dernier survivant l'emporte. Une **zone de gaz** se referme progressivement (comme dans Warzone) : restez dans le cercle sûr, sinon vous subissez des dégâts croissants.
-- **4v4 Tactique (C4)** : Antiterroristes (CT, vous + 3 bots) contre Terroristes (T, 4 bots). Manche 1 au pistolet de base, puis phase d'achat de 20 s et économie par round, pose et désamorçage de la bombe C4 sur les sites A/B, premier à 5 rounds.
+- **Battle Royale Duo** : 15 binômes de 2 combattants (vous + votre coéquipier bot, contre 14 binômes de bots) largués en parachute sur toute la carte. Les coéquipiers d'un même binôme ne se tirent pas dessus et votre coéquipier bot reste près de vous. Même équipement de départ (pistolet + couteau), mêmes caisses d'armes et même zone de gaz que le Battle Royale, pas d'achat, pas de respawn. Le dernier binôme encore en vie l'emporte ; si vous êtes éliminé avant votre coéquipier, vous le suivez en spectateur.
 
 ## Butin (style Warzone)
 - 22 **caisses d'armes** (cercle doré, caisse militaire) sont réparties en ville, sur la plage/promenade, à l'aéroport et sur les terrasses des collines : visez-en une à moins de ~4,5 m et **cliquez gauche** (ou **X** à la manette) pour l'ouvrir et récupérer l'arme (MP5, AK-47, AWP ou Desert Eagle) avec ses munitions.
@@ -60,8 +60,6 @@ Puis ouvrez `http://localhost:8080` dans votre navigateur (Chrome, Edge ou Firef
 | `Espace` | Sauter — ou, en plein largage (Battle Royale) : ouvrir / larguer le parachute |
 | `R` | Recharger |
 | `V` | Poser une plaque d'armure (restaure 50 d'armure, en réserve jusqu'à 3) |
-| `B` | Ouvrir le menu d'achat (mode 4v4, pendant la phase d'achat au spawn) |
-| `E` | Planter / Désamorcer la bombe C4 (mode 4v4) |
 | `1` - `5` / `Molette` / `F` | Changer d'arme |
 | `Tab` | Tableau des scores |
 | `M` | Carte tactique plein écran (ouvrir / fermer) |
@@ -92,5 +90,5 @@ La manette prend aussi en charge les **vibrations haptiques** (tirs, headshots, 
 
 ## Menu principal (manette)
 - `D-Pad Gauche/Droite` : difficulté des bots
-- `D-Pad Haut/Bas` : mode de jeu (Battle Royale / 4v4)
+- `D-Pad Haut/Bas` : mode de jeu (Battle Royale FFA / Battle Royale Duo)
 - `Start` / `A` : lancer le match
