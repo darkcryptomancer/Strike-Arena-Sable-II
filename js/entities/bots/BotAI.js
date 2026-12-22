@@ -163,6 +163,8 @@ BotAgent.prototype.update = function (dt, ctx) {
         const dx = l.mesh.position.x - this.pos.x;
         const dz = l.mesh.position.z - this.pos.z;
         const d2 = dx * dx + dz * dz;
+        // Même hauteur que le butin (un bot en parachute ne ramasse pas en passant au-dessus)
+        if (Math.abs((l.mesh.position.y || 0) - this.pos.y) > 1.2) continue;
         if (l.type === 'crate') {
           if (ctx.calmActive && d2 < 4.0) ctx.openCrate?.(this, l); // ~2 m
           continue;
