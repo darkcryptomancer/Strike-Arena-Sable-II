@@ -12,6 +12,11 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     p.pos.copy(spawnPos);
     p.velY = 0;
     p.onGround = true;
+    if (this.playerShadow) {
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(p.pos.x, p.pos.y, p.pos.z);
+      this.playerShadow.scale.y = 1;
+    }
     p.climbLadder = null;
     p.climbDist = 0;
     // Fin d'un éventuel largage en parachute / vol en avion
@@ -327,6 +332,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     }
     if (!p.alive) {
       this.audio.stopTacSprintLoop();
+      if (this.playerShadow) this.playerShadow.visible = false;
       // Killcam : point de vue du tueur pendant quelques secondes, puis fin
       // de partie (BR) ou passage au coéquipier / autre bot (Duo).
       if (this.killCamTimer > 0) {
@@ -401,6 +407,15 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         }
       }
       return;
+    }
+
+    // Ombre portée du joueur (masquée pendant le largage en parachute)
+    if (this.playerShadow) {
+      this.playerShadow.visible = !p.dropState;
+      if (!p.dropState) {
+        this.playerShadow.position.set(p.pos.x, p.pos.y, p.pos.z);
+        this.playerShadow.scale.y = p.crouching ? 0.72 : 1;
+      }
     }
 
     // Largage en parachute : physique dédiée, pas de combat tant qu'on est en l'air

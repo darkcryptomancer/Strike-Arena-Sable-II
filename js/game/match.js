@@ -527,6 +527,14 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
     }
     this._updateDamageDirection(dt);
 
+    // Ombres dynamiques (bots, joueur) : rafraîchies à ~7 Hz au lieu de
+    // chaque frame pour garder le rendu fluide.
+    this._shadowTimer = (this._shadowTimer || 0) + dt;
+    if (this._shadowTimer >= 0.15) {
+      this._shadowTimer = 0;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+
     // Phase de round (modes Battle Royale FFA / Duo uniquement — pas de manches)
     if (this._isBRMode()) {
       if (this.brCalmTimer > 0) this.brCalmTimer = Math.max(0, this.brCalmTimer - dt);

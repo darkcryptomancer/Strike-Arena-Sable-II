@@ -285,6 +285,18 @@ StrikeArenaGame.prototype._initRenderer = function () {
     this.bombState.mesh = bombGroup;
     this.bombState.led = led;
 
+    // Ombre du joueur : volume invisible à l'écran (aucune écriture couleur /
+    // profondeur) mais bien présent dans la shadow map.
+    const shadowGeo = new THREE.CapsuleGeometry(0.34, 1.15, 4, 8);
+    shadowGeo.translate(0, 0.915, 0); // base aux pieds
+    this.playerShadow = new THREE.Mesh(
+      shadowGeo,
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+    );
+    this.playerShadow.castShadow = true;
+    this.playerShadow.frustumCulled = false;
+    this.scene.add(this.playerShadow);
+
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();

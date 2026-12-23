@@ -184,6 +184,7 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     this.killCamMode = false;
     this.killCamTimer = 0;
     this._disposeKillCamCorpse();
+    if (this.playerShadow) this.playerShadow.visible = false;
     this.bombState.mesh.visible = false;
     $('hud').classList.add('hidden');
     $('action-prompt').classList.add('hidden');

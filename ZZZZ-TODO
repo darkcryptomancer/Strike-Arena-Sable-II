@@ -1,8 +1,7 @@
 - Rendre le jeu encore plus fluide
 - Ombre des bots et du joueur
 - Réticule affichée lors du saut en parachute
-- dès le clic sur continuer, rendre le jeu contrôlable à la manette
-- Artefact noir circulaire dans le background quand l'avion est affiché
+- dès le clic sur continuer, rendre le jeu contrôlable à la manette (menu, pause etc)
 - agrandir les armes en main et les rapprocher du corps et simuler les bras et les mains
 - Ajouter 3 autres map différentes
 - Système de loadout avec l'argent gagné pendant le jeu
@@ -20,7 +19,7 @@
 - Points plus gros sur la minimap des bots les plus proches
 - 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste)
 - Tous les fichiers audios en ogg
-- Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc
+- Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc après top un si il y a le cas
 - Réticules différents (à acheter en composant)
 - Skin d'armes à acheter dans la boutique
 - Achat de boost (2X xp, seconde vie)
@@ -29,7 +28,7 @@
 - Course tactique des bots
 - Gestion de montée à l'echelle à améliorer
 - on passe encore à travers certains obstacles (murs, toits, objets)
-- En cas de top un, mettre une cam des meilleurs kill de la partie du joueur en solo et duo avec musique 
+- En cas de top un, mettre une animation du joueur content en solo et duo avec musique 
 - Rendre temporaire la course tactic comme warzone
 - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
 - Vérifier si tous les sons sont bien affectés (armes, objet etc)
@@ -45,3 +44,4 @@
 - Parachuteouvert plus maniable avec acceleration quand on va en avant
 - Revoir à la manette le rechargement et la visé qui ne se déclenche pas forcement à chaque fois
 - Pouvoir choisir son skin et le sauvegarder dans une bibliothèque de skins
+- Traduction des panneau des bâtiments
