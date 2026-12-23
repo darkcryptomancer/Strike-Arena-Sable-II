@@ -92,6 +92,10 @@ export class WeaponViewModel {
     this.muzzleFlash.add(this.flashStar, this.flashCore);
     this.root.add(this.muzzleFlash);
 
+    // Point d'éjection des douilles (décalé à droite de la bouche du canon)
+    this.ejectPort = new THREE.Object3D();
+    this.root.add(this.ejectPort);
+
     this.flashTimer = 0;
     this.flashMax = 0.06;
 
@@ -107,6 +111,7 @@ WeaponViewModel.prototype.setWeapon = function (id) {
     }
     const off = this.muzzleOffsets[id] || new THREE.Vector3(0, 0, -0.4);
     this.muzzleFlash.position.copy(off);
+    this.ejectPort.position.copy(off).add(new THREE.Vector3(0.09, 0.045, 0.02));
     this.isReloading = false;
     this.reloadProgress = 0;
   };

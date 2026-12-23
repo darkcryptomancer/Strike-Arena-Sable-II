@@ -41,6 +41,7 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
     p.fireCooldown = w.fireRate;
     this.audio.playGunshot(w.sound);
     this.viewModel.triggerFire(false);
+    this._spawnShellCasing(w);
     if (this.gamepad.isRecentlyActive()) {
       const heavy = w.category === 'sniper' ? 0.9 : w.id === 'deagle' ? 0.68 : w.category === 'rifle' ? 0.42 : 0.25;
       this.gamepad.rumble(w.category === 'sniper' ? 140 : 65, heavy * 0.6, heavy);
@@ -397,6 +398,75 @@ StrikeArenaGame.prototype._spawnGlassShards = function (point) {
       life: 0.7 + Math.random() * 0.5,
       maxLife: 1.2,
     });
+  }
+};
+
+// Douille éjectée à chaque tir : petite animation physique, retirée après
+// quelques secondes (et les plus anciennes au-delà d'un plafond).
+StrikeArenaGame.prototype._spawnShellCasing = function (weapon) {
+  if (!this.viewModel?.ejectPort) return;
+  const cat = weapon?.category;
+  if (cat === 'launcher' || cat === 'melee') return;
+
+  const pos = new THREE.Vector3();
+  this.viewModel.ejectPort.getWorldPosition(pos);
+
+  this._shellGeo ||= new THREE.CylinderGeometry(0.011, 0.013, 0.034, 6);
+  this._shellMat ||= new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.35, metalness: 0.85 });
+
+  const shell = new THREE.Mesh(this._shellGeo, this._shellMat);
+  const big = cat === 'sniper' ? 1.5 : cat === 'shotgun' ? 1.35 : cat === 'pistol' ? 0.85 : 1;
+  shell.scale.setScalar(big);
+  shell.position.copy(pos);
+  shell.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+  this.scene.add(shell);
+
+  // Éjection vers la droite et le haut, dans le repère de la caméra
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+  const back = new THREE.Vector3(0, 0, 1).applyQuaternion(this.camera.quaternion);
+  const vel = right.multiplyScalar(1.5 + Math.random() * 1.2)
+    .add(up.multiplyScalar(1.0 + Math.random() * 0.8))
+    .add(back.multiplyScalar(0.25 + Math.random() * 0.35));
+
+  this.shellCasings.push({
+    mesh: shell,
+    vel,
+    spin: new THREE.Vector3(
+      (Math.random() - 0.5) * 26,
+      (Math.random() - 0.5) * 26,
+      (Math.random() - 0.5) * 26
+    ),
+    life: 1.2 + Math.random() * 0.4,
+  });
+
+  while (this.shellCasings.length > 36) {
+    const old = this.shellCasings.shift();
+    this.scene.remove(old.mesh);
+  }
+};
+
+StrikeArenaGame.prototype._updateShellCasings = function (dt) {
+  for (let i = this.shellCasings.length - 1; i >= 0; i--) {
+    const s = this.shellCasings[i];
+    s.life -= dt;
+    s.vel.y -= 12 * dt;
+    s.mesh.position.addScaledVector(s.vel, dt);
+    s.mesh.rotation.x += s.spin.x * dt;
+    s.mesh.rotation.y += s.spin.y * dt;
+    s.mesh.rotation.z += s.spin.z * dt;
+    // Rebond au sol
+    if (s.mesh.position.y < 0.02) {
+      s.mesh.position.y = 0.02;
+      s.vel.y *= -0.35;
+      s.vel.x *= 0.6;
+      s.vel.z *= 0.6;
+      s.spin.multiplyScalar(0.6);
+    }
+    if (s.life <= 0) {
+      this.scene.remove(s.mesh);
+      this.shellCasings.splice(i, 1);
+    }
   }
 };
 
@@ -777,6 +847,7 @@ StrikeArenaGame.prototype._spawnFloatingText = function (pos, text, color = '#ff
 };
 
 StrikeArenaGame.prototype._updateFX = function (dt) {
+    this._updateShellCasings(dt);
     for (let i = this.tracers.length - 1; i >= 0; i--) {
       const t = this.tracers[i];
       t.life -= dt;

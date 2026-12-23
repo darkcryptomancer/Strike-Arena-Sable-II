@@ -172,6 +172,8 @@ StrikeArenaGame.prototype._clearTempFX = function () {
       g.mesh.material?.dispose();
     }
     this.grenades = [];
+    for (const s of this.shellCasings || []) this.scene.remove(s.mesh);
+    this.shellCasings = [];
   };
 
 StrikeArenaGame.prototype._startRound = function () {

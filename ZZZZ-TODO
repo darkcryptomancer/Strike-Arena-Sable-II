@@ -39,8 +39,10 @@
 - bâtiments visitable à étage avec escalier
 - bâtiment visitable avec look caserne, police, bank etc
 - pull de destruction
-- Ejection des balles, shells en animation avec pull destruction
+- Ejection des cartouches, shells en animation avec pull destruction
 - Bake possible ou pas ?
 - La bâtiment visitable ont des portes 
 - Amélioration de la maniabilité à la manette
 - ajout de grenades et de mines
+- Indicateur plus visuel du texte quand on tue un ennemi, préférable au milieu de l'ecran
+- animation et son de rechargement
