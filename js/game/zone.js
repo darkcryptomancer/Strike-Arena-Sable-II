@@ -5,17 +5,57 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { ZONE_CONFIG } from '../core/config.js';
 import { $ } from '../ui/dom.js';
 
+// Texture de la paroi de gaz : dégradé vertical (dense en bas, évanescent en
+// haut) + volutes, répétée horizontalement autour du cercle.
+function makeGasWallTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, 'rgba(150,255,165,0)');
+  grad.addColorStop(0.55, 'rgba(130,240,150,0.4)');
+  grad.addColorStop(0.85, 'rgba(120,235,145,0.8)');
+  grad.addColorStop(1, 'rgba(170,255,185,0.98)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 256);
+  // Volutes verticales plus ou moins lumineuses
+  for (let i = 0; i < 80; i++) {
+    const x = Math.random() * 128;
+    const y = Math.random() * 256;
+    const h = 20 + Math.random() * 100;
+    const a = 0.04 + Math.random() * 0.1;
+    const streak = ctx.createLinearGradient(0, y, 0, y + h);
+    streak.addColorStop(0, 'rgba(185,255,195,0)');
+    streak.addColorStop(0.5, `rgba(185,255,195,${a})`);
+    streak.addColorStop(1, 'rgba(185,255,195,0)');
+    ctx.fillStyle = streak;
+    ctx.fillRect(x, y, 1 + Math.random() * 2, h);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(8, 1);
+  tex.flipY = false; // le haut de la texture correspond au haut de la paroi
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // Crée (une seule fois) les visuels de la zone.
 StrikeArenaGame.prototype._initGasMeshes = function () {
   if (this.gasWall) return;
   const wallGeo = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true);
   wallGeo.translate(0, 0.5, 0); // base à y = 0
+
+  // Paroi principale : texture dégradée, assez opaque pour lire un vrai mur
+  this.gasWallTexture = makeGasWallTexture();
   this.gasWall = new THREE.Mesh(
     wallGeo,
     new THREE.MeshBasicMaterial({
-      color: 0x7ad982,
+      map: this.gasWallTexture,
+      color: 0xb8ffc0,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.62,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
@@ -24,7 +64,23 @@ StrikeArenaGame.prototype._initGasMeshes = function () {
   this.gasWall.renderOrder = 3;
   this.scene.add(this.gasWall);
 
-  const ringGeo = new THREE.RingGeometry(0.96, 1, 96);
+  // Halo extérieur additif : épaisseur lumineuse visible de loin
+  this.gasGlow = new THREE.Mesh(
+    wallGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x8dff9a,
+      transparent: true,
+      opacity: 0.16,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  this.gasGlow.frustumCulled = false;
+  this.gasGlow.renderOrder = 2;
+  this.scene.add(this.gasGlow);
+
+  const ringGeo = new THREE.RingGeometry(0.955, 1, 96);
   ringGeo.rotateX(-Math.PI / 2);
   this.gasRing = new THREE.Mesh(
     ringGeo,
@@ -36,13 +92,14 @@ StrikeArenaGame.prototype._initGasMeshes = function () {
       side: THREE.DoubleSide,
     })
   );
-  this.gasRing.renderOrder = 3;
+  this.gasRing.renderOrder = 4;
   this.scene.add(this.gasRing);
 };
 
 StrikeArenaGame.prototype._hideGasZone = function () {
   this.zone = null;
   if (this.gasWall) this.gasWall.visible = false;
+  if (this.gasGlow) this.gasGlow.visible = false;
   if (this.gasRing) this.gasRing.visible = false;
   this._gasCoughTimer = 0;
   const overlay = $('gas-overlay');
@@ -71,9 +128,11 @@ StrikeArenaGame.prototype._startGasZone = function () {
   this.zone.fromCenter.copy(this.zone.center);
   this.zone.targetCenter.copy(this.zone.center);
   this.gasWall.visible = true;
+  if (this.gasGlow) this.gasGlow.visible = true;
   this.gasRing.visible = true;
   this._gasOverlay = 0;
   this._gasCoughTimer = 0;
+  this._gasTime = 0;
   this._updateGasVisuals();
 };
 
@@ -88,13 +147,30 @@ StrikeArenaGame.prototype._clampZoneCenter = function (c, radius) {
   c.z = clamp(c.z, b.minZ, b.maxZ);
 };
 
-StrikeArenaGame.prototype._updateGasVisuals = function () {
+StrikeArenaGame.prototype._updateGasVisuals = function (dt = 0) {
   const z = this.zone;
   if (!z || !this.gasWall) return;
+  this._gasTime = (this._gasTime || 0) + dt;
+
+  // Mur de gaz animé : paroi texturée + halo, à l'échelle du cercle
   this.gasWall.position.set(z.center.x, 0, z.center.z);
   this.gasWall.scale.set(z.radius, 120, z.radius);
+  this.gasWall.material.opacity = 0.6 + Math.sin(this._gasTime * 2.1) * 0.06;
+  if (this.gasGlow) {
+    this.gasGlow.position.copy(this.gasWall.position);
+    this.gasGlow.scale.set(z.radius * 1.035, 120, z.radius * 1.035);
+    this.gasGlow.material.opacity = 0.13 + Math.sin(this._gasTime * 1.7) * 0.05;
+  }
+  if (this.gasWallTexture) {
+    // Densité de volutes constante quelle que soit la taille du cercle
+    this.gasWallTexture.repeat.x = Math.max(8, z.radius * 0.25);
+    this.gasWallTexture.offset.x = (this._gasTime * 0.012) % 1;
+    this.gasWallTexture.offset.y = Math.sin(this._gasTime * 0.35) * 0.015;
+  }
+
   this.gasRing.position.set(z.center.x, 0.07, z.center.z);
   this.gasRing.scale.set(z.radius, 1, z.radius);
+  this.gasRing.material.opacity = 0.85 + Math.sin(this._gasTime * 3) * 0.12;
 
   const p = this.player;
   const outside = p.alive && Math.hypot(p.pos.x - z.center.x, p.pos.z - z.center.z) > z.radius;
@@ -169,7 +245,7 @@ StrikeArenaGame.prototype._updateGas = function (dt) {
     }
   }
 
-  this._updateGasVisuals();
+  this._updateGasVisuals(dt);
 
   // Toux périodique tant que le joueur est vivant dans le gaz
   const p = this.player;
