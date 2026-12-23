@@ -296,6 +296,32 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       }
     }
     if (!p.alive) {
+      this.audio.stopTacSprintLoop();
+      // Killcam : point de vue du tueur pendant quelques secondes, puis fin
+      // de partie (BR) ou passage au coéquipier / autre bot (Duo).
+      if (this.killCamTimer > 0) {
+        this.killCamTimer = Math.max(0, this.killCamTimer - dt);
+        if (this.killCamTimer === 0) {
+          this.killCamMode = false;
+          this._disposeKillCamCorpse();
+          if (this.mode === 'duo') {
+            const mate = this.bots.find((b) => b.alive && b.squadId === p.squadId);
+            if (mate) this.spectateBot = mate;
+          }
+          this._checkRoundEnd();
+        }
+      }
+      // Cadavre du joueur : chute animée pendant la killcam
+      const corpse = this.killCamCorpse;
+      if (corpse) {
+        if (corpse.mixer) corpse.mixer.update(dt);
+        if (!corpse.actions.Death) {
+          corpse.deathTimer += dt;
+          const k = Math.min(1, corpse.deathTimer / 0.5);
+          corpse.group.rotation.x = -k * (Math.PI / 2);
+          corpse.group.position.y = corpse.pos.y + Math.sin(k * Math.PI) * 0.12;
+        }
+      }
       // Caméra spectateur / Killcam
       if (!this.spectateBot || !this.spectateBot.alive) {
         this.spectateBot = this.bots.find((b) => this._isAllyActor(b, p) && b.alive) || this.bots.find((b) => b.alive) || null;
@@ -303,16 +329,34 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       }
       if (this.spectateBot) {
         if (this.killCamMode) {
-          // Killcam perspective (POV)
+          // Killcam façon Warzone : caméra épaule à l'extérieur du tueur (jamais
+          // dans le modèle), orientée le long de sa visée.
           const eyePos = this.spectateBot.getEyePos();
           const pitch = this.spectateBot.pitch ?? 0;
           const yaw = this.spectateBot.yaw;
 
           if (Number.isFinite(eyePos.x) && Number.isFinite(eyePos.y) && Number.isFinite(eyePos.z) &&
             Number.isFinite(pitch) && Number.isFinite(yaw)) {
-            this.camera.position.copy(eyePos);
-            // Le modèle du bot regarde vers +Z (yaw), la caméra Three.js regarde vers -Z
-            this.camera.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
+            const fx = Math.sin(yaw);
+            const fz = Math.cos(yaw);
+            const rx = Math.cos(yaw);
+            const rz = -Math.sin(yaw);
+            // Recul derrière le tueur, sans traverser un mur
+            const backDir = new THREE.Vector3(-fx, 0, -fz);
+            const free = this.map.raycastColliders(eyePos, backDir, 3.4);
+            const back = Math.max(1.1, Math.min(3.4, free - 0.3));
+            this.camera.position.set(
+              eyePos.x - fx * back + rx * 0.6,
+              eyePos.y + 0.55,
+              eyePos.z - fz * back + rz * 0.6
+            );
+            // Regarde le long de la visée du tueur (pitch inclus)
+            const look = new THREE.Vector3(
+              fx * Math.cos(pitch),
+              Math.sin(pitch),
+              fz * Math.cos(pitch)
+            ).multiplyScalar(14).add(eyePos);
+            this.camera.lookAt(look);
           } else {
             // Données du tueur invalides, fallback spectateur 3ème personne
             this.killCamMode = false;
@@ -585,6 +629,10 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     }
     p.tacticalSprint = p.tacSprintActive && isMoving && forwardInput && !p.crouching && !p.walking && !p.ads;
     p.sprinting = !p.tacticalSprint && isMoving && forwardInput && !p.crouching && !p.walking && !p.ads && (shiftHeld || padSprint);
+
+    // Souffle de course pendant le sprint tactique
+    if (p.tacticalSprint) this.audio.startTacSprintLoop(0.7);
+    else this.audio.stopTacSprintLoop();
 
     let speed;
     if (p.crouching) speed = GAME_CONFIG.crouchSpeed;

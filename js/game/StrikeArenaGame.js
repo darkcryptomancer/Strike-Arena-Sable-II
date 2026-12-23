@@ -68,6 +68,8 @@ export class StrikeArenaGame {
     this.stepDist = 0;
     this.spectateBot = null;
     this.killCamMode = false;
+    this.killCamTimer = 0;
+    this.killCamCorpse = null;
     this.mapOpen = false;
     this._playerSpeed = 0; // vitesse horizontale du joueur (évasion des tirs de bots)
 
@@ -355,6 +357,7 @@ StrikeArenaGame.prototype._loop = function (now) {
         this._updateHUD();
       }
     } else {
+      this.audio.stopTacSprintLoop();
       this._handleGamepadMenus(dt);
     }
 

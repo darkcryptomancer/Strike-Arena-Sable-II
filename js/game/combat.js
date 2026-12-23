@@ -6,6 +6,8 @@ import { GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { tr } from '../core/i18n.js';
 import { mat } from '../entities/weapons/helpers.js';
 import { characterVoiceKind } from '../entities/bots/constants.js';
+import { BotAgent } from '../entities/bots/index.js';
+import { ITEM_BY_ID } from '../core/profile.js';
 
 StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (this.phase !== 'live') return;
@@ -391,6 +393,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     }
 
     if (victim.isPlayer) {
+      this.audio.playPlayerDeath();
       this.viewModel.setVisible(false);
       this.player.scoped = false;
       this.player.ads = false;
@@ -399,7 +402,22 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       $('scope-overlay').classList.add('hidden');
       $('crosshair').classList.add('hidden');
 
-      if (this.mode === 'duo') {
+      // Killcam (Battle Royale / Duo) : bref point de vue du tueur avant la fin
+      // de partie ou le passage au spectateur.
+      const killerBot = this._isBRMode() && killer && !killer.isPlayer && killer.alive ? killer : null;
+      if (this._isBRMode()) {
+        this.killCamMode = !!killerBot;
+        this.killCamTimer = killerBot ? GAME_CONFIG.killCamTime : 0;
+        // On a pu mourir en visée ou à la lunette : la killcam repart en FOV normal
+        this.camera.fov = 72;
+        this.camera.updateProjectionMatrix();
+      }
+
+      if (killerBot) {
+        this._spawnKillCamCorpse();
+        this.spectateBot = killerBot;
+        this._showBanner('KILLCAM', `Éliminé par ${killer.name}`, 2.4);
+      } else if (this.mode === 'duo') {
         // Duo : si le coéquipier est encore en vie, on le suit en spectateur
         const mate = this.bots.find((b) => b.alive && b.squadId === this.player.squadId);
         this.killCamMode = false;
@@ -424,6 +442,51 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     }
 
     this._checkRoundEnd();
+  };
+
+// Cadavre du joueur visible pendant la killcam : un personnage animé (chute /
+// clip Death) placé à l'endroit de la mort, avec l'apparence de l'opérateur équipé.
+StrikeArenaGame.prototype._spawnKillCamCorpse = function () {
+    this._disposeKillCamCorpse();
+    const p = this.player;
+    const opId = this.profile?.equippedOf?.('operator');
+    const variant = opId ? ITEM_BY_ID.get(opId)?.variant : null;
+    try {
+      const corpse = new BotAgent(
+        9999,
+        this.profile?.data?.name || 'Opérateur',
+        'BR',
+        this.scene,
+        this.map,
+        this.difficulty,
+        this.textures,
+        this.models,
+        this.modelAnimations,
+        null,
+        variant || null
+      );
+      corpse.pos.set(p.pos.x, p.pos.y, p.pos.z);
+      // Le modèle bot regarde vers +Z ; la caméra du joueur regarde vers -Z
+      corpse.yaw = p.yaw + Math.PI;
+      corpse.group.position.copy(corpse.pos);
+      corpse.group.rotation.set(0, corpse.yaw, 0);
+      corpse.die();
+      this.killCamCorpse = corpse;
+    } catch {
+      this.killCamCorpse = null;
+    }
+  };
+
+StrikeArenaGame.prototype._disposeKillCamCorpse = function () {
+    const corpse = this.killCamCorpse;
+    if (!corpse) return;
+    this.killCamCorpse = null;
+    try {
+      corpse.mixer?.stopAllAction();
+      corpse.dispose();
+    } catch {
+      // déjà retiré de la scène
+    }
   };
 
 // Récompenses de carrière : crédits et XP du profil persistant

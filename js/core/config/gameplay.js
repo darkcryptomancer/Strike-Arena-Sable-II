@@ -19,6 +19,7 @@ export const GAME_CONFIG = {
   brBotCount: 30, // nombre de bots en Battle Royale FFA
   duoTeams: 15, // Battle Royale Duo : nombre total de binômes (vous + votre coéquipier bot inclus)
   brCalmTime: 30, // trêve après le largage : les bots se dispersent avant de s'entretuer
+  killCamTime: 4.0, // killcam Battle Royale : durée du point de vue du tueur après votre mort
   playerEyeHeight: 1.65,
   playerCrouchEyeHeight: 1.12,
   playerRadius: 0.42,

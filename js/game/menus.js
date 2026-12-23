@@ -181,6 +181,9 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     this._clearLoot();
     this.allActors = [this.player];
     this.spectateBot = null;
+    this.killCamMode = false;
+    this.killCamTimer = 0;
+    this._disposeKillCamCorpse();
     this.bombState.mesh.visible = false;
     $('hud').classList.add('hidden');
     $('action-prompt').classList.add('hidden');

@@ -8,6 +8,7 @@ StrikeArenaGame.prototype._toggleTacMap = function (open) {
   const want = typeof open === 'boolean' ? open : !this.mapOpen;
   if (want === this.mapOpen) return;
   if (want && this.screen !== 'playing') return;
+  if (want) this.audio.stopTacSprintLoop();
   this.mapOpen = want;
   const overlay = $('map-overlay');
   if (overlay) overlay.classList.toggle('hidden', !want);

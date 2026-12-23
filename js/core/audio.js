@@ -20,6 +20,8 @@ const SFX_URLS = {
   parachute_opened: 'assets/sfx/parachute_opened.wav',
   airplane_prop: 'assets/sfx/airplane_prop.wav',
   player_caugh: 'assets/sfx/player_caugh.wav',
+  player_death: 'assets/sfx/player_death.wav',
+  player_run_breath: 'assets/sfx/player_run_and_breath.wav',
   bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
   bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
   male_death: 'assets/sfx/male_death.wav',
@@ -432,10 +434,56 @@ export class AudioEngine {
     this._playTone(160, 75, 0.14, 0.28, 'sawtooth');
   }
 
+  // Mort du joueur : réplique dédiée (sample déjà fort, pas de normalisation)
+  playPlayerDeath() {
+    this.ensureContext();
+    const ok = this._playBuffer('player_death', { volume: 0.9, rate: 0.96 + Math.random() * 0.08 });
+    if (!ok) this.playHurt();
+  }
+
   // Toux du joueur exposé au gaz toxique
   playGasCough() {
     this.ensureContext();
     this._playBuffer('player_caugh', { volume: 0.68, rate: 0.95 + Math.random() * 0.1 });
+  }
+
+  // Souffle de course : boucle pendant le sprint tactique
+  startTacSprintLoop(volume = 0.7) {
+    this.ensureContext();
+    if (!this.ctx || !this.buffers.player_run_breath) return;
+    if (this.tacSprintLoop) return;
+    // Le WAV fourni est très bas (pic ~0.06) : normalisation unique avant lecture
+    this._normalizedLoops ||= new Set();
+    if (!this._normalizedLoops.has('player_run_breath')) {
+      this._normalizeBuffer(this.buffers.player_run_breath, 0.5);
+      this._normalizedLoops.add('player_run_breath');
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers.player_run_breath;
+    src.loop = true;
+    const gain = this.ctx.createGain();
+    const now = this.ctx.currentTime;
+    // Fondu d'entrée court pour éviter un clic
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume), now + 0.12);
+    src.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start();
+    this.tacSprintLoop = { src, gain };
+  }
+
+  stopTacSprintLoop() {
+    if (!this.tacSprintLoop) return;
+    const { src, gain } = this.tacSprintLoop;
+    this.tacSprintLoop = null;
+    try {
+      const now = this.ctx ? this.ctx.currentTime : 0;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0.0001, now, 0.04);
+      src.stop(now + 0.2);
+    } catch {
+      // source déjà arrêtée
+    }
   }
 
   playExplosion(spatial = null) {

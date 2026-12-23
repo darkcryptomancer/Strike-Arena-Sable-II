@@ -179,6 +179,9 @@ StrikeArenaGame.prototype._startRound = function () {
     this._clearLoot();
     this._spawnLootCrates();
     this.spectateBot = null;
+    this.killCamMode = false;
+    this.killCamTimer = 0;
+    this._disposeKillCamCorpse();
     this.flashIntensity = 0;
     this.damageVignette = 0;
 
@@ -365,6 +368,8 @@ StrikeArenaGame.prototype._checkRoundEnd = function () {
 
     if (this._isBRMode()) {
       if (this.screen !== 'playing') return;
+      // Killcam en cours : la fin de partie attend la fin du point de vue du tueur
+      if (!this.player.alive && this.killCamTimer > 0) return;
       const aliveBots = this.bots.filter((b) => b.alive).length;
       if (this.mode === 'duo') {
         // Duo : victoire quand il ne reste plus qu'un binôme (forcément celui du joueur),
@@ -402,6 +407,9 @@ StrikeArenaGame.prototype._checkRoundEnd = function () {
 
 StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     if (this.screen === 'end') return;
+    this.killCamMode = false;
+    this.killCamTimer = 0;
+    this._disposeKillCamCorpse();
     const isDuo = this.mode === 'duo';
     this.announcer.say(won ? (isDuo ? 'Victoire. Dernier binôme survivant.' : 'Victoire. Dernier survivant.') : 'Éliminé.', { interrupt: true });
     this._exitLock();

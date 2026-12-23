@@ -8,7 +8,7 @@ import { ENEMY_GLB_WEAPONS } from './constants.js';
 const BOT_COLORS = [0xe4572e, 0x2e9be4, 0x7bc043, 0xf3b72f, 0xb05ad2, 0x3fbfae, 0xe05a8e, 0x8d6e4d];
 
 export class BotAgent {
-  constructor(id, name, team, scene, map, difficultyKey, textures, models, modelAnimations, squadId = null) {
+  constructor(id, name, team, scene, map, difficultyKey, textures, models, modelAnimations, squadId = null, modelVariant = null) {
     this.id = id;
     this.name = name;
     this.team = team;
@@ -22,7 +22,8 @@ export class BotAgent {
     this.currentAnim = null;
     this.tintMaterials = [];
     // Apparence variée : chaque bot reçoit un des personnages du pack
-    this.modelVariant = CHARACTER_MODEL_VARIANTS[Math.floor(Math.random() * CHARACTER_MODEL_VARIANTS.length)];
+    // (ou une variante imposée, ex. cadavre du joueur en killcam)
+    this.modelVariant = modelVariant || CHARACTER_MODEL_VARIANTS[Math.floor(Math.random() * CHARACTER_MODEL_VARIANTS.length)];
 
     this.isPlayer = false;
     this.alive = true;
