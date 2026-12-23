@@ -6,6 +6,88 @@ import { GP } from '../core/gamepad.js';
 import { UTILITY_ITEMS, WEAPONS } from '../core/config.js';
 import { t } from '../core/i18n.js';
 
+// Markup des menus injecté au chargement : index.html ne garde que l'essentiel.
+const MENUS_MARKUP = `
+  <!-- Menu Pause -->
+  <div id="pause-menu" class="overlay hidden">
+    <div class="pause-card">
+      <h2>PAUSE</h2>
+      <p class="pause-hint">Cliquez sur Reprendre pour verrouiller la souris</p>
+      <div class="audio-controls pause-audio">
+        <label class="vol-row"><span>Volume SFX</span><input id="pause-sfx-volume" type="range" min="0" max="1"
+            step="0.05" value="0.75" /></label>
+        <label class="vol-row"><span>Volume Musique</span><input id="pause-music-volume" type="range" min="0" max="1"
+            step="0.05" value="0.32" /></label>
+        <label class="vol-row"><span>Sensi. manette</span><input id="pause-gp-sens" type="range" min="0.5" max="4.5"
+            step="0.1" value="2.2" /></label>
+        <label class="vol-row check-row"><span>Aide à la visée (manette)</span><input id="pause-gp-aim-assist"
+            type="checkbox" checked /></label>
+        <label class="vol-row check-row"><span>Annonceur vocal</span><input id="pause-voice-enabled"
+            type="checkbox" checked /></label>
+        <label class="vol-row"><span>Langue</span><select id="pause-lang" class="wz-select"><option value="en">English</option><option value="fr">Français</option></select></label>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-primary">REPRENDRE</button>
+        <button id="btn-restart" class="btn-secondary">Nouvelle partie</button>
+        <button id="btn-to-menu" class="btn-secondary">Menu principal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu d'achat (touche B) -->
+  <div id="buy-menu" class="overlay hidden">
+    <div class="buy-card">
+      <div class="buy-header">
+        <div>
+          <h2>MENU D’ACHAT</h2>
+          <div id="buy-phase-note" class="buy-note">Achetez votre équipement avant la fin du temps de préparation</div>
+        </div>
+        <div class="buy-wallet">
+          <span class="wallet-label">SOLDE</span>
+          <span id="buy-money" class="wallet-val">$800</span>
+        </div>
+      </div>
+
+      <div class="buy-grid">
+        <div class="buy-col">
+          <h3>ARMES PRINCIPALES</h3>
+          <div id="buy-primary-list" class="buy-list"></div>
+        </div>
+        <div class="buy-col">
+          <h3>PISTOLETS</h3>
+          <div id="buy-pistol-list" class="buy-list"></div>
+        </div>
+        <div class="buy-col">
+          <h3>ÉQUIPEMENT &amp; GRENADES</h3>
+          <div id="buy-util-list" class="buy-list"></div>
+        </div>
+      </div>
+
+      <div class="buy-footer">
+        <span class="buy-tip">Clavier : <b>B</b> / <b>Échap</b> • Manette : <b>D-Pad</b> choisir, <b>A</b> acheter, <b>B
+            / Y</b> fermer</span>
+        <button id="btn-close-buy" class="btn-secondary small">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Crédits / Licences -->
+  <div id="credits-modal" class="overlay hidden">
+    <div class="buy-card credits-card">
+      <div class="buy-header">
+        <div>
+          <h2>CRÉDITS &amp; ASSETS LIBRES DE DROIT</h2>
+          <div class="buy-note">Toutes les textures, effets sonores et musiques proviennent de sources CC0 / Domaine
+            Public</div>
+        </div>
+        <button id="btn-close-credits" class="btn-secondary small">Fermer</button>
+      </div>
+      <div id="credits-content" class="credits-content"></div>
+    </div>
+  </div>
+`;
+document.body.insertAdjacentHTML('beforeend', MENUS_MARKUP);
+
 StrikeArenaGame.prototype._bindUI = function () {
     // Difficulté
     for (const btn of document.querySelectorAll('#diff-group .seg-btn')) {

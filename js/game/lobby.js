@@ -11,6 +11,208 @@ import {
   OPERATOR_ITEMS,
 } from '../core/profile.js';
 
+// Markup de la caserne injecté au chargement (index.html reste minimal).
+const MAIN_MENU_MARKUP = `
+  <!-- Menu principal / caserne (style Warzone) -->
+  <div id="main-menu" class="overlay hidden">
+    <div class="wz-shell">
+      <header class="wz-topbar">
+        <div class="wz-brand">
+          <span class="wz-brand-main">STRIKE ARENA</span>
+          <span class="wz-brand-sub">SABLE II</span>
+        </div>
+        <div class="wz-playerchip">
+          <div id="wz-avatar" class="wz-avatar">OP</div>
+          <div class="wz-playerinfo">
+            <div id="wz-playername" class="wz-playername">Opérateur</div>
+            <div class="wz-levelrow">
+              <span id="wz-level" class="wz-level">NIV. 1</span>
+              <div class="wz-xpbar"><div id="wz-xpfill" class="wz-xpfill"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="wz-wallet">
+          <span class="wz-coin"></span>
+          <span id="wz-coins" class="wz-coins">1 500</span>
+        </div>
+      </header>
+
+      <div class="wz-body">
+        <nav id="wz-nav" class="wz-nav">
+          <button class="wz-nav-btn active" data-tab="play"><span class="wz-nav-ico">▶</span><span>JOUER</span></button>
+          <button class="wz-nav-btn" data-tab="shop"><span class="wz-nav-ico">◈</span><span>BOUTIQUE</span></button>
+          <button class="wz-nav-btn" data-tab="armory"><span class="wz-nav-ico">⌖</span><span>ARMURERIE</span></button>
+          <button class="wz-nav-btn" data-tab="operators"><span class="wz-nav-ico">☗</span><span>OPÉRATEURS</span></button>
+          <button class="wz-nav-btn" data-tab="profile"><span class="wz-nav-ico">▣</span><span>PROFIL</span></button>
+          <button class="wz-nav-btn" data-tab="pass"><span class="wz-nav-ico">✦</span><span>PASSE DE COMBAT</span></button>
+          <button class="wz-nav-btn" data-tab="challenges"><span class="wz-nav-ico">⚑</span><span>DÉFIS</span></button>
+          <button class="wz-nav-btn" data-tab="settings"><span class="wz-nav-ico">⚙</span><span>PARAMÈTRES</span></button>
+        </nav>
+
+        <main class="wz-content">
+          <!-- JOUER -->
+          <section id="wz-tab-play" class="wz-tab">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">DÉPLOIEMENT</span>
+              <h2 class="wz-tab-title">CHOISISSEZ VOTRE OPÉRATION</h2>
+            </div>
+            <div class="wz-play-grid">
+              <div class="wz-panel">
+                <div class="wz-panel-label">MODE DE JEU</div>
+                <div class="seg-group wz-seg" id="mode-group">
+                  <button class="seg-btn active" data-mode="br">Battle Royale (FFA)</button>
+                  <button class="seg-btn" data-mode="duo">Battle Royale Duo</button>
+                </div>
+                <p id="mode-desc" class="wz-muted"></p>
+              </div>
+              <div class="wz-panel">
+                <div class="wz-panel-label">NIVEAU DES BOTS</div>
+                <div class="seg-group wz-seg" id="diff-group">
+                  <button class="seg-btn active" data-diff="easy">Recrue</button>
+                  <button class="seg-btn" data-diff="normal">Vétéran</button>
+                  <button class="seg-btn" data-diff="hard">Élite</button>
+                </div>
+                <div id="gp-status-badge" class="gp-status-badge">🎮 Aucune manette détectée (appuyez sur un bouton)</div>
+              </div>
+            </div>
+            <div class="wz-panel wz-briefing">
+              <div class="wz-panel-label">BRIEFING</div>
+              <p class="wz-muted">Carte <b>Sable II</b> : ville, plage, aéroport et collines. Les crédits gagnés en jouant servent à la boutique, aux opérateurs et au passe de combat (profil sauvegardé localement).</p>
+            </div>
+          </section>
+
+          <!-- BOUTIQUE -->
+          <section id="wz-tab-shop" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">BOUTIQUE</span>
+              <h2 class="wz-tab-title">ÉQUIPEZ-VOUS</h2>
+            </div>
+            <div id="wz-shop-filters" class="wz-filters"></div>
+            <div id="wz-shop-grid" class="wz-card-grid"></div>
+          </section>
+
+          <!-- ARMURERIE -->
+          <section id="wz-tab-armory" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">ARMURERIE</span>
+              <h2 class="wz-tab-title">ARSENAL</h2>
+            </div>
+            <div class="wz-armory">
+              <div id="wz-armory-list" class="wz-armory-list"></div>
+              <div id="wz-armory-detail" class="wz-armory-detail"></div>
+            </div>
+          </section>
+
+          <!-- OPÉRATEURS -->
+          <section id="wz-tab-operators" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">OPÉRATEURS</span>
+              <h2 class="wz-tab-title">PERSONNALISATION</h2>
+            </div>
+            <div id="wz-operators" class="wz-card-grid wz-op-grid"></div>
+          </section>
+
+          <!-- PROFIL -->
+          <section id="wz-tab-profile" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">PROFIL</span>
+              <h2 class="wz-tab-title">VOTRE CARRIÈRE</h2>
+            </div>
+            <div id="wz-profile" class="wz-profile"></div>
+          </section>
+
+          <!-- PASSE DE COMBAT -->
+          <section id="wz-tab-pass" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">PASSE DE COMBAT</span>
+              <h2 class="wz-tab-title">SAISON 01 — SABLE</h2>
+            </div>
+            <div id="wz-pass" class="wz-pass-track"></div>
+          </section>
+
+          <!-- DÉFIS -->
+          <section id="wz-tab-challenges" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">DÉFIS</span>
+              <h2 class="wz-tab-title">OBJECTIFS</h2>
+            </div>
+            <div id="wz-challenges" class="wz-challenge-list"></div>
+          </section>
+
+          <!-- PARAMÈTRES -->
+          <section id="wz-tab-settings" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">PARAMÈTRES</span>
+              <h2 class="wz-tab-title">RÉGLAGES</h2>
+            </div>
+            <div class="wz-play-grid">
+              <div class="wz-panel">
+                <div class="wz-panel-label">LANGUE</div>
+                <div class="seg-group wz-seg" id="lang-group">
+                  <button class="seg-btn" data-lang="en">English</button>
+                  <button class="seg-btn" data-lang="fr">Français</button>
+                </div>
+              </div>
+              <div class="wz-panel">
+                <div class="wz-panel-label">AUDIO</div>
+                <div class="audio-controls">
+                  <label class="vol-row"><span>SFX</span><input id="sfx-volume" type="range" min="0" max="1" step="0.05" value="0.75" /></label>
+                  <label class="vol-row"><span>Musique</span><input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.32" /></label>
+                </div>
+              </div>
+              <div class="wz-panel">
+                <div class="wz-panel-label">MANETTE &amp; VOIX</div>
+                <div class="audio-controls">
+                  <label class="vol-row"><span>Sensi. manette</span><input id="gp-sens" type="range" min="0.5" max="4.5" step="0.1" value="2.2" /></label>
+                  <label class="vol-row check-row"><span>Aide à la visée (manette)</span><input id="gp-aim-assist" type="checkbox" checked /></label>
+                  <label class="vol-row check-row"><span>Annonceur vocal</span><input id="voice-enabled" type="checkbox" checked /></label>
+                </div>
+              </div>
+            </div>
+            <div class="wz-panel wz-briefing">
+              <div class="wz-panel-label">À PROPOS</div>
+              <button id="btn-credits" class="btn-secondary">Crédits &amp; assets libres de droit</button>
+              <p class="wz-muted">Profil, crédits et achats sont sauvegardés dans votre navigateur (localStorage).</p>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="wz-footer">
+        <div class="controls-strip wz-controls">
+          <span><b>ZQSD / Stick G</b> Déplacement</span>
+          <span><b>Shift / L3</b> Sprint</span>
+          <span><b>Souris / Stick D</b> Visée</span>
+          <span><b>RT / Clic G</b> Tir</span>
+          <span><b>LT / Clic D</b> Viser</span>
+          <span><b>V</b> Plaque d'armure</span>
+          <span><b>X / R,E</b> Recharger &amp; C4</span>
+          <span><b>M / R3</b> Carte</span>
+        </div>
+        <button id="btn-play" class="wz-deploy">DÉPLOYER</button>
+      </footer>
+
+      <!-- Stand de tir (armurerie) -->
+      <div id="wz-range-overlay" class="wz-range-overlay hidden">
+        <div class="wz-range-head">
+          <div id="wz-range-title" class="wz-range-title">STAND DE TIR</div>
+          <div class="wz-range-stats">
+            <span>TEMPS <b id="wz-range-time">30</b></span>
+            <span>SCORE <b id="wz-range-score">0</b></span>
+            <span>MUNITIONS <b id="wz-range-ammo">30</b></span>
+          </div>
+        </div>
+        <canvas id="wz-range-canvas" width="920" height="460"></canvas>
+        <div class="wz-range-foot">
+          <span id="wz-range-hint" class="wz-muted">Clic gauche : tirer • R : recharger • Échap : quitter</span>
+          <button id="wz-range-close" class="wz-mini-btn ghost">QUITTER</button>
+        </div>
+      </div>
+    </div>
+  </div>
+`;
+document.body.insertAdjacentHTML('beforeend', MAIN_MENU_MARKUP);
+
 const ARMORY_IDS = [...WEAPON_IDS, 'knife'];
 const fmtCoins = (n) => Math.round(n).toLocaleString('fr-FR');
 const barPct = (v, max) => `${Math.max(5, Math.min(100, (v / max) * 100))}%`;

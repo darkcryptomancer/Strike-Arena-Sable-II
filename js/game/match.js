@@ -6,6 +6,23 @@ import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../co
 import { BotAgent } from '../entities/bots/index.js';
 import { t } from '../core/i18n.js';
 
+// Écran de fin de match injecté au chargement (index.html reste minimal).
+const MATCH_END_MARKUP = `
+  <div id="match-end" class="overlay hidden">
+    <div class="pause-card match-end-card">
+      <div id="me-kicker" class="brand-kicker">FIN DE MATCH</div>
+      <h2 id="me-title">VICTOIRE</h2>
+      <div id="me-score" class="me-score">5 — 2</div>
+      <div id="me-stats" class="me-stats"></div>
+      <div class="pause-actions">
+        <button id="btn-rematch" class="btn-primary">REJOUER</button>
+        <button id="btn-end-menu" class="btn-secondary">Menu principal</button>
+      </div>
+    </div>
+  </div>
+`;
+document.body.insertAdjacentHTML('beforeend', MATCH_END_MARKUP);
+
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.lastStartedWithGamepad = fromGamepad;
     this.audio.ensureContext();

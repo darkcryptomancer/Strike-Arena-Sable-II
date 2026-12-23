@@ -1,4 +1,5 @@
 // Moteur du jeu Strike Arena : Sable II
+import '../ui/markup.js';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import './menus.js';
 import './match.js';

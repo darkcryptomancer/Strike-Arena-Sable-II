@@ -4,6 +4,21 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { GP } from '../core/gamepad.js';
 import { $ } from '../ui/dom.js';
 
+// Carte tactique injectée au chargement (index.html reste minimal).
+const TACMAP_MARKUP = `
+  <div id="map-overlay" class="overlay hidden">
+    <div class="map-card">
+      <div class="map-head">
+        <span class="map-title">SABLE II</span>
+        <span id="map-zone-info" class="map-zone-info"></span>
+        <span class="map-close">[M] / [R3] Fermer</span>
+      </div>
+      <canvas id="map-canvas" width="720" height="720"></canvas>
+    </div>
+  </div>
+`;
+document.body.insertAdjacentHTML('beforeend', TACMAP_MARKUP);
+
 StrikeArenaGame.prototype._toggleTacMap = function (open) {
   const want = typeof open === 'boolean' ? open : !this.mapOpen;
   if (want === this.mapOpen) return;
