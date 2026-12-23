@@ -238,6 +238,14 @@ export class AudioEngine {
       gainNode.gain.exponentialRampToValueAtTime(0.001, startAt + opts.duration);
       src.start(startAt);
       src.stop(startAt + opts.duration + 0.02);
+    } else if (opts.fadeOut) {
+      // Lecture complète du sample, avec un fondu uniquement sur la fin
+      const endAt = startAt + src.buffer.duration / src.playbackRate.value;
+      gainNode.gain.setValueAtTime(volume, startAt);
+      gainNode.gain.setValueAtTime(volume, Math.max(startAt, endAt - opts.fadeOut));
+      gainNode.gain.exponentialRampToValueAtTime(0.001, endAt);
+      src.start(startAt);
+      src.stop(endAt + 0.02);
     } else {
       src.start(startAt);
     }
@@ -373,7 +381,7 @@ export class AudioEngine {
           this._normalizedShots.add(soundType);
         }
       }
-      const ok = this._playBuffer(soundType, { volume: 1.0, rate: jitter, pan, filterFreq, duration: 0.4 });
+      const ok = this._playBuffer(soundType, { volume: 0.85, rate: jitter, pan, filterFreq, fadeOut: 0.12 });
       if (!ok) this._playNoiseBurst(0.14, 1300, baseVol * 0.55, pan);
     }
   }
@@ -459,7 +467,7 @@ export class AudioEngine {
       this._normalizedLoops.add('player_run_breath');
     }
     const src = this.ctx.createBufferSource();
-    src.buffer = this.buffers.player_run_breath;
+    src.buffer = this._tacSprintLoopBuffer();
     src.loop = true;
     const gain = this.ctx.createGain();
     const now = this.ctx.currentTime;
@@ -470,6 +478,30 @@ export class AudioEngine {
     gain.connect(this.sfxGain);
     src.start();
     this.tacSprintLoop = { src, gain };
+  }
+
+  // Buffer bouclé du souffle : un court silence sépare deux passages, avec des
+  // fondus aux extrémités pour éviter les clics à la jonction.
+  _tacSprintLoopBuffer() {
+    if (this._tacSprintBuffer) return this._tacSprintBuffer;
+    const src = this.buffers.player_run_breath;
+    const sr = src.sampleRate;
+    const gap = Math.round(sr * 0.45);
+    const fade = Math.round(sr * 0.025);
+    const buf = this.ctx.createBuffer(src.numberOfChannels, src.length + gap, sr);
+    for (let c = 0; c < src.numberOfChannels; c++) {
+      const from = src.getChannelData(c);
+      const to = buf.getChannelData(c);
+      to.set(from);
+      for (let i = 0; i < fade; i++) {
+        const k = i / fade;
+        to[i] *= k; // fondu d'entrée
+        to[src.length - 1 - i] *= k; // fondu de sortie
+      }
+      // La fin du buffer reste à zéro : c'est la latence entre deux passages
+    }
+    this._tacSprintBuffer = buf;
+    return buf;
   }
 
   stopTacSprintLoop() {
