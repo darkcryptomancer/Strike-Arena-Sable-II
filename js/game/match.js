@@ -523,6 +523,7 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
       this.damageVignette = Math.max(0, this.damageVignette - dt * 1.9);
       $('damage-vignette').style.opacity = this.damageVignette;
     }
+    this._updateDamageDirection(dt);
 
     // Phase de round (modes Battle Royale FFA / Duo uniquement — pas de manches)
     if (this._isBRMode()) {

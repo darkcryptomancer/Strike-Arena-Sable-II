@@ -64,6 +64,8 @@ export class StrikeArenaGame {
     this.hitmarkerTimer = 0;
     this.flashIntensity = 0;
     this.damageVignette = 0;
+    this.damageDirTimer = 0;
+    this.damageDirSource = null;
     this.bannerTimer = 0;
     this.stepDist = 0;
     this.spectateBot = null;

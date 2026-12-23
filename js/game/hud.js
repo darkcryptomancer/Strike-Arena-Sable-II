@@ -143,3 +143,35 @@ StrikeArenaGame.prototype._renderScoreboard = function () {
       'sb-t-body'
     );
   };
+
+// Indicateur de direction des dégâts (demi-cercle + flèche, style Warzone) :
+// la source est mémorisée en monde et l'angle est recalculé avec la visée.
+StrikeArenaGame.prototype._showDamageDirection = function (sourcePos) {
+    if (!sourcePos) return;
+    this.damageDirSource = sourcePos.clone();
+    this.damageDirTimer = 1.15;
+    const el = $('damage-dir');
+    if (el) {
+      el.classList.remove('hidden');
+      el.style.opacity = 1;
+    }
+  };
+
+StrikeArenaGame.prototype._updateDamageDirection = function (dt) {
+    if (!(this.damageDirTimer > 0)) return;
+    this.damageDirTimer = Math.max(0, this.damageDirTimer - dt);
+    const el = $('damage-dir');
+    if (!el) return;
+    const p = this.player;
+    const s = this.damageDirSource;
+    if (s) {
+      const dx = s.x - p.pos.x;
+      const dz = s.z - p.pos.z;
+      // Repère caméra : avant = -Z tourné par yaw, droite = +X tourné par yaw
+      const fwd = -dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw);
+      const right = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw);
+      el.style.transform = `rotate(${Math.atan2(right, fwd)}rad)`;
+    }
+    el.style.opacity = Math.min(1, this.damageDirTimer / 0.7);
+    if (this.damageDirTimer === 0) el.classList.add('hidden');
+  };

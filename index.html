@@ -49,6 +49,13 @@
 
   <!-- HUD en jeu -->
   <div id="hud" class="hidden">
+    <!-- Indicateur de direction des dégâts (demi-cercle + flèche, style Warzone) -->
+    <div id="damage-dir" class="hidden">
+      <svg viewBox="0 0 240 240" aria-hidden="true">
+        <path class="dd-arc" d="M 36 120 A 84 84 0 0 1 204 120" />
+        <polygon class="dd-arrow" points="120,8 106,36 134,36" />
+      </svg>
+    </div>
     <!-- Haut : Score, Chrono, Statut -->
     <div class="hud-top">
       <div class="radar-wrap">

@@ -238,7 +238,7 @@ StrikeArenaGame.prototype._detonateGrenade = function (g) {
           const dmg = Math.round((g.blastDamage || 98) * (1 - dist / radius));
           if (a.isPlayer) {
             if (a !== g.owner && this._isAllyActor(a, g.owner)) continue;
-            this._damagePlayer(dmg, g.owner, { name: 'Grenade HE', killReward: 300 }, false);
+            this._damagePlayer(dmg, g.owner, { name: 'Grenade HE', killReward: 300 }, false, pos);
           } else if (a !== g.owner && !this._isAllyActor(a, g.owner)) {
             const killed = a.takeDamage(dmg, false);
             if (killed) this._onKill(g.owner, a, { name: 'Grenade HE', killReward: 300 }, false);
@@ -588,10 +588,12 @@ StrikeArenaGame.prototype._awardProgress = function (coins, xp) {
     if (this._refreshLobbyHeader) this._refreshLobbyHeader();
 };
 
-StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, isHead) {
+StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, isHead, sourcePos = null) {
     const p = this.player;
     if (!p.alive) return;
     p.timeSinceDamage = 0;
+    // Indicateur directionnel : d'où vient le tir
+    if (attacker && attacker !== p) this._showDamageDirection(sourcePos || attacker.pos);
     let dmg = amount;
     // Style Warzone : l'armure encaisse tout tant qu'elle n'est pas à 0
     if (p.armor > 0) {

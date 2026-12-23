@@ -234,6 +234,38 @@ body {
   transform: rotate(-45deg);
 }
 
+/* Indicateur de direction des dégâts (demi-cercle rouge + flèche) */
+#damage-dir {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+#damage-dir svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#damage-dir .dd-arc {
+  fill: none;
+  stroke: rgba(255, 48, 38, 0.9);
+  stroke-width: 9;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 30, 0.8));
+}
+
+#damage-dir .dd-arrow {
+  fill: rgba(255, 62, 48, 0.95);
+  filter: drop-shadow(0 0 6px rgba(255, 40, 30, 0.8));
+}
+
 /* HUD */
 #hud {
   position: fixed;
