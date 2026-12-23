@@ -396,6 +396,8 @@ StrikeArenaGame.prototype._landDrop = function (impact) {
   $('ammo-panel').classList.remove('hidden');
 
   this._spawnParticles(new THREE.Vector3(p.pos.x, p.pos.y + 0.2, p.pos.z), 0xc2ab84, 12, 3.5);
+  // Atterrissage en douceur sous voile : son dédié
+  if (wasCanopy) this.audio.playParachuteLanding();
 
   // Pas de dégâts sous voile ; la chute libre non freinée est punie
   if (!wasCanopy && impact > 25) {

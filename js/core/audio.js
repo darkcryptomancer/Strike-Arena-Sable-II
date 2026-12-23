@@ -18,6 +18,7 @@ const SFX_URLS = {
   step_stone_3: 'assets/sfx/step_stone_3.wav',
   open_crate: 'assets/sfx/open_crate.wav',
   parachute_opened: 'assets/sfx/parachute_opened.wav',
+  parachute_landing: 'assets/sfx/parachute_landing.wav',
   airplane_prop: 'assets/sfx/airplane_prop.wav',
   player_caugh: 'assets/sfx/player_caugh.wav',
   player_death: 'assets/sfx/player_death.wav',
@@ -716,6 +717,21 @@ export class AudioEngine {
       pan,
     });
     if (!ok) this.playParachute(true);
+  }
+
+  // Atterrissage sous parachute
+  playParachuteLanding() {
+    this.ensureContext();
+    // Sample très bas (pic ~0.13) : normalisation unique avant lecture
+    if (this.buffers.parachute_landing) {
+      this._normalizedLoops ||= new Set();
+      if (!this._normalizedLoops.has('parachute_landing')) {
+        this._normalizeBuffer(this.buffers.parachute_landing, 0.6);
+        this._normalizedLoops.add('parachute_landing');
+      }
+    }
+    const ok = this._playBuffer('parachute_landing', { volume: 0.85, rate: 0.97 + Math.random() * 0.06 });
+    if (!ok) this.playParachute(false);
   }
 
   playBuy() {
