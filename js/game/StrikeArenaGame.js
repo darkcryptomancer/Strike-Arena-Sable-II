@@ -244,7 +244,7 @@ StrikeArenaGame.prototype._createPlayerState = function () {
 
 StrikeArenaGame.prototype._initRenderer = function () {
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 800);
+    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1000);
     this.scene.add(this.camera);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
