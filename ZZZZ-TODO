@@ -1,4 +1,4 @@
-- Rendre le jeu fluide
+- Rendre le jeu encore plus fluide
 - Ombre des bots et du joueur
 - Réticule affichée lors du saut en parachute
 - dès le clic sur continuer, rendre le jeu contrôlable à la manette
@@ -7,7 +7,7 @@
 - Ajouter 3 autres map différentes
 - Système de loadout avec l'argent gagné pendant le jeu
 - des armes et munitions peuvent être par terre dans les batiments sur le sol.
-- Plus de munitions qu'on peut porter
+- Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 - Type de munition par catégorie
 - Les son des armes pareil pour le bots que pour le joueur
 - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
@@ -21,5 +21,26 @@
 - Générer les voix en français et anglais avec TTSMP3 Français : French léa    Anglais : kimberley
 - bug de collision des bots qui tremblent devant un obstacles
 - Points plus gros sur la minimap des bots les plus proches
-- 4x4 avec minimap
+- 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste)
 - Tous les fichiers audios en ogg
+- Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc
+- Réticules différents (à acheter en composant)
+- Skin d'armes à acheter dans la boutique
+- Achat de boost (2X xp, seconde vie)
+- En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
+- mise en place de glissade même pour les bots
+- Course tactique des bots
+- Gestion de montée à l'echelle à améliorer
+- on passe encore à travers certains obstacles (murs, toits, objets)
+- En cas de top un, mettre une cam des meilleurs kill de la partie du joueur en solo et duo
+- Rendre temporaire la course tactic comme warzone
+- On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
+- Vérifier si tous les sons sont bien affectés (armes, objet etc)
+- bâtiments visitable à étage avec escalier
+- bâtiment visitable avec look caserne, police, bank etc
+- pull de destruction
+- Ejection des balles, shells en animation avec pull destruction
+- Bake possible ou pas ?
+- La bâtiment visitable ont des portes 
+- Amélioration de la maniabilité à la manette
+- ajout de grenades et de mines
