@@ -85,6 +85,16 @@ TacticalMap.prototype._initMaterials = function () {
       carRust: new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.75, metalness: 0.2 }),
       carGreen: new THREE.MeshStandardMaterial({ color: 0x3f5a45, roughness: 0.5, metalness: 0.3 }),
       carGlass: new THREE.MeshStandardMaterial({ color: 0x1b242c, roughness: 0.15, metalness: 0.5 }),
+      // Vitre de fenêtre cassable (bâtiments)
+      windowGlass: new THREE.MeshStandardMaterial({
+        color: 0xaad8e6,
+        roughness: 0.08,
+        metalness: 0.2,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
       tire: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.95, metalness: 0.05 }),
       containerBlue: this._makeMat('metal_plate', 4, 1, { roughness: 0.62, metalness: 0.12, tint: 0x4f86ab, fallback: 0x4f86ab }),
       containerRed: this._makeMat('metal_plate', 4, 1, { roughness: 0.64, metalness: 0.12, tint: 0xa84b3d, fallback: 0xa84b3d }),

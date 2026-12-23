@@ -178,6 +178,7 @@ StrikeArenaGame.prototype._startRound = function () {
     this._clearTempFX();
     this._clearLoot();
     this._spawnLootCrates();
+    this.map?.restoreGlass?.();
     this.spectateBot = null;
     this.killCamMode = false;
     this.killCamTimer = 0;

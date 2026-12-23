@@ -22,6 +22,7 @@ const SFX_URLS = {
   player_caugh: 'assets/sfx/player_caugh.wav',
   player_death: 'assets/sfx/player_death.wav',
   player_jump: 'assets/sfx/player_jump.wav',
+  window_glass_broken: 'assets/sfx/window_glass_broken.wav',
   player_run_breath: 'assets/sfx/player_run_and_breath.wav',
   bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
   bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
@@ -455,6 +456,21 @@ export class AudioEngine {
     this.ensureContext();
     const ok = this._playBuffer('player_jump', { volume: 0.7, rate: 0.96 + Math.random() * 0.08 });
     if (!ok) this._playNoiseBurst(0.08, 500, 0.12, 0, 'lowpass');
+  }
+
+  // Bris d'une vitre (spatialisé si la position est fournie)
+  playGlassBreak(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 45)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const ok = this._playBuffer('window_glass_broken', {
+      volume: 0.8 * gain,
+      rate: 0.95 + Math.random() * 0.1,
+      pan,
+    });
+    if (!ok) this._playNoiseBurst(0.25, 3200, 0.4 * gain, pan, 'highpass');
   }
 
   // Toux du joueur exposé au gaz toxique

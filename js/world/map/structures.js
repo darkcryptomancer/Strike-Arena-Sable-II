@@ -59,6 +59,33 @@ TacticalMap.prototype._addBox = function (x, y, z, w, h, d, matKey, opts = {}) {
     return mesh;
   };
 
+  // Vitre cassable dans une ouverture de fenêtre : fine paroi de verre
+  // raycastable (les balles du joueur la brisent). Pas de collider : elle ne
+  // bloque ni les déplacements, ni la ligne de vue des bots.
+  TacticalMap.prototype._addWindowGlass = function (x, y, z, w, h, d) {
+    if (h <= 0.05 || Math.max(w, d) <= 0.05) return;
+    const mesh = new THREE.Mesh(this._unitBox, this.matCache.windowGlass);
+    mesh.scale.set(w, h, d);
+    mesh.position.set(x, y + h * 0.5, z);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.userData.breakable = 'glass';
+    mesh.userData.surface = 'glass';
+    this.group.add(mesh);
+    this.shootMeshes.push(mesh);
+    (this.glassPanes ||= []).push(mesh);
+    return mesh;
+  };
+
+  // Remet toutes les vitres en place (nouvelle partie / nouveau round)
+  TacticalMap.prototype.restoreGlass = function () {
+    for (const mesh of this.glassPanes || []) {
+      mesh.userData.broken = false;
+      if (!mesh.parent) this.group.add(mesh);
+      if (!this.shootMeshes.includes(mesh)) this.shootMeshes.push(mesh);
+    }
+  };
+
   // Mur le long de X (centré en z), avec ouvertures de portes / fenêtres
 TacticalMap.prototype._addWallX = function (z, xCenter, length, height, thickness, matKey, openings = [], opts = {}) {
     const x0 = xCenter - length / 2;
@@ -78,6 +105,7 @@ TacticalMap.prototype._addWallX = function (z, xCenter, length, height, thicknes
         // Appui de fenêtre décoratif
         if (bottom > 0.3) {
           this._addBox(op.at, bottom - 0.07, z, b - a + 0.26, 0.1, thickness + 0.18, 'trim', { collide: false, shootable: false, radar: false, castShadow: false });
+          this._addWindowGlass((a + b) / 2, bottom, z, b - a, top - bottom, 0.05);
         }
       }
       if (top < height - 0.04) {
@@ -108,6 +136,7 @@ TacticalMap.prototype._addWallZ = function (x, zCenter, length, height, thicknes
         this._addBox(x, 0, op.at, thickness, bottom, b - a, matKey, opts);
         if (bottom > 0.3) {
           this._addBox(x, bottom - 0.07, op.at, thickness + 0.18, 0.1, b - a + 0.26, 'trim', { collide: false, shootable: false, radar: false, castShadow: false });
+          this._addWindowGlass(x, bottom, (a + b) / 2, 0.05, top - bottom, b - a);
         }
       }
       if (top < height - 0.04) {

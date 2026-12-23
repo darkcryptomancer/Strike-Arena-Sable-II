@@ -33,6 +33,11 @@ TacticalMap.prototype._bakeStatic = function () {
         skipped.push(mesh);
         continue;
       }
+      // Objets cassables (vitres) : jamais fusionnés, il faut pouvoir les retirer un par un
+      if (mesh.userData?.breakable) {
+        skipped.push(mesh);
+        continue;
+      }
       const geo = mesh.geometry;
       if (!geo || !geo.attributes || !geo.attributes.position) {
         skipped.push(mesh);

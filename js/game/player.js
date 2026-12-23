@@ -77,6 +77,35 @@ StrikeArenaGame.prototype._startMantle = function (ledge) {
     this.audio.playFootstep('stone', null, 0.5);
   };
 
+// Plafonne la hauteur du joueur sous le linteau quand il saute à travers une
+// fenêtre : sans ça, la tête tape le mur au-dessus et le mouvement est ralenti.
+StrikeArenaGame.prototype._clampWindowHeight = function (p) {
+    const panes = this.map?.glassPanes;
+    if (!panes) return;
+    const r = GAME_CONFIG.playerRadius + 0.2;
+    const h = p.crouching ? 1.26 : GAME_CONFIG.playerHeight;
+    for (const mesh of panes) {
+      const hx = mesh.scale.x * 0.5;
+      const hy = mesh.scale.y * 0.5;
+      const hz = mesh.scale.z * 0.5;
+      const x = mesh.position.x;
+      const y = mesh.position.y;
+      const z = mesh.position.z;
+      if (p.pos.x + r < x - hx || p.pos.x - r > x + hx) continue;
+      if (p.pos.z + r < z - hz || p.pos.z - r > z + hz) continue;
+      if (p.pos.y + h <= y - hy) continue; // sous la fenêtre
+      const top = y + hy;
+      if (p.pos.y > top + 0.3) continue; // au-dessus (toit)
+      const allowed = top - h - 0.06;
+      // On ne rabat le joueur que s'il est proche du plafond de l'ouverture
+      // (évite de le téléporter vers le bas s'il tombe depuis le toit).
+      if (p.pos.y > allowed && p.pos.y - allowed < 0.7) {
+        p.pos.y = allowed;
+        if (p.velY > 0) p.velY = 0;
+      }
+    }
+  };
+
 StrikeArenaGame.prototype._equipWeapon = function (id) {
     if (id === 'he' && this.player.heCount <= 0) return;
     if (id === 'flash' && this.player.flashCount <= 0) return;
@@ -756,6 +785,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     if (p.mantleTimer <= 0 && !onLadder) {
       p.velY -= GAME_CONFIG.gravity * dt;
       p.pos.y += p.velY * dt;
+      this._clampWindowHeight(p);
       const h = p.crouching ? 1.26 : GAME_CONFIG.playerHeight;
       const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, h, p.velY);
       if (col.onGround) {
@@ -848,6 +878,9 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     } else {
       ap.classList.add('hidden');
     }
+
+    // Traversée d'une vitre : elle se casse au contact
+    this._checkGlassCollision();
 
     // Position caméra & rotation
     const eyeH = p.crouching ? GAME_CONFIG.playerCrouchEyeHeight : GAME_CONFIG.playerEyeHeight;

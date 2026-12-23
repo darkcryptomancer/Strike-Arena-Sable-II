@@ -145,6 +145,8 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
             this._onKill(p, bot, w, isHead);
           }
         }
+      } else if (hit.object.userData?.breakable === 'glass') {
+        this._breakGlass(hit.object, hit.point);
       } else if (!isMelee) {
         this._spawnBulletHole(hit.point, hit.face?.normal);
         const surface = hit.object.userData?.surface;
@@ -308,6 +310,95 @@ StrikeArenaGame.prototype._spawnParticles = function (pos, color, count, speed) 
       this.particles.push({ mesh, vel, life: 0.35 + Math.random() * 0.35, maxLife: 0.7 });
     }
   };
+
+// Vitre cassée : retirée du décor et du raycast, avec éclats animés + son
+StrikeArenaGame.prototype._breakGlass = function (mesh, point) {
+  if (mesh.userData.broken) return;
+  mesh.userData.broken = true;
+  const idx = this.map.shootMeshes.indexOf(mesh);
+  if (idx >= 0) this.map.shootMeshes.splice(idx, 1);
+  this.map.group.remove(mesh);
+  this.audio.playGlassBreak({ pos: point, ...this._getListenerInfo() });
+  this._alertBotsNear(point);
+  this._spawnGlassShards(point);
+};
+
+// Le bruit d'une vitre cassée alerte les bots proches : ils viennent voir.
+StrikeArenaGame.prototype._alertBotsNear = function (point, radius = 30) {
+  for (const b of this.bots) {
+    if (!b.alive) continue;
+    if (b.pos.distanceTo(point) > radius) continue;
+    // Ne perturbe pas un bot qui a déjà une cible visible
+    if (b.enemyTarget) continue;
+    b.lastKnownEnemyPos = point.clone();
+    b.chaseTimer = Math.max(b.chaseTimer || 0, 5);
+    b.holdTimer = 0;
+  }
+};
+
+// Traversée d'une vitre (marche, saut, mantle) : le verre se casse au contact.
+StrikeArenaGame.prototype._checkGlassCollision = function () {
+  const p = this.player;
+  const panes = this.map?.glassPanes;
+  if (!p.alive || !panes) return;
+  const r = GAME_CONFIG.playerRadius;
+  const h = p.crouching ? 1.26 : GAME_CONFIG.playerHeight;
+  for (const mesh of panes) {
+    if (mesh.userData.broken) continue;
+    const hx = mesh.scale.x * 0.5;
+    const hy = mesh.scale.y * 0.5;
+    const hz = mesh.scale.z * 0.5;
+    const x = mesh.position.x;
+    const y = mesh.position.y;
+    const z = mesh.position.z;
+    if (p.pos.x + r < x - hx || p.pos.x - r > x + hx) continue;
+    if (p.pos.z + r < z - hz || p.pos.z - r > z + hz) continue;
+    if (p.pos.y + h < y - hy || p.pos.y > y + hy) continue;
+    // Point d'impact approximatif sur la vitre (pour le son)
+    const point = new THREE.Vector3(
+      Math.max(x - hx, Math.min(p.pos.x, x + hx)),
+      Math.max(y - hy, Math.min(p.pos.y + h * 0.5, y + hy)),
+      Math.max(z - hz, Math.min(p.pos.z, z + hz))
+    );
+    this._breakGlass(mesh, point);
+  }
+};
+
+// Éclats de verre : petits morceaux projetés qui tournent et retombent
+StrikeArenaGame.prototype._spawnGlassShards = function (point) {
+  this._glassShardGeo ||= new THREE.BoxGeometry(0.1, 0.015, 0.14);
+  for (let i = 0; i < 16; i++) {
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xcdeef5,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+    });
+    const shard = new THREE.Mesh(this._glassShardGeo, material);
+    shard.position.copy(point).add(new THREE.Vector3(
+      (Math.random() - 0.5) * 0.6,
+      (Math.random() - 0.5) * 0.7,
+      (Math.random() - 0.5) * 0.6
+    ));
+    shard.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+    this.scene.add(shard);
+    this.particles.push({
+      mesh: shard,
+      vel: new THREE.Vector3(
+        (Math.random() - 0.5) * 3.6,
+        Math.random() * 2.6 + 0.6,
+        (Math.random() - 0.5) * 3.6
+      ),
+      spin: new THREE.Vector3(
+        (Math.random() - 0.5) * 12,
+        (Math.random() - 0.5) * 12,
+        (Math.random() - 0.5) * 12
+      ),
+      life: 0.7 + Math.random() * 0.5,
+      maxLife: 1.2,
+    });
+  }
+};
 
 StrikeArenaGame.prototype._triggerHitmarker = function (isHead) {
     const el = $('hitmarker');
@@ -701,6 +792,11 @@ StrikeArenaGame.prototype._updateFX = function (dt) {
       p.life -= dt;
       p.vel.y -= 14 * dt;
       p.mesh.position.addScaledVector(p.vel, dt);
+      if (p.spin) {
+        p.mesh.rotation.x += p.spin.x * dt;
+        p.mesh.rotation.y += p.spin.y * dt;
+        p.mesh.rotation.z += p.spin.z * dt;
+      }
       if (p.mesh.position.y < 0.05) {
         p.mesh.position.y = 0.05;
         p.vel.y *= -0.3;
