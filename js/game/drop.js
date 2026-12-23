@@ -92,7 +92,10 @@ StrikeArenaGame.prototype._createPlaneRide = function () {
 StrikeArenaGame.prototype._clearPlaneRide = function () {
   this._planeRide = null;
   if (this._planeMesh) this._planeMesh.visible = false;
-  if (this.audio) this.audio.stopPlaneLoop();
+  if (this.audio) {
+    this.audio.stopPlaneLoop();
+    this.audio.stopWindLoop();
+  }
 };
 
 // Démarre un largage : le joueur monte dans l'avion qui traverse la carte.
@@ -269,6 +272,10 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
     this._updatePlaneRide(dt);
     return;
   }
+
+  // Vent de chute libre : boucle tant que le parachute n'est pas ouvert
+  if (p.dropState === 'freefall') this.audio.startWindLoop();
+  else this.audio.stopWindLoop();
 
   // Altitude au-dessus du sol, mise à jour avant les entrées : sert à l'ouverture
   // automatique, au HUD et à la garde de largage volontaire.

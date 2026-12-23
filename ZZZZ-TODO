@@ -12,7 +12,6 @@
 - Les son des armes pareil pour le bots que pour le joueur
 - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
 - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
-- Ajouter le son parachute_landing.wav quand on atteri avec le parachute sur le sol
 - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
 - Pouvoir utiliser le parachute quand on est au dessus des batiment les plus haut
 - Gestion des dégats de chute
@@ -39,10 +38,10 @@
 - bâtiments visitable à étage avec escalier
 - bâtiment visitable avec look caserne, police, bank etc
 - pull de destruction
-- Ejection des cartouches, shells en animation avec pull destruction
 - Bake possible ou pas ?
 - La bâtiment visitable ont des portes 
 - Amélioration de la maniabilité à la manette
 - ajout de grenades et de mines
 - Indicateur plus visuel du texte quand on tue un ennemi, préférable au milieu de l'ecran
 - animation et son de rechargement
+- Parachuteouvert plus maniable avec acceleration quand on va en avant

@@ -19,6 +19,7 @@ const SFX_URLS = {
   open_crate: 'assets/sfx/open_crate.wav',
   parachute_opened: 'assets/sfx/parachute_opened.wav',
   parachute_landing: 'assets/sfx/parachute_landing.wav',
+  wind_loop_in_parachute: 'assets/sfx/wind_loop_in_parachute.wav',
   airplane_prop: 'assets/sfx/airplane_prop.wav',
   player_caugh: 'assets/sfx/player_caugh.wav',
   player_death: 'assets/sfx/player_death.wav',
@@ -694,6 +695,42 @@ export class AudioEngine {
       gain.gain.setTargetAtTime(0.0001, now, 0.08);
       src.stop(now + 0.4);
     } catch (e) {
+      // source déjà arrêtée
+    }
+  }
+
+  // Vent de chute libre : boucle tant que le parachute n'est pas ouvert
+  startWindLoop(volume = 0.55) {
+    this.ensureContext();
+    if (!this.ctx || !this.buffers.wind_loop_in_parachute) return;
+    if (this.windLoop) return;
+    // Sample très bas (pic ~0.085) : normalisation unique avant lecture
+    this._normalizedLoops ||= new Set();
+    if (!this._normalizedLoops.has('wind_loop_in_parachute')) {
+      this._normalizeBuffer(this.buffers.wind_loop_in_parachute, 0.4);
+      this._normalizedLoops.add('wind_loop_in_parachute');
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers.wind_loop_in_parachute;
+    src.loop = true;
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume;
+    src.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start();
+    this.windLoop = { src, gain };
+  }
+
+  stopWindLoop() {
+    if (!this.windLoop) return;
+    const { src, gain } = this.windLoop;
+    this.windLoop = null;
+    try {
+      const now = this.ctx ? this.ctx.currentTime : 0;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0.0001, now, 0.06);
+      src.stop(now + 0.3);
+    } catch {
       // source déjà arrêtée
     }
   }

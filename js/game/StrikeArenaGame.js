@@ -361,6 +361,7 @@ StrikeArenaGame.prototype._loop = function (now) {
       }
     } else {
       this.audio.stopTacSprintLoop();
+      this.audio.stopWindLoop();
       this._handleGamepadMenus(dt);
     }
 
