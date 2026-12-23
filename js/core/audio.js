@@ -21,6 +21,7 @@ const SFX_URLS = {
   airplane_prop: 'assets/sfx/airplane_prop.wav',
   player_caugh: 'assets/sfx/player_caugh.wav',
   player_death: 'assets/sfx/player_death.wav',
+  player_jump: 'assets/sfx/player_jump.wav',
   player_run_breath: 'assets/sfx/player_run_and_breath.wav',
   bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
   bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
@@ -447,6 +448,13 @@ export class AudioEngine {
     this.ensureContext();
     const ok = this._playBuffer('player_death', { volume: 0.9, rate: 0.96 + Math.random() * 0.08 });
     if (!ok) this.playHurt();
+  }
+
+  // Saut du joueur
+  playJump() {
+    this.ensureContext();
+    const ok = this._playBuffer('player_jump', { volume: 0.7, rate: 0.96 + Math.random() * 0.08 });
+    if (!ok) this._playNoiseBurst(0.08, 500, 0.12, 0, 'lowpass');
   }
 
   // Toux du joueur exposé au gaz toxique

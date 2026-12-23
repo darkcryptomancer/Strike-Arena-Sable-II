@@ -194,6 +194,7 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     } else if (e.code === 'Space' && this.player.onGround && this.phase !== 'buy') {
       this.player.velY = GAME_CONFIG.jumpVelocity;
       this.player.onGround = false;
+      this.audio.playJump();
     }
   };
 
@@ -511,6 +512,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       if (this.gamepad.pressed(GP.A) && p.onGround && this.phase !== 'buy') {
         p.velY = GAME_CONFIG.jumpVelocity;
         p.onGround = false;
+        this.audio.playJump();
       }
       if (this.gamepad.pressed(GP.B)) {
         this.gpCrouchToggle = !this.gpCrouchToggle;
