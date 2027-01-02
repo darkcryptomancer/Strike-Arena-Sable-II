@@ -797,8 +797,9 @@ func _make_operator_weapon(weapon: Dictionary, target_len: float, barrel_left: b
 	var wrapper := Node3D.new()
 	wrapper.name = "OperatorWeapon"
 	var orient := Node3D.new()
+	var is_vinish := model_path.contains("/vinish/")
 	# Canon vers la gauche (profil) ou vers la droite.
-	if model_path.contains("/vinish/"):
+	if is_vinish:
 		# Vinish : canon +Z → rotation -90° (gauche) ou +90° (droite).
 		orient.rotation.y = -PI * 0.5 if barrel_left else PI * 0.5
 	else:
@@ -810,6 +811,9 @@ func _make_operator_weapon(weapon: Dictionary, target_len: float, barrel_left: b
 	centered.position = -raw.get_center()
 	centered.add_child(gun)
 	holder.add_child(centered)
+	if weapon.has("slot") and not bool(weapon.get("has_scope", false)):
+		ViewmodelExtras.attach_holographic_sight(centered, gun, raw,
+			str(weapon.get("category", "rifle")), false)
 	orient.add_child(holder)
 	wrapper.add_child(orient)
 	_set_preview_materials(gun)
@@ -3250,7 +3254,11 @@ func _attach_weapon_model(pivot: Node3D, weapon: Dictionary) -> void:
 	centered.position = -raw.get_center()
 	centered.add_child(gun)
 	holder.add_child(centered)
-	if model_path.contains("/vinish/"):
+	var is_vinish := model_path.contains("/vinish/")
+	if weapon.has("slot") and not bool(weapon.get("has_scope", false)):
+		ViewmodelExtras.attach_holographic_sight(centered, gun, raw,
+			str(weapon.get("category", "rifle")), false)
+	if is_vinish:
 		# Profil : le canon +Z Vinish est tourné de +90° dans le pivot (pivot Y=PI).
 		var orient := Node3D.new()
 		orient.rotation.y = PI * 0.5

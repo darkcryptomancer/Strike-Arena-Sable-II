@@ -20,7 +20,7 @@ static func _is_optic_glass_material(mat: Material) -> bool:
 	if mat == null:
 		return false
 	var nm := str(mat.resource_name).to_lower()
-	return nm.contains("lens") or nm.contains("optic_glass")
+	return nm.contains("lens") or nm.contains("optic_glass") or nm == "glass"
 
 
 static func _optic_glass_material() -> StandardMaterial3D:
@@ -189,9 +189,9 @@ static func _finish_key(mesh_name: String, src: StandardMaterial3D) -> String:
 static func _gun50_style_color(part_name: String, src: Color) -> Color:
 	var nm := part_name.to_lower()
 	if nm.contains("darkwood"):
-		return Color("#6e4c35")
+		return Color("#5f4334")
 	if nm.contains("wood"):
-		return Color("#8f6648")
+		return Color("#7d5944")
 	# Métaux/polymères : on garde la teinte GLB d'origine (acier noir/gris),
 	# en neutralisant seulement les reflets bleutés trop marqués.
 	var lin := src.srgb_to_linear()
@@ -220,17 +220,19 @@ static func _gun50_style_color(part_name: String, src: Color) -> Color:
 	return src
 
 
-static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures: bool = false) -> void:
+static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures: bool = false,
+		force_layer2: bool = true) -> void:
 	if gun == null:
 		return
 	if keep_textures:
 		# Modèles Vinish : on conserve les textures/PBR d'origine (acier, polymère,
 		# bois, lunettes...), on force juste le calque 2 et le filtrage anisotrope.
-		if gun is MeshInstance3D:
+		if gun is MeshInstance3D and force_layer2:
 			(gun as MeshInstance3D).layers = 2
 		for n in gun.find_children("*", "MeshInstance3D", true, false):
 			var vmi := n as MeshInstance3D
-			vmi.layers = 2
+			if force_layer2:
+				vmi.layers = 2
 			if vmi.mesh == null:
 				continue
 			for s in range(vmi.mesh.get_surface_count()):
@@ -273,7 +275,8 @@ static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		mi.layers = 2
+		if force_layer2:
+			mi.layers = 2
 		for surf in range(mi.mesh.get_surface_count()):
 			var mat: Material = mi.get_active_material(surf)
 			if not (mat is StandardMaterial3D):
@@ -286,13 +289,172 @@ static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures
 				repl = StandardMaterial3D.new()
 				repl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				repl.albedo_color = styled
-				repl.metallic = 0.08
-				repl.roughness = 0.55
+				repl.metallic = 0.12
+				repl.roughness = 0.46
+				repl.metallic_specular = 0.45
 				repl.emission_enabled = true
 				repl.emission = styled
-				repl.emission_energy_multiplier = 0.06
+				repl.emission_energy_multiplier = 0.025
 				_wm_cache[key] = repl
 			mi.set_surface_override_material(surf, repl)
+
+
+# ===========================================================================
+# Viseur holographique (holographic-sight.glb) monté sur toutes les armes
+# sans lunette ; l'ADS s'aligne sur le centre du réticule du viseur.
+# ===========================================================================
+const HOLO_SIGHT_PATH := "res://assets/models/vinish/ammo-scopes-and-attachments/holographic-sight.glb"
+## Centre du réticule rouge dans le repère local de la racine holographic-sight.glb.
+const HOLO_RETICLE_LOCAL := Vector3(-0.0049, 0.044226, -0.005)
+## Taille physique du viseur dans le viewmodel (1.0 = dimensions GLB ~9 cm).
+const HOLO_WORLD_SCALE := 1.0
+const VIEW_PRESET_LENGTHS := {
+	"pistol": 0.42, "smg": 0.52, "shotgun": 0.82, "sniper": 0.98, "rifle": 0.86,
+}
+static var _holo_reticle_mat: StandardMaterial3D
+
+
+static func preset_length_for_category(category: String) -> float:
+	return float(VIEW_PRESET_LENGTHS.get(category, 0.86))
+
+
+## Couleur/diamètre réticule rouge émissif (toujours lisible, même en ADS).
+static func _holo_reticle_material() -> StandardMaterial3D:
+	if _holo_reticle_mat == null:
+		var m := StandardMaterial3D.new()
+		m.resource_name = "Holo_Reticle_Red"
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.10, 0.06)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = false
+		_holo_reticle_mat = m
+	return _holo_reticle_mat
+
+
+static func _prepare_holo_sight(sight: Node3D, force_layer2: bool) -> void:
+	var stack: Array = [sight]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if force_layer2:
+			mi.layers = 2
+		for s in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.get_active_material(s)
+			var nm := str(mat.resource_name).to_lower() if mat != null else ""
+			if nm.contains("glass"):
+				mi.set_surface_override_material(s, _optic_glass_material())
+				continue
+			if nm.contains("reticle"):
+				mi.set_surface_override_material(s, _holo_reticle_material())
+				continue
+			if mat is BaseMaterial3D:
+				var bm := mat as BaseMaterial3D
+				bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				bm.metallic = minf(bm.metallic, 0.35)
+				bm.roughness = maxf(bm.roughness, 0.45)
+				if not bm.emission_enabled:
+					bm.emission_enabled = true
+					bm.emission = bm.albedo_color
+					bm.emission_energy_multiplier = 0.12
+
+
+## Hauteur du dessus de l'arme en (x_target, z_center) par lancer vertical sur
+## les triangles (fiable sur les maillages low-poly à grands triangles qui
+## n'ont aucun sommet sous la mire).
+static func _scan_top_y(gun: Node3D, x_target: float, _half_x: float,
+		z_center: float, _half_z: float) -> float:
+	var best := -1e9
+	var stack: Array = [[gun, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var n: Node = item[0]
+		var px: Transform3D = item[1]
+		var local := px
+		if n is Node3D:
+			local = px * (n as Node3D).transform
+		for c in n.get_children():
+			stack.append([c, local])
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for surf in range(mi.mesh.get_surface_count()):
+			var arr: Array = mi.mesh.surface_get_arrays(surf)
+			if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+				continue
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx := PackedInt32Array()
+			if arr.size() > Mesh.ARRAY_INDEX and arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
+				idx = arr[Mesh.ARRAY_INDEX] as PackedInt32Array
+			var tri_count := (idx.size() / 3) if idx.size() > 0 else (verts.size() / 3)
+			for t in range(tri_count):
+				var i0: int = idx[t * 3] if idx.size() > 0 else t * 3
+				var i1: int = idx[t * 3 + 1] if idx.size() > 0 else t * 3 + 1
+				var i2: int = idx[t * 3 + 2] if idx.size() > 0 else t * 3 + 2
+				var a: Vector3 = local * verts[i0]
+				var b: Vector3 = local * verts[i1]
+				var c: Vector3 = local * verts[i2]
+				var x0 := a.x
+				var z0 := a.z
+				var x1 := b.x
+				var z1 := b.z
+				var x2 := c.x
+				var z2 := c.z
+				var den := (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2)
+				if absf(den) < 1e-9:
+					continue
+				var w0 := ((z1 - z2) * (x_target - x2) + (x2 - x1) * (z_center - z2)) / den
+				var w1 := ((z2 - z0) * (x_target - x2) + (x0 - x2) * (z_center - z2)) / den
+				var w2 := 1.0 - w0 - w1
+				if w0 >= -0.001 and w1 >= -0.001 and w2 >= -0.001:
+					var y := w0 * a.y + w1 * b.y + w2 * c.y
+					if y > best:
+						best = y
+	return best
+
+
+## Monte le viseur holographique sur une arme Guns50 (repère brut centré :
+## canon +X, haut +Y). `centered` contient déjà `gun` (recentré sur raw_center).
+## Retourne le nœud du viseur ou null.
+static func attach_holographic_sight(centered: Node3D, gun: Node3D, raw: AABB,
+		category: String, force_layer2: bool) -> Node3D:
+	if centered == null or gun == null or not ResourceLoader.exists(HOLO_SIGHT_PATH):
+		return null
+	var packed := load(HOLO_SIGHT_PATH) as PackedScene
+	if packed == null:
+		return null
+	var sight := packed.instantiate() as Node3D
+	if sight == null:
+		return null
+	sight.name = "HolographicSight"
+	# Même échelle relative que le viewmodel : taille GLB ~9 cm pour une arme
+	# mise à l'échelle preset_len / max_dim dans le repère gun_root.
+	var max_dim := maxf(raw.size.x, maxf(raw.size.y, raw.size.z))
+	var preset_len := preset_length_for_category(category)
+	var local_scale := HOLO_WORLD_SCALE * max_dim / maxf(0.05, preset_len)
+	# Repère brut de l'arme : canon +X, crosse -X, largeur Z. Le viseur GLB a
+	# la même orientation (visée +X, réticule face -X) : aucune rotation.
+	var length := maxf(0.05, raw.size.x)
+	var target_x := raw.position.x + raw.size.x * 0.42
+	var z_center := raw.position.z + raw.size.z * 0.5
+	var sight_len_raw := 0.088 * local_scale
+	var top_y := _scan_top_y(gun, target_x, maxf(0.5 * sight_len_raw, 0.03 * length),
+		z_center, maxf(0.5 * raw.size.z, 0.02 * max_dim))
+	if top_y < -1e8:
+		top_y = raw.end.y
+	sight.scale = Vector3.ONE * local_scale
+	sight.position = Vector3(target_x, top_y, z_center)
+	centered.add_child(sight)
+	_prepare_holo_sight(sight, force_layer2)
+	return sight
 
 
 # ===========================================================================

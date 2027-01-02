@@ -734,7 +734,9 @@ func _build_body() -> void:
 	_vm_viewport.handle_input_locally = false
 	_vm_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vm_viewport.msaa_3d = Viewport.MSAA_2X
-	_vm_viewport.world_3d = get_viewport().world_3d if get_viewport() != null else null
+	# Monde dédié au viewmodel : les lumières de la scène (soleil, intérieurs)
+	# n'éclairent pas l'arme et nos lumières dédiées n'éclairent pas le décor.
+	_vm_viewport.own_world_3d = true
 	var vp_size: Vector2i = get_viewport().size if get_viewport() != null else Vector2i(1280, 720)
 	_vm_viewport.size = Vector2i(maxi(1, vp_size.x), maxi(1, vp_size.y))
 	_vm_layer.add_child(_vm_viewport)
@@ -753,7 +755,9 @@ func _build_body() -> void:
 		get_viewport().size_changed.connect(_on_window_resized)
 	_vm_camera = Camera3D.new()
 	_vm_camera.name = "ViewmodelCamera"
-	_vm_camera.cull_mask = 2
+	# Monde isolé : calques 1+2 pour que la caméra voie aussi les lumières
+	# (VisualInstance3D calque 1 par défaut) qui éclairent l'arme (calque 2).
+	_vm_camera.cull_mask = 3
 	_vm_camera.fov = VIEWMODEL_HIP_FOV
 	_vm_camera.near = 0.05
 	_vm_camera.far = 10.0
@@ -761,8 +765,8 @@ func _build_body() -> void:
 	vm_env.background_mode = Environment.BG_CLEAR_COLOR
 	vm_env.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	vm_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	vm_env.ambient_light_color = Color(0.95, 0.94, 0.92)
-	vm_env.ambient_light_energy = 0.45
+	vm_env.ambient_light_color = Color(0.94, 0.92, 0.90)
+	vm_env.ambient_light_energy = 0.40
 	_vm_camera.environment = vm_env
 	_vm_camera.current = true
 	_vm_viewport.add_child(_vm_camera)
@@ -772,12 +776,12 @@ func _build_body() -> void:
 	var vm_fill := DirectionalLight3D.new()
 	vm_fill.name = "ViewmodelFillLight"
 	vm_fill.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
-	vm_fill.light_color = Color("#fff6ea")
-	vm_fill.light_energy = 0.35
-	vm_fill.light_specular = 0.6
+	vm_fill.light_color = Color("#fff5e6")
+	vm_fill.light_energy = 0.38
+	vm_fill.light_specular = 0.5
 	vm_fill.shadow_enabled = false
-	vm_fill.light_cull_mask = 2
-	camera.add_child(vm_fill)
+	_vm_camera.add_child(vm_fill)
+	vm_fill.transform = Transform3D(Basis.looking_at(Vector3(-0.35, -0.85, -0.42).normalized(), Vector3.UP), Vector3.ZERO)
 
 
 ## Garde le viewport du viewmodel à la résolution pixel réelle de la fenêtre
@@ -950,7 +954,10 @@ func _build_viewmodel() -> void:
 	gun_root.position = Vector3(GUN_ROOT_HIP.x * fov_comp, GUN_ROOT_HIP.y * fov_comp, GUN_ROOT_HIP.z)
 	gun_root.scale = Vector3(fov_comp, fov_comp, 1.0)
 	gun_root.rotation_order = EULER_ORDER_XYZ
-	camera.add_child(gun_root)
+	if _vm_camera != null and is_instance_valid(_vm_camera):
+		_vm_camera.add_child(gun_root)
+	else:
+		camera.add_child(gun_root)
 	_vm_anchor_local = preset_pos
 
 	gun_wrap = Node3D.new()
@@ -960,6 +967,8 @@ func _build_viewmodel() -> void:
 
 	_gun_top_y = preset_pos.y + 0.07
 	_muzzle_local = preset_pos + Vector3(0.0, 0.0, -preset_len * 0.45)
+	var has_scope := bool(weapon.get("has_scope", false))
+	var holo_sight: Node3D = null
 	var model_path: String = str(weapon.get("model", ""))
 	var is_vinish := model_path.contains("/vinish/")
 	if model_path != "" and ResourceLoader.exists(model_path):
@@ -989,6 +998,9 @@ func _build_viewmodel() -> void:
 						ViewmodelExtras.apply_simplified_weapon_materials(gun)
 					else:
 						ViewmodelExtras.apply_weapon_materials(gun, str(weapon.get("id", "")), is_vinish)
+					# Toutes les armes sans lunette reçoivent le viseur holographique.
+					if not has_scope:
+						holo_sight = ViewmodelExtras.attach_holographic_sight(centered, gun, raw, cat, true)
 					# Bouche du canon dans le repère de gun_root : rotation Y +90°
 					# (Guns50, canon +X) ou 180° (Vinish, canon +Z).
 					if is_vinish:
@@ -1007,14 +1019,17 @@ func _build_viewmodel() -> void:
 					gun.queue_free()
 
 	# Plus de bras ni de mains : l'arme seule est affichée (viewmodel simple).
-	# Pose ADS : lunette = scope HUD (modèle masqué), optique point rouge /
-	# holographique = aligné sur le centre réel du verre (Lens / Optic_Glass),
-	# mire fer = aligné sur le dessus réel de l'arme.
-	var has_scope := bool(weapon.get("has_scope", false))
+	# Pose ADS : lunette = scope HUD (modèle masqué) ; sinon le viseur
+	# holographique est monté sur toutes les armes et l'ADS s'aligne sur le
+	# centre de son réticule (repli : ancienne mire/optique du modèle).
 	var optic_kind := str(weapon.get("optic", ""))
 	if has_scope:
 		_sight_local = Vector3(preset_pos.x, _gun_top_y + 0.05, preset_pos.z + 0.06)
 		_ads_root = GUN_ROOT_ADS
+	elif holo_sight != null:
+		var holo_xf := _node_xform_in_gun_root(holo_sight)
+		_sight_local = holo_xf * ViewmodelExtras.HOLO_RETICLE_LOCAL
+		_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
 	else:
 		var lens_center := _find_optic_lens_local() if optic_kind == "red_dot" else Vector3(1e9, 1e9, 1e9)
 		if lens_center.x < 1e8:
@@ -1110,48 +1125,30 @@ func _build_viewmodel() -> void:
 	_build_viewmodel_lights()
 
 
-## Éclairage dédié à l'arme du viewmodel (façon vitrine d'armurerie) : une
+## Éclairage dédié à l'arme du viewmodel (monde isolé du SubViewport) : une
 ## lumière clé chaude au-dessus du boîtier et un contre-jour froid vers le
-## canon, masqués au calque 2 pour ne pas éclairer le décor. Ils donnent aux
-## finitions métal/polymère des reflets spéculaires nets sur les arêtes.
-## SpotLight3D et non DirectionalLight3D : en Compatibility (Godot 4.5), le
-## light_cull_mask d'une DirectionalLight3D est ignoré et ces lumières
-## éclairaient toute la scène (murs et comptoirs blancs écrasés).
+## canon. Elles donnent aux finitions métal/polymère des reflets spéculaires
+## nets sur les arêtes sans toucher au décor.
 func _build_viewmodel_lights() -> void:
 	if gun_root == null:
 		return
-	# Lumière clé : vient du haut, légèrement derrière l'épaule droite, et
-	# éclaire le dessus de l'arme (arêtes du boîtier, rail, crosse).
-	var key := SpotLight3D.new()
+	var key := DirectionalLight3D.new()
 	key.name = "ViewModelKeyLight"
 	key.transform = Transform3D(
-		Basis.looking_at(Vector3(-0.32, -1.0, -0.42).normalized(), Vector3.UP),
-		Vector3(0.48, 0.66, -0.34))
+		Basis.looking_at(Vector3(-0.35, -0.85, -0.45).normalized(), Vector3.UP), Vector3.ZERO)
 	key.light_color = Color(1.0, 0.96, 0.90)
-	key.light_energy = 0.85
+	key.light_energy = 1.00
 	key.light_specular = 0.8
-	key.spot_range = 2.6
-	key.spot_angle = 48.0
-	key.spot_angle_attenuation = 0.8
-	key.spot_attenuation = 1.0
 	key.shadow_enabled = false
-	key.light_cull_mask = 2
 	gun_root.add_child(key)
-	# Contre-jour froid venant de l'avant-gauche : lèche les arêtes face caméra.
-	var rim := SpotLight3D.new()
+	var rim := DirectionalLight3D.new()
 	rim.name = "ViewModelRimLight"
 	rim.transform = Transform3D(
-		Basis.looking_at(Vector3(0.55, -0.45, 1.0).normalized(), Vector3.UP),
-		Vector3(-0.20, 0.13, -1.43))
-	rim.light_color = Color(0.75, 0.82, 0.95)
-	rim.light_energy = 0.22
-	rim.light_specular = 0.8
-	rim.spot_range = 3.0
-	rim.spot_angle = 52.0
-	rim.spot_angle_attenuation = 0.8
-	rim.spot_attenuation = 1.0
+		Basis.looking_at(Vector3(0.55, -0.30, -0.75).normalized(), Vector3.UP), Vector3.ZERO)
+	rim.light_color = Color(0.72, 0.80, 0.96)
+	rim.light_energy = 0.30
+	rim.light_specular = 0.7
 	rim.shadow_enabled = false
-	rim.light_cull_mask = 2
 	gun_root.add_child(rim)
 
 
@@ -3040,6 +3037,17 @@ func get_viewmodel_anchor_cam_z() -> float:
 	if gun_root == null:
 		return -0.4
 	return (gun_root.transform * _vm_anchor_local).z
+
+
+## Transform d'un nœud dans le repère local de gun_root (chaîne des parents).
+func _node_xform_in_gun_root(node: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != gun_root:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf
 
 
 func _update_viewmodel(dt: float) -> void:
