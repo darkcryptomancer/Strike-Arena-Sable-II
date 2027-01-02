@@ -205,7 +205,24 @@ static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures
 					vmi.set_surface_override_material(s, _optic_glass_material())
 					continue
 				if vm is BaseMaterial3D:
-					(vm as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					var bm := vm as BaseMaterial3D
+					bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					# Les materiaux Vinish sont tres metalliques (metal=1) : sans
+					# reflets d'environnement ils sortent noirs en ADS dans la passe
+					# viewmodel. On garde les textures mais on rend l'eclairage diffus.
+					bm.metallic = minf(bm.metallic, 0.35)
+					bm.roughness = maxf(bm.roughness, 0.42)
+					# Le viewmodel est eclaire dans sa passe dediee sans reflections
+					# d'environnement : un leger auto-eclairage garde les textures
+					# lisibles (boitier, bois, polymere) au lieu d'une silhouette noire.
+					if not bm.emission_enabled:
+						bm.emission_enabled = true
+						if bm.albedo_texture != null:
+							bm.emission = Color(1.0, 1.0, 1.0)
+							bm.emission_texture = bm.albedo_texture
+						else:
+							bm.emission = bm.albedo_color
+						bm.emission_energy_multiplier = 0.18
 		return
 	var finish_id := weapon_id
 	if not WEAPON_FINISHES.has(finish_id):

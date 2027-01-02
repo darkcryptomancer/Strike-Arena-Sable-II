@@ -16,13 +16,11 @@ const GUN_VIEW_LENGTH := 0.86
 ## FOV de référence du viewmodel : l'arme garde sa place/taille écran d'origine
 ## quelle que soit la FOV choisie dans les Paramètres.
 const VIEWMODEL_BASE_FOV := 72.0
+const VIEWMODEL_HIP_FOV := 72.0
 const GUN_ROOT_HIP := Vector3(0.18, -0.15, -0.30)
 const GUN_ROOT_ADS := Vector3(0.02, -0.115, -0.32)
 const GUN_PRESET_POS := Vector3(0.14, -0.15, -0.34)
 const ADS_SIGHT_Z := -0.32
-## Œil très proche de la mire fer (crosse derrière la caméra), au lieu de 32 cm
-## comme pour une lunette : on regarde réellement à travers le cran de mire.
-const ADS_IRON_Z := -0.26
 const MOUSE_SENS_BASE := 0.0021
 const MAX_IMPACTS := 64
 const SHELL_POOL_SIZE := 36
@@ -164,7 +162,13 @@ var head: Node3D
 var camera: Camera3D
 var gun_root: Node3D
 var gun_wrap: Node3D
-var gun_arms: Node3D
+# Passe viewmodel dediee (camera FOV fixe, calque 2)
+var _vm_layer: CanvasLayer
+var _vm_container: SubViewportContainer
+var _vm_viewport: SubViewport
+var _vm_camera: Camera3D
+## Repère écran du tuner : centre de l'arme dans le repère de gun_root.
+var _vm_anchor_local := Vector3.ZERO
 var muzzle_flash: Node3D
 var flash_light: OmniLight3D
 var _muzzle_local := Vector3(0.0, 0.0, -0.4)
@@ -235,25 +239,8 @@ const TUNING_PATH := "res://data/viewmodel_tuning.json"
 func _default_tuning_raw() -> Dictionary:
 	return {
 		"schema": 1,
-		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (glisser main ou arme, clic droit = rotation main seule ou arme, Ctrl+molette/O-P = ouvrir-fermer les doigts, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme : wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg, hand_l/r_pitch/yaw/roll_deg, hand_l/r_open_deg, arm_l_offset, arm_r_offset, weapon_offset, weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads. Offsets en mètres, rotations en degrés (hand_*_roll_deg = paume haut/bas autour de l'avant-bras), open positif = ouvrir la main, null = auto. 'base' = dernier réglage sauvegardé (copié aux armes sans réglage propre quand on les édite), 'weapons' = réglages sauvegardés par arme.",
+		"_doc": "F5 recharge ce fichier pour l'arme en cours, F6 mode réglage simple de l'arme, F7 sauvegarde. Sections hip / ads séparées par arme : weapon_offset (x droite/gauche, y haut/bas, z avant/arrière), weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads (placement auto de la visée, optionnel). Offsets en mètres, rotations en degrés. 'base' = dernier réglage sauvegardé (copié aux armes sans réglage propre quand on les édite), 'weapons' = réglages sauvegardés par arme.",
 		"defaults": {
-			"arm_scale": 1.0,
-			"arm_pitch_deg": 0.0,
-			"arm_yaw_deg": 0.0,
-			"arm_roll_deg": 0.0,
-			"hand_l_pitch_deg": 0.0,
-			"hand_l_yaw_deg": 0.0,
-			"hand_l_roll_deg": 0.0,
-			"hand_l_open_deg": 0.0,
-			"hand_r_pitch_deg": 0.0,
-			"hand_r_yaw_deg": 0.0,
-			"hand_r_roll_deg": 0.0,
-			"hand_r_open_deg": 0.0,
-			"arm_l_offset": [0.0, 0.0, 0.0],
-			"arm_r_offset": [0.0, 0.0, 0.0],
-			"hold_offset": [0.0, 0.0, 0.0],
-			"wrist_r_offset": [0.0, 0.0, 0.0],
-			"wrist_l_offset": [0.0, 0.0, 0.0],
 			"weapon_offset": [0.0, 0.0, 0.0],
 			"weapon_pitch_deg": 0.0,
 			"weapon_yaw_deg": 0.0,
@@ -465,11 +452,6 @@ func _apply_weapon_tuning_state(aiming: bool) -> void:
 	var wid := str(weapon.get("id", ""))
 	var mode := "ads" if aiming else "hip"
 	_tuning_applied_mode = mode
-	var t_arm := _tuning_for(wid, mode)
-	if gun_arms != null and is_instance_valid(gun_arms) and gun_arms.has_method("apply_tuning"):
-		gun_arms.call("apply_tuning", t_arm)
-		if gun_arms.has_method("set_arms_mode"):
-			gun_arms.call("set_arms_mode", aiming)
 	# Paramètres de visée : toujours lus dans la section ADS (sight_offset,
 	# ads_sight_z, ads_fov), avec repli sur defaults / anciens réglages plats.
 	var t_ads := _tuning_for(wid, "ads")
@@ -734,14 +716,59 @@ func _build_body() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera"
 	camera.fov = UserSettings.fov
-	# Plan proche à 0,20 m : en ADS la crosse de l'arme passe derrière l'œil et
-	# traversait l'ancien plan proche (0,05 m), ce qui affichait sa section
-	# clipée comme une grande surface décalée qui masquait les textures/parties
-	# de l'arme. Les collisions du joueur gardent le décor à distance.
-	camera.near = 0.2
+	camera.near = 0.05
 	camera.far = 600.0
 	camera.current = true
+	camera.cull_mask = 1
 	head.add_child(camera)
+	# Passe viewmodel dédiée : le calque 2 (arme + bras + lumières dédiées) est
+	# rendu par une seconde caméra à FOV fixe dans un SubViewport transparent,
+	# superposé au monde et sous le HUD.
+	_vm_layer = CanvasLayer.new()
+	_vm_layer.name = "ViewmodelLayer"
+	_vm_layer.layer = 1
+	add_child(_vm_layer)
+	_vm_container = SubViewportContainer.new()
+	_vm_container.name = "ViewmodelViewportContainer"
+	_vm_container.stretch = true
+	_vm_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vm_layer.add_child(_vm_container)
+	_vm_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vm_viewport = SubViewport.new()
+	_vm_viewport.name = "ViewmodelViewport"
+	_vm_viewport.transparent_bg = true
+	_vm_viewport.handle_input_locally = false
+	_vm_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_vm_viewport.msaa_3d = Viewport.MSAA_2X
+	_vm_viewport.world_3d = get_viewport().world_3d if get_viewport() != null else null
+	_vm_container.add_child(_vm_viewport)
+	_vm_camera = Camera3D.new()
+	_vm_camera.name = "ViewmodelCamera"
+	_vm_camera.cull_mask = 2
+	_vm_camera.fov = VIEWMODEL_HIP_FOV
+	_vm_camera.near = 0.05
+	_vm_camera.far = 10.0
+	var vm_env := Environment.new()
+	vm_env.background_mode = Environment.BG_CLEAR_COLOR
+	vm_env.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	vm_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	vm_env.ambient_light_color = Color(0.86, 0.90, 0.96)
+	vm_env.ambient_light_energy = 1.0
+	_vm_camera.environment = vm_env
+	_vm_camera.current = true
+	_vm_viewport.add_child(_vm_camera)
+	_vm_camera.global_transform = camera.global_transform
+	# Remplissage camera-facing pour le viewmodel (calque 2 uniquement) : sans
+	# lumiere du monde, les faces arriere/dos des armes restaient noires en ADS.
+	var vm_fill := DirectionalLight3D.new()
+	vm_fill.name = "ViewmodelFillLight"
+	vm_fill.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
+	vm_fill.light_color = Color("#fff1dc")
+	vm_fill.light_energy = 0.9
+	vm_fill.light_specular = 0.8
+	vm_fill.shadow_enabled = false
+	vm_fill.light_cull_mask = 2
+	camera.add_child(vm_fill)
 
 
 func _view_preset(cat: String) -> Array:
@@ -756,10 +783,7 @@ func _view_preset(cat: String) -> Array:
 		"sniper": return [0.98, Vector3(0.14, -0.15, -0.36)]
 		# Fusils d'assaut (M4A1, AK-47, G3A3) : reculés vers le corps (plus à
 		# droite, plus bas, plus près) car ils avançaient trop au centre de l'écran.
-		# Fusils : remontés/légèrement recentrés en hip pour que les deux mains
-		# (poignée + carcasse) restent visibles à l'écran ; l'ADS reste centrée
-		# par _sight_local / _ads_root.
-		"rifle": return [0.86, Vector3(0.13, -0.08, -0.295)]
+		"rifle": return [0.86, Vector3(0.195, -0.20, -0.295)]
 		_: return [0.86, Vector3(0.14, -0.15, -0.34)]
 
 
@@ -909,6 +933,7 @@ func _build_viewmodel() -> void:
 	gun_root.scale = Vector3(fov_comp, fov_comp, 1.0)
 	gun_root.rotation_order = EULER_ORDER_XYZ
 	camera.add_child(gun_root)
+	_vm_anchor_local = preset_pos
 
 	gun_wrap = Node3D.new()
 	gun_wrap.name = "GunWrap"
@@ -963,10 +988,7 @@ func _build_viewmodel() -> void:
 				else:
 					gun.queue_free()
 
-	# Bras et mains du personnage Casual Man (casual-man.glb) en vue FPS :
-	# créés après le calcul de la pose ADS, ci-dessous.
-	gun_arms = null
-
+	# Plus de bras ni de mains : l'arme seule est affichée (viewmodel simple).
 	# Pose ADS : lunette = scope HUD (modèle masqué), optique point rouge /
 	# holographique = aligné sur le centre réel du verre (Lens / Optic_Glass),
 	# mire fer = aligné sur le dessus réel de l'arme.
@@ -997,11 +1019,12 @@ func _build_viewmodel() -> void:
 				best_z = preset_pos.z + 0.12
 			# Mire fer : ligne de mire réelle au sommet des mires, centrée en X
 			# sur le cran de mire arrière (pas sur le centre de l'arme) ; l'œil
-			# se place à ADS_IRON_Z derrière la mire pour voir à travers le cran
-			# et le guidon sans que la crosse ni le boîtier ne masquent l'écran.
+			# se place à ADS_SIGHT_Z (32 cm) derrière la mire pour voir à travers
+			# le cran et le guidon sans que la crosse ni le boîtier ne masquent
+			# l'écran. Aucune découpe géométrique de l'arme n'est appliquée.
 			var sight_x := _top_surface_x_center(preset_pos.x, best_z, best_top)
 			_sight_local = Vector3(sight_x, best_top, best_z)
-			_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_IRON_Z - _sight_local.z)
+			_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
 		# Réticule/viseur procédural retiré : le HUD dessine le point rouge pour
 		# les optiques red_dot et le réticule HUD reste actif pour les mires.
 
@@ -1009,21 +1032,8 @@ func _build_viewmodel() -> void:
 	_sight_local_base = _sight_local
 	_ads_root_base = _ads_root
 	_ads_scope_base = has_scope
-	if has_scope or optic_kind == "red_dot":
-		_ads_sight_z_base = ADS_SIGHT_Z
-	else:
-		_ads_sight_z_base = ADS_IRON_Z
+	_ads_sight_z_base = ADS_SIGHT_Z
 
-	# Bras et mains du personnage Casual Man en vue FPS (Arm_L / Arm_R seuls),
-	# animés avec les clips de combat (Rifle/Pistol Idle-Aim-Shoot-Reload).
-	# AABB réelle de l'arme dans le repère LOCAL de gun_root (sans la transform
-	# de gun_root elle-même) -> repères poignets (poignée / garde-main) et
-	# repère ARME du tuner exprimés dans le même repère que les bras.
-	var weapon_aabb := _combined_aabb(gun_root, gun_root.transform.affine_inverse())
-	gun_arms = ViewmodelArms.new()
-	gun_arms.name = "ViewmodelArms"
-	gun_root.add_child(gun_arms)
-	gun_arms.call("setup", cat, preset_pos, preset_len, weapon_aabb, str(weapon.get("id", "")), simple_viewmodel)
 	if tuning_mode:
 		_ensure_tuning_from_base()
 	# Applique le réglage JSON de l'arme (sections hip / ads séparées).
@@ -2482,8 +2492,6 @@ func start_reload() -> void:
 	reload_timer = float(weapon["reload_time"])
 	ads = false
 	reload_changed.emit(true)
-	if gun_arms != null and gun_arms.has_method("play_reload"):
-		gun_arms.call("play_reload", reload_timer)
 	_shell_reload_active = false
 	_shell_reload_total = 0
 	_shell_reload_done = 0
@@ -2537,8 +2545,6 @@ func _fire() -> void:
 	mag -= 1
 	fire_cooldown = float(weapon["fire_rate"])
 	ammo_changed.emit(mag, reserve)
-	if gun_arms != null and gun_arms.has_method("play_shoot"):
-		gun_arms.call("play_shoot")
 
 	# Recul inspiré de Warzone : montée verticale accumulée pendant la rafale,
 	# motif horizontal en S (dérive d'un côté puis inversion) avec jitter,
@@ -2969,11 +2975,57 @@ func _ease(x: float) -> float:
 
 ## Facteur de compensation de la FOV utilisateur pour le viewmodel.
 func _viewmodel_fov_comp() -> float:
-	var f := clampf(UserSettings.fov, 30.0, 150.0)
-	return tan(deg_to_rad(f * 0.5)) / tan(deg_to_rad(VIEWMODEL_BASE_FOV * 0.5))
+	# Le viewmodel a sa propre camera (FOV fixe 72 deg / 55 deg en ADS) : pas
+	# besoin de compenser le FOV monde ni le zoom ADS.
+	return 1.0
+
+
+func _update_viewmodel_camera() -> void:
+	if _vm_camera == null or not is_instance_valid(_vm_camera):
+		return
+	if camera != null and is_instance_valid(camera):
+		_vm_camera.global_transform = camera.global_transform
+	# FOV du viewmodel : 72° en hip (référence historique), FOV ADS de l'arme en
+	# visée (comme l'ancien rendu caméra monde) pour un cadrage cohérent.
+	_vm_camera.fov = lerpf(VIEWMODEL_HIP_FOV, clampf(_ads_fov_effective(), 15.0, 90.0), clampf(_aim_t, 0.0, 1.0))
+
+
+## Projette un point du viewmodel (repère gun_root) vers l'écran avec la caméra
+## viewmodel (FOV 64° hip / 44° ADS) : le repère du tuner tombe exactement sur
+## l'arme rendue.
+func viewmodel_to_screen(gun_local: Vector3) -> Vector2:
+	if gun_root == null or _vm_camera == null:
+		return Vector2(-1e9, -1e9)
+	var p: Vector3 = gun_root.transform * gun_local
+	if p.z >= -0.001:
+		return Vector2(-1e9, -1e9)
+	var vsize := get_viewport().get_visible_rect().size
+	var f := (vsize.y * 0.5) / tan(deg_to_rad(_vm_camera.fov) * 0.5)
+	return vsize * 0.5 + Vector2(p.x * f / -p.z, -p.y * f / -p.z)
+
+
+## Focale verticale en pixels de la caméra viewmodel (convertit un déplacement
+## souris en mètres à une profondeur donnée).
+func viewmodel_focal_px() -> float:
+	if _vm_camera == null:
+		return 1.0
+	var h := get_viewport().get_visible_rect().size.y
+	return maxf(1.0, (h * 0.5) / tan(deg_to_rad(_vm_camera.fov) * 0.5))
+
+
+func get_viewmodel_anchor_local() -> Vector3:
+	return _vm_anchor_local
+
+
+## Profondeur caméra (z local, négatif devant) du centre de l'arme.
+func get_viewmodel_anchor_cam_z() -> float:
+	if gun_root == null:
+		return -0.4
+	return (gun_root.transform * _vm_anchor_local).z
 
 
 func _update_viewmodel(dt: float) -> void:
+	_update_viewmodel_camera()
 	if gun_root == null:
 		return
 	var move_norm := 0.0
@@ -3089,11 +3141,24 @@ func _update_viewmodel(dt: float) -> void:
 		deg_to_rad(float(tw.get("weapon_pitch_deg", 0.0))),
 		deg_to_rad(float(tw.get("weapon_yaw_deg", 0.0))),
 		deg_to_rad(float(tw.get("weapon_roll_deg", 0.0))))
+	# En ADS, la rotation et l'échelle de réglage (weapon_pitch/yaw/roll_deg,
+	# weapon_scale) pivotent autour du point de mire : la mire reste alignée au
+	# centre de l'écran même si on incline/zoome l'arme pour la cadrer.
+	var pos_final := Vector3(pos.x * comp, pos.y * comp, pos.z) + w_off
+	if _aim_t > 0.0:
+		var s_base := Vector3(_sight_local.x * comp, _sight_local.y * comp, _sight_local.z)
+		var s_scaled := Vector3(_sight_local.x * comp * w_scale, _sight_local.y * comp * w_scale, _sight_local.z * w_scale)
+		var rot_w := Basis.from_euler(w_rot)
+		pos_final += (s_base - rot_w * s_scaled) * _aim_t
 	gun_root.scale = Vector3(comp * w_scale, comp * w_scale, w_scale)
-	gun_root.position = Vector3(pos.x * comp, pos.y * comp, pos.z) + w_off
+	gun_root.position = pos_final
 	gun_root.rotation = rot + w_rot
 	# Arme à lunette : le viewmodel s'efface quand la lunette HUD prend le relais
 	if bool(weapon.get("has_scope", false)) and ads and _aim_t > 0.55:
 		gun_root.visible = false
 	elif not gun_root.visible:
 		gun_root.visible = true
+
+
+
+

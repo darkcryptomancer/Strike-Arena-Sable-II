@@ -161,14 +161,9 @@ Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres 
   et à-coup de la cible ; une seule chute par cible). **Tremblement d'arme** en tir automatique soutenu (micro-vibrations
   position/rotation du viewmodel + caméra, atténuées en ADS, style Warzone).
 - **Joueur FPS** (`scripts/player/player.gd`, compléments `scripts/player/viewmodel_extras.gd`) : constantes de
-  `GAME_CONFIG`, vitesses/sprint/course tactique, glissade, accroupi, saut, ADS, viewmodel GLB Vinish (canon +Z, rot Y π, échelle = longueur / maxDim, bouche du canon calculée), **bras et mains du
-  personnage Casual Man** (`scripts/player/viewmodel_arms.gd` : seuls Arm_L / Arm_R sont affichés, attachés au gun_root pour
-  suivre ADS/recul/sway) avec **repères poignets** — les os RightHand / LeftHand sont ancrés sur la poignée et le
-  garde-main calculés depuis l'AABB réelle de l'arme et les nœuds du modèle (Magazine = poignée/puits de chargeur,
-  Fore_End = pompe), animés par les clips Rifle/Pistol Idle-Aim-Shoot-Reload de l'animation-library, **ADS centrée style
-  CoD** (optique/lunette calée sur l'axe caméra à 30 cm, FOV par arme, point rouge HUD pour les optiques, masque lunette
-  + réticule rouge pour les scopes, réticule HUD conservé pour les mires fer), verre des optiques translucide
-  (Lens / Optic_Glass, caches noirs internes retirés sur le PM à crosse pliante et le bullpup), éclair de bouche additif texturé
+  `GAME_CONFIG`, vitesses/sprint/course tactique, glissade, accroupi, saut, ADS, **armes de main pré-Vinish restaurées** (GLB Guns50 `assets/models/weapons/q-guns50-*.glb`, canon +X, rot Y 90°, échelle = longueur / maxDim, bouche du canon calculée ; les GLB Vinish restent pour les grenades, accessoires et le décor), **arme seule sans mains ni bras** (plus de `ViewmodelArms` ni de réglages de placement des mains/bras), **ADS centrée style
+  CoD** (optique/lunette calée sur l'axe caméra à 32 cm, FOV ADS de l'arme, point rouge HUD pour les optiques, masque lunette
+  + réticule rouge pour les scopes, réticule HUD conservé pour les mires fer), sans découpe géométrique de l'arme, éclair de bouche additif texturé
   (étoile 0,36 m + cœur 0,16 m face caméra, fondu 60 ms, lumière), douilles en laiton éjectées (gravité, rebond au sol,
   pool 36), impacts de balles crédibles (trou irrégulier + éclat + fissures procéduraux, poussière/éclats au point
   d'impact), **warmup anti-freeze** au chargement (matériaux des effets précompilés une fois, éclair de bouche réel et lumière
@@ -577,6 +572,16 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 La bibliothèque 3D tierce migre progressivement vers **Vinish.dev** (les 41 armes du jeu utilisent déjà les modèles Vinish) (CC BY 4.0, crédit obligatoire — voir `ASSETS_CREDITS.md`, `PLAN_MIGRATION_VINISH.md` et `data/vinish_assets.json`). Lien de soutien à l'auteur : https://vinish.dev/free-3d-models/ (bouton « Soutenir Vinish.dev » dans le lobby et le mode Création F8). Quaternius (CC0) n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 de secours.
 
 Ressources Vinish.dev repérées pour les cartes (textures de sol PBR, tuiles de terrain, arbres et fleurs animés, véhicules 4x4/bus/campers/machines, bâtiments de ferme et maisons de banlieue, moulins, shaders three.js) : **documentées uniquement, ni téléchargées ni intégrées** dans [`RESSOURCES_VINISH.md`](RESSOURCES_VINISH.md).
+
+## Viewmodel hybride (passe dédiée, arme seule, placement simple)
+
+Le viewmodel est rendu dans une **passe dédiée** : un `SubViewport` transparent avec sa propre caméra (calque 2, FOV 64° en hip / 44° en ADS), superposé au monde (calque 1) et sous le HUD. Le monde peut donc zoomer en ADS sans déformer l'arme.
+
+**Pas de mains ni de bras visibles** : l'arme seule est placée avec les gabarits historiques par famille (`_view_preset(cat)` : rifle, smg, shotgun, sniper, pistol) et le FOV viewmodel 72° en hip / FOV ADS de l'arme en visée. **Aucune découpe géométrique en ADS** : les armes ne sont plus coupées (fini le bois « transparent »). Les armes de main utilisent les modèles pré-Vinish restaurés (`assets/models/weapons/q-guns50-*.glb` + finitions tactiles `WEAPON_FINISHES`) ; les GLB Vinish restent utilisés pour les grenades, accessoires et le décor, et leur chemin matériau reste supporté.
+
+**Placement simple de l'arme (tuner F6 en arène)** : `H` bascule hip/ADS ; clic gauche + glisser déplace l'arme (gauche/droite + haut/bas), molette ou `PgUp/PgDn` avance/recule (z), flèches = gauche/droite + haut/bas, clic droit + glisser = rotation (`Ctrl` = roulis), `[` `]` = échelle, `R` = réinitialiser, `F7` sauvegarde, `F5` recharge. Chaque mode (hip / ADS) a son propre réglage par arme dans `data/viewmodel_tuning.json` (`weapon_offset`, `weapon_pitch/yaw/roll_deg`, `weapon_scale` ; `sight_offset`, `ads_sight_z`, `ads_fov` restent acceptés en ADS pour le placement auto de la visée). Aucun réglage de placement des mains/bras n'existe plus.
+
+Le **DevLab** a été supprimé : le splash ouvre de nouveau le menu principal (`scenes/main_menu.tscn`), puis le lobby/terrain d'entraînement normal.
 
 ## Banque de modèles GLB CC0 — Innerscene
 

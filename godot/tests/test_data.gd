@@ -81,7 +81,10 @@ func _run() -> void:
 			continue
 		var w: Dictionary = ws[wid]
 		var mp_w := str(w.get("model", ""))
-		_check(not seen_models.has(mp_w), "weapons : GLB en doublon '%s' (%s et %s)" % [mp_w, str(seen_models.get(mp_w, "")), wid])
+		# Les modèles pré-Vinish (Guns50) peuvent être partagés par plusieurs
+		# armes (ex. Glock 18 / 19) ; l'unicité n'est exigée que pour les GLB Vinish.
+		if mp_w.contains("/vinish/"):
+			_check(not seen_models.has(mp_w), "weapons : GLB en doublon '%s' (%s et %s)" % [mp_w, str(seen_models.get(mp_w, "")), wid])
 		seen_models[mp_w] = wid
 		var fam := str(w.get("family", ""))
 		families[fam] = int(families.get(fam, 0)) + 1
@@ -141,7 +144,7 @@ func _run() -> void:
 	# Valeurs de référence (fidélité du portage).
 	if ws.has("ar_m4a1"):
 		var m4: Dictionary = ws["ar_m4a1"]
-		_check(str(m4.get("model", "")).ends_with("vinish/weapons/assault-rifle.glb"), "ar_m4a1 : GLB Vinish attendu (assault-rifle.glb)")
+		_check(str(m4.get("model", "")).ends_with("models/weapons/q-guns50-assaultrifle2-1.glb"), "ar_m4a1 : GLB pré-Vinish restauré attendu (q-guns50-assaultrifle2-1.glb)")
 		_check(str(m4.get("shot_sound", "")).ends_with("weapons/m4a1_shot.ogg"), "ar_m4a1 : son attendu weapons/m4a1_shot.ogg")
 		_check(int(m4.get("price", 0)) == 3100, "ar_m4a1 : prix attendu 3100")
 		_check(int(m4.get("mag_size", 0)) == 30, "ar_m4a1 : chargeur attendu 30")
@@ -151,7 +154,7 @@ func _run() -> void:
 		var awp: Dictionary = ws["awp"]
 		_check(bool(awp.get("has_scope", false)), "awp : has_scope attendu vrai")
 		if ws.has("sn_700"):
-			_check(not bool(ws["sn_700"].get("has_scope", true)), "sn_700 : sniper sans lunette doit avoir has_scope=false (mire)")
+			_check(bool(ws["sn_700"].get("has_scope", false)), "sn_700 : lunette (has_scope) attendue comme avant Vinish")
 		_check(int(awp.get("mag_size", 0)) == 5, "awp : chargeur attendu 5")
 		_check(str(GameSettings.silenced_sound_for(awp)).ends_with("sniper_silenced.ogg"), "awp : silencieux sniper attendu")
 	if ws.has("glock"):

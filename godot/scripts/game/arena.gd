@@ -2476,8 +2476,8 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		str(reddot_seen), str(cross_seen), dbg_wid, dbg_optic, str(dbg_ads), dbg_aim])
 	if not ads_ok:
 		fails.append("visée ADS incorrecte (écart=%.3f,%.3f FOV=%.1f reddot=%s cross=%s)" % [sight_cam.x, sight_cam.y, ads_fov, str(reddot_seen), str(cross_seen)])
-	# Mire fer (sn_700) : réticule HUD affiché, ni scope ni point rouge
-	player.select_loadout_weapon("sn_700")
+	# Mire fer (ak47) : réticule HUD affiché, ni scope ni point rouge
+	player.select_loadout_weapon("ak47")
 	Input.action_press("aim")
 	for i in range(40):
 		await get_tree().physics_frame

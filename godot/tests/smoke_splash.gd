@@ -69,27 +69,27 @@ func _run() -> void:
 	var report_version := version_lbl.text if version_lbl != null else "?"
 	var report_footer := footer != null
 	var report_focus := root.gui_get_focus_owner() == start_btn
-	# A manette → passage direct au lab de test des armes (sans lobby)
+	# A manette → passage au menu principal (lobby)
 	_send_button(JOY_BUTTON_A, true)
 	for i in range(2):
 		await process_frame
 	_send_button(JOY_BUTTON_A, false)
-	# Fondu sortant (~0.22 s) avant le changement de scène : attendre l'apparition du lab.
+	# Fondu sortant (~0.22 s) avant le changement de scène : attendre l'apparition du menu.
 	var reached_menu := false
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 5000:
 		await process_frame
 		var cs := current_scene
-		if cs != null and cs.name == "DevLab":
+		if cs != null and cs.name == "MainMenu":
 			reached_menu = true
 			break
 	var now_scene := current_scene
-	_check(reached_menu, "le splash n'a pas basculé vers DevLab après A (scène=%s)" % (str(now_scene.name) if now_scene != null else "null"))
+	_check(reached_menu, "le splash n'a pas basculé vers MainMenu après A (scène=%s)" % (str(now_scene.name) if now_scene != null else "null"))
 	_check(root.get_node_or_null("ScreenFade") != null, "autoload ScreenFade absent")
 	for i in range(3):
 		await process_frame
 
-	print("[SMOKE SPLASH] cover=%s copyright=%s version=%s bas-droite=%s focus=%s A→lab=%s" % [
+	print("[SMOKE SPLASH] cover=%s copyright=%s version=%s bas-droite=%s focus=%s A→menu=%s" % [
 		str(report_cover), str(report_copyright), report_version, str(report_footer),
 		str(report_focus), str(reached_menu)])
 

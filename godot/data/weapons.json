@@ -200,7 +200,7 @@
       "id": "ak47",
       "name": "Fusil de bataille",
       "base": "rifle",
-      "model": "res://assets/models/vinish/rifles/battle-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-assaultrifle-2.glb",
       "shot_audio": "ak_47_shot",
       "stats": {
         "price": 2700,
@@ -221,7 +221,7 @@
       "id": "ar_m4a1",
       "name": "Fusil d'assaut",
       "base": "rifle",
-      "model": "res://assets/models/vinish/weapons/assault-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-assaultrifle2-1.glb",
       "shot_audio": "m4a1_shot",
       "reload_audio": "reload_m4a1_m16",
       "stats": {
@@ -244,7 +244,7 @@
       "id": "ar_aks74u",
       "name": "Carabine en bois",
       "base": "rifle",
-      "model": "res://assets/models/vinish/rifles/wooden-carbine.glb",
+      "model": "res://assets/models/weapons/q-guns50-assaultrifle-4.glb",
       "shot_audio": "aks_74u_shot",
       "stats": {
         "price": 2300,
@@ -265,7 +265,7 @@
       "id": "ar_m16a1",
       "name": "Fusil de survie",
       "base": "rifle",
-      "model": "res://assets/models/vinish/rifles/survival-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-assaultrifle-3.glb",
       "shot_audio": "m16a1_shot",
       "reload_audio": "reload_m4a1_m16",
       "stats": {
@@ -288,7 +288,7 @@
       "id": "bp_aug_a1",
       "name": "Fusil bullpup",
       "base": "bullpup",
-      "model": "res://assets/models/vinish/rifles/bullpup-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-bullpup-1.glb",
       "shot_audio": "aug_a1_shot",
       "stats": {
         "price": 3000,
@@ -308,7 +308,7 @@
       "id": "uzi",
       "name": "PM compact",
       "base": "smg",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/compact-smg.glb",
+      "model": "res://assets/models/weapons/q-guns50-submachinegun-1.glb",
       "shot_audio": "9mm_shot",
       "reload_audio": "9mm_reload",
       "stats": {
@@ -329,7 +329,7 @@
       "id": "smg_mp9",
       "name": "PDW compact",
       "base": "smg",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/compact-pdw.glb",
+      "model": "res://assets/models/weapons/q-guns50-submachinegun-3.glb",
       "shot_audio": "mp9_shot",
       "stats": {
         "price": 1400,
@@ -351,7 +351,7 @@
       "id": "smg_mat49",
       "name": "Micro SMG",
       "base": "smg",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/micro-smg.glb",
+      "model": "res://assets/models/weapons/q-guns50-submachinegun-4.glb",
       "shot_audio": "mp5_shot",
       "reload_audio": "reload_mp5",
       "stats": {
@@ -374,7 +374,7 @@
       "id": "smg_ump45",
       "name": "PM à crosse pliante",
       "base": "smg",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/folding-stock-smg.glb",
+      "model": "res://assets/models/weapons/q-guns50-submachinegun-2.glb",
       "shot_audio": "ump_45_shot",
       "stats": {
         "price": 1800,
@@ -398,7 +398,7 @@
       "id": "mp5",
       "name": "PM silencieux",
       "base": "smg",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/suppressed-smg.glb",
+      "model": "res://assets/models/weapons/q-guns50-submachinegun-5.glb",
       "shot_audio": "mp5_shot",
       "reload_audio": "reload_mp5",
       "stats": {
@@ -418,7 +418,7 @@
       "id": "shotgun",
       "name": "Fusil à pompe tactique",
       "base": "shotgun",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/tactical-pump-shotgun.glb",
+      "model": "res://assets/models/weapons/q-guns50-shotgun-3.glb",
       "shot_audio": "mossberg_590_shot",
       "stats": {
         "price": 2000,
@@ -435,7 +435,7 @@
       "id": "sg_870",
       "name": "Fusil semi-auto",
       "base": "shotgun",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/semi-auto-shotgun.glb",
+      "model": "res://assets/models/weapons/q-guns50-shotgun-2.glb",
       "shot_audio": "remington_870_shot",
       "stats": {
         "price": 1900,
@@ -456,7 +456,7 @@
       "id": "sg_1897",
       "name": "Fusil à deux coups",
       "base": "shotgun",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/side-by-side-shotgun.glb",
+      "model": "res://assets/models/weapons/q-guns50-shotgun-1.glb",
       "shot_audio": "winchester_1897_shot",
       "stats": {
         "price": 1800,
@@ -477,7 +477,7 @@
       "id": "sg_ithaca",
       "name": "Fusil superposé",
       "base": "shotgun",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/over-under-shotgun.glb",
+      "model": "res://assets/models/weapons/q-guns50-shotgun-4.glb",
       "shot_audio": "ithaca_37_shot",
       "reload_audio": "shotgun_pump",
       "stats": {
@@ -501,7 +501,7 @@
       "id": "sg_sawedoff",
       "name": "Canon scié",
       "base": "shotgun",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/short-coach-gun.glb",
+      "model": "res://assets/models/weapons/q-guns50-shotgun-sawedoff.glb",
       "shot_audio": "sawedoff_shot",
       "reload_audio": "shotgun_pump",
       "stats": {
@@ -526,7 +526,7 @@
       "id": "sg_shortstock",
       "name": "Fusil à chargeur",
       "base": "shotgun",
-      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/magazine-shotgun.glb",
+      "model": "res://assets/models/weapons/q-guns50-shotgun-shortstock.glb",
       "shot_audio": "mossberg_500_shotgun",
       "stats": {
         "price": 1950,
@@ -547,7 +547,7 @@
       "id": "awp",
       "name": "Fusil de précision",
       "base": "sniper",
-      "model": "res://assets/models/vinish/weapons/sniper-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-sniperrifle-3.glb",
       "shot_audio": "awp_sniper_shot",
       "stats": {
         "price": 4750,
@@ -566,7 +566,7 @@
       "id": "sn_700",
       "name": "Fusil à verrou",
       "base": "sniper",
-      "model": "res://assets/models/vinish/rifles/bolt-action-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-sniperrifle-1.glb",
       "shot_audio": "remington_700_sniper_shot",
       "stats": {
         "price": 4300,
@@ -577,18 +577,16 @@
         "move_speed_mult": 0.86,
         "shot_db": 0.1,
         "recoil_pitch": 0.062,
-        "recoil_yaw": 0.013,
-        "has_scope": false,
-        "ads_fov": 38.0
+        "recoil_yaw": 0.013
       },
-      "desc": "Fusil à verrou fiable et précis à visée mire : 105 dégâts par balle, chargeur de 5 cartouches et portée de 380 m. Une arme équilibrée pour les tirs posés à longue distance.",
-      "desc_en": "Reliable, accurate bolt-action rifle with iron sights: 105 damage per round, 5-round magazine and 380 m range. A balanced weapon for composed long-range shots."
+      "desc": "Fusil à verrou fiable et précis à lunette : 105 dégâts par balle, chargeur de 5 cartouches et portée de 380 m. Une arme équilibrée pour les tirs posés à longue distance.",
+      "desc_en": "Reliable, accurate bolt-action rifle with a scope: 105 damage per round, 5-round magazine and 380 m range. A balanced weapon for composed long-range shots."
     },
     {
       "id": "sn_awm",
       "name": "Fusil de chasse à lunette",
       "base": "sniper",
-      "model": "res://assets/models/vinish/rifles/scoped-hunting-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-sniperrifle-5.glb",
       "shot_audio": "awm_sniper_shot",
       "stats": {
         "price": 5000,
@@ -609,7 +607,7 @@
       "id": "sn_m24",
       "name": "Fusil de tireur d'élite",
       "base": "sniper",
-      "model": "res://assets/models/vinish/rifles/marksman-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-sniperrifle-2.glb",
       "shot_audio": "m24_sniper_shot",
       "stats": {
         "price": 4400,
@@ -629,7 +627,7 @@
       "id": "sn_svd",
       "name": "Fusil de tir",
       "base": "sniper",
-      "model": "res://assets/models/vinish/rifles/target-rifle.glb",
+      "model": "res://assets/models/weapons/q-guns50-sniperrifle-6.glb",
       "shot_audio": "svd_sniper_shot",
       "stats": {
         "price": 3800,
@@ -653,7 +651,7 @@
       "id": "glock",
       "name": "Derringer",
       "base": "pistol",
-      "model": "res://assets/models/vinish/handguns/derringer.glb",
+      "model": "res://assets/models/weapons/q-guns50-pistol-2.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 200,
@@ -674,7 +672,7 @@
       "id": "pistol_g18",
       "name": "Pistolet automatique",
       "base": "pistol",
-      "model": "res://assets/models/vinish/handguns/machine-pistol.glb",
+      "model": "res://assets/models/weapons/q-guns50-pistol-5.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 650,
@@ -700,7 +698,7 @@
       "id": "usp",
       "name": "Pistolet compact",
       "base": "pistol",
-      "model": "res://assets/models/vinish/handguns/compact-pistol.glb",
+      "model": "res://assets/models/weapons/q-guns50-pistol-1.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 200,
@@ -718,7 +716,7 @@
       "id": "pistol_g19",
       "name": "Pistolet à silex",
       "base": "pistol",
-      "model": "res://assets/models/vinish/handguns/flintlock-pistol.glb",
+      "model": "res://assets/models/weapons/q-guns50-pistol-5.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 250,
@@ -739,7 +737,7 @@
       "id": "pistol_m1911",
       "name": "Pistolet tout acier",
       "base": "pistol",
-      "model": "res://assets/models/vinish/handguns/steel-frame-pistol.glb",
+      "model": "res://assets/models/weapons/q-guns50-pistol-3.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 500,
@@ -760,7 +758,7 @@
       "id": "pistol_p226",
       "name": "Pistolet de tir",
       "base": "pistol",
-      "model": "res://assets/models/vinish/handguns/target-pistol.glb",
+      "model": "res://assets/models/weapons/q-guns50-pistol-4.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 450,
@@ -780,7 +778,7 @@
       "id": "deagle",
       "name": "Pistolet de compétition",
       "base": "pistol",
-      "model": "res://assets/models/vinish/handguns/competition-pistol.glb",
+      "model": "res://assets/models/weapons/q-guns50-pistol-6.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 700,
@@ -808,7 +806,7 @@
       "id": "rev_m629",
       "name": "Revolver de chasse à lunette",
       "base": "revolver",
-      "model": "res://assets/models/vinish/handguns/scoped-hunting-revolver.glb",
+      "model": "res://assets/models/weapons/q-guns50-revolver-2.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 950,
@@ -830,7 +828,7 @@
       "id": "rev_detective",
       "name": "Revolver compact",
       "base": "revolver",
-      "model": "res://assets/models/vinish/handguns/snub-nose-revolver.glb",
+      "model": "res://assets/models/weapons/q-guns50-revolver-4.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 600,
@@ -851,7 +849,7 @@
       "id": "rev_peacemaker",
       "name": "Revolver western",
       "base": "revolver",
-      "model": "res://assets/models/vinish/handguns/western-revolver.glb",
+      "model": "res://assets/models/weapons/q-guns50-revolver-5.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 850,

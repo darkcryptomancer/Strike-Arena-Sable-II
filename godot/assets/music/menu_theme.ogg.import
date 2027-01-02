@@ -2,12 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
-uid="uid://vv0sdqs6hten"
-valid=false
+uid="uid://dwk7oyf1aqskd"
+path="res://.godot/imported/menu_theme.ogg-5c5b4c6753760ffd49298b10fb54f8c3.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/music/menu_theme.ogg"
+dest_files=["res://.godot/imported/menu_theme.ogg-5c5b4c6753760ffd49298b10fb54f8c3.oggvorbisstr"]
 
 [params]
 

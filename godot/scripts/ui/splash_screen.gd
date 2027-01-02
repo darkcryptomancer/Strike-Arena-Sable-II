@@ -3,10 +3,10 @@ extends Control
 ## cover plein écran assombri, carte centrale (kicker, DUSKDROP, sous-titre,
 ## crédit créateur, bouton COMMENCER), et en bas à droite le copyright
 ## XYNTARO ARCADE + le numéro de version (GameVersion, fichier VERSION).
-## Navigation : Entrée / A / clic sur COMMENCER → lab de test des armes (sans lobby).
+## Navigation : Entrée / A / clic sur COMMENCER → menu principal.
 
 const COVER_PATH := "res://assets/images/cover.webp"
-const NEXT_SCENE := "res://scenes/dev_lab.tscn"
+const NEXT_SCENE := "res://scenes/main_menu.tscn"
 const COPYRIGHT := "BY XYNTARO ARCADE © 2026"
 const COL_TEXT := Color("#f4f1e8")
 const COL_ACCENT := Color("#ff8a2a")
