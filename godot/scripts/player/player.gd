@@ -2560,6 +2560,40 @@ func _fire() -> void:
 	mag -= 1
 	fire_cooldown = float(weapon["fire_rate"])
 	ammo_changed.emit(mag, reserve)
+	var cat := str(weapon.get("category", "rifle"))
+	var weapon_id_now := str(weapon.get("id", ""))
+
+	# Tir immédiat (son + éclair de bouche) AVANT le recul et le raycast : le
+	# coup part et s'entend au même instant, sans attendre les impacts/effets.
+	if shoot_sfx.stream != null:
+		# Fichiers OGG normalisés (crête -1 dBFS, RMS homogène par famille) :
+		# shot_db ne fait que finir d'égaliser la loudness entre les armes.
+		# Silencieux : son dédié (assault/smg/sniper/pistol/shotgun_silenced.ogg)
+		# et volume réduit de 4 dB supplémentaires.
+		var sil := _silenced_active()
+		shoot_sfx.volume_db = float(weapon.get("shot_db", 0.0)) + (-4.0 if sil else 0.0)
+		shoot_sfx.pitch_scale = randf_range(0.98, 1.03) if sil else randf_range(0.97, 1.04)
+		shoot_sfx.play()
+	if cat == "shotgun":
+		_play_mech_delayed("pump", 0.32, 1.0, weapon_id_now)
+	elif cat == "sniper":
+		_play_mech_delayed("bolt", 0.55, 0.95, weapon_id_now)
+	_flash_timer = _flash_max
+	if _flash_star_mat != null:
+		_flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
+		_flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+	if muzzle_flash != null:
+		muzzle_flash.visible = true
+		muzzle_flash.rotation.z = randf() * TAU
+		var fs := randf_range(0.75, 1.35)
+		if cat == "shotgun" or cat == "sniper":
+			fs *= 1.3
+		elif cat == "pistol":
+			fs *= 0.72
+		muzzle_flash.scale = Vector3(fs, fs, fs)
+	if flash_light != null:
+		flash_light.visible = true
+		flash_light.light_energy = 2.4
 
 	# Recul inspiré de Warzone : montée verticale accumulée pendant la rafale,
 	# motif horizontal en S (dérive d'un côté puis inversion) avec jitter,
@@ -2583,7 +2617,6 @@ func _fire() -> void:
 	_recoil_shot_index = idx + 1
 	_recoil_recover_delay = 0.20
 	_fire_bloom = minf(0.04, _fire_bloom + float(weapon["recoil_pitch"]) * 0.3)
-	var cat := str(weapon.get("category", "rifle"))
 	var vm_k := 1.0
 	if cat == "pistol":
 		vm_k = 0.55
@@ -2626,37 +2659,6 @@ func _fire() -> void:
 				+ Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), 0.0) * extra * 0.35
 			_trace_bullet(origin, d2.normalized(), max_range)
 
-	# Effets de tir (volume par famille d'arme + pompe/culasse différées)
-	var weapon_id_now := str(weapon.get("id", ""))
-	if shoot_sfx.stream != null:
-		# Fichiers OGG normalisés (crête -1 dBFS, RMS homogène par famille) :
-		# shot_db ne fait que finir d'égaliser la loudness entre les armes.
-		# Silencieux : son dédié (assault/smg/sniper/pistol/shotgun_silenced.ogg)
-		# et volume réduit de 4 dB supplémentaires.
-		var sil := _silenced_active()
-		shoot_sfx.volume_db = float(weapon.get("shot_db", 0.0)) + (-4.0 if sil else 0.0)
-		shoot_sfx.pitch_scale = randf_range(0.98, 1.03) if sil else randf_range(0.97, 1.04)
-		shoot_sfx.play()
-	if cat == "shotgun":
-		_play_mech_delayed("pump", 0.32, 1.0, weapon_id_now)
-	elif cat == "sniper":
-		_play_mech_delayed("bolt", 0.55, 0.95, weapon_id_now)
-	_flash_timer = _flash_max
-	if _flash_star_mat != null:
-		_flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
-		_flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
-	if muzzle_flash != null:
-		muzzle_flash.visible = true
-		muzzle_flash.rotation.z = randf() * TAU
-		var fs := randf_range(0.75, 1.35)
-		if cat == "shotgun" or cat == "sniper":
-			fs *= 1.3
-		elif cat == "pistol":
-			fs *= 0.72
-		muzzle_flash.scale = Vector3(fs, fs, fs)
-	if flash_light != null:
-		flash_light.visible = true
-		flash_light.light_energy = 2.4
 	_spawn_shell_casing()
 	weapon_fired.emit()
 
