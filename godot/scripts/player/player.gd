@@ -1985,8 +1985,12 @@ func _physics_process(dt: float) -> void:
 		global_position = spawn_point + Vector3(0.0, 0.05, 0.0)
 		velocity = Vector3.ZERO
 
-	_update_weapon(dt)
+	# La pose caméra est appliquée AVANT le tir : le projectile part sur
+	# l'orientation réellement affichée à l'écran (le réticule). Le recul
+	# ajouté par _fire() ne fait monter la caméra qu'à la frame suivante : le
+	# tir atteint donc le point visé, puis le recul se déclenche.
 	_apply_look()
+	_update_weapon(dt)
 	_update_wall_block(dt)
 
 
@@ -2595,6 +2599,16 @@ func _fire() -> void:
 		flash_light.visible = true
 		flash_light.light_energy = 2.4
 
+	# Direction du tir figée AVANT d'ajouter le recul de CE tir : la balle part
+	# exactement sur l'orientation actuelle du réticule, puis le recul monte
+	# la caméra (le coup touche le point rouge avant que le canon ne se lève).
+	var origin := global_position + Vector3(0.0, _eye_height, 0.0)
+	var aim_pitch := clampf(pitch + recoil_pitch, -1.45, 1.45)
+	var aim_yaw := yaw + recoil_yaw
+	var aim_basis := Basis.from_euler(Vector3(aim_pitch, aim_yaw, 0.0), EULER_ORDER_YXZ)
+	var base_dir := -aim_basis.z
+	var spread := _current_spread()
+
 	# Recul inspiré de Warzone : montée verticale accumulée pendant la rafale,
 	# motif horizontal en S (dérive d'un côté puis inversion) avec jitter,
 	# premier tir plus fort, léger adoucissement après 9 cartouches, atténuation
@@ -2633,15 +2647,7 @@ func _fire() -> void:
 	# Tremblement d'arme façon Warzone : s'accumule en tir automatique soutenu
 	_vm_shake = minf(1.35, _vm_shake + (0.44 if bool(weapon.get("auto", false)) else 0.30))
 
-	# Rayon(s) tirés depuis l'état de visée COURANT (yaw/pitch + recul du tir,
-	# exactement l'orientation de la caméra après le kick) : le projectile part
-	# sur l'axe du réticule, il ne passe ni au-dessus ni en dessous de la mire.
-	var origin := global_position + Vector3(0.0, _eye_height, 0.0)
-	var aim_pitch := clampf(pitch + recoil_pitch, -1.45, 1.45)
-	var aim_yaw := yaw + recoil_yaw
-	var aim_basis := Basis.from_euler(Vector3(aim_pitch, aim_yaw, 0.0), EULER_ORDER_YXZ)
-	var base_dir := -aim_basis.z
-	var spread := _current_spread()
+	# Rayon(s) tirés depuis la direction figée avant le recul (voir ci-dessus).
 	var pellets := int(weapon.get("pellets", 1))
 	var max_range := float(weapon["range"])
 	if pellets <= 1:
