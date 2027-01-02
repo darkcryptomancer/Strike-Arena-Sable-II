@@ -939,3 +939,4 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
 - les snipers en mode ads se balance comme dans warzone et on peut retenir son souffle pour bloquer le balancement
 - Refaire la page de chargement de la map sable II car ça parle encore du terrain d'entrainement
 - Épurer tous les objets/assets non utilisés (modèles, textures, sons, etc.) pour gagner en données
+- Bot et joueur pour avoir la pose couché

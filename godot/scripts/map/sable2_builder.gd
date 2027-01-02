@@ -21,6 +21,9 @@ var cfg: Dictionary = {}
 var layout: Dictionary = {}
 var buy_stations: Array = []
 var prefetch_enabled := true
+## L'editeur de carte pose lui-meme les objets du layout (avec ids et selection) :
+## il desactive donc la couche layout automatique du builder.
+var apply_editor_layout := true
 
 var _chunks: Dictionary = {}
 var _chunk_data: Dictionary = {}
@@ -87,6 +90,12 @@ func build_sable() -> Dictionary:
 	_build_zone_boundary()
 	_build_world_landmarks()
 	_build_distant_terrain()
+	# Couche editeur (res://data/sable_layout.json) : objets ajoutes via l'editeur
+	# de carte separes (MapEditor), avec collisions automatiques.
+	if apply_editor_layout:
+		var edit_layout := SableLayout.load_file()
+		if not (edit_layout.get("objects", []) as Array).is_empty():
+			SableLayout.apply_to_builder(edit_layout, self)
 
 	_detect_baked()
 	var sp_pos: Vector3 = meta.get("player_spawn", Vector3.ZERO)
@@ -112,6 +121,167 @@ func map_size() -> float:
 # ===========================================================================
 # Monde : relief, sol, routes procédurales, ponts, décor lointain
 # ===========================================================================
+## Materiau PBR "splat par pente" du terrain (inspire du tutoriel GameDev Academy
+## "How to Make Terrain in Godot 4") : melange de 6 sets PBR Vinish.dev
+## (albedo/normal/ORM) selon la pente, l'altitude, la proximite des routes et un
+## bruit mondial. Le heightfield analytique et le HeightMapShape3D sont conserves.
+const TERRAIN_SHADER_CODE := """shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D sand_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sand_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sand_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mud_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mud_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D beach_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D beach_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D beach_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float road_lines[5];
+uniform float tile_sand = 9.0;
+uniform float tile_rock = 14.0;
+uniform float tile_gravel = 6.5;
+uniform float tile_mud = 8.0;
+uniform float tile_cobble = 4.5;
+uniform float tile_beach = 11.0;
+uniform float normal_strength = 1.0;
+
+varying vec3 wpos;
+varying vec3 wnrm;
+
+float hash21(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+	float s = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 3; i++) {
+		s += a * vnoise(p);
+		p = p * 2.03 + vec2(17.3, 9.1);
+		a *= 0.5;
+	}
+	return s / 0.875;
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec3 n = normalize(wnrm);
+	float slope = 1.0 - clamp(n.y, 0.0, 1.0);
+	float road_d = 100000.0;
+	for (int i = 0; i < 5; i++) {
+		road_d = min(road_d, abs(wpos.x - road_lines[i]));
+		road_d = min(road_d, abs(wpos.z - road_lines[i]));
+	}
+	float nb = fbm(wpos.xz * 0.012);
+	float nm = fbm(wpos.xz * 0.043 + vec2(13.1, 7.7));
+	float nd = vnoise(wpos.xz * 0.21);
+
+	// Poids des couches : roche sur les pentes fortes et hauteurs, gravier/mud
+	// par plaques de bruit, pavage autour des routes, sable clair en point bas.
+	float w_rock = smoothstep(0.045, 0.16, slope + (nm - 0.5) * 0.045);
+	w_rock = max(w_rock, smoothstep(9.5, 13.5, wpos.y) * 0.85);
+	float w_cobble = (1.0 - w_rock) * (1.0 - smoothstep(6.2, 10.5, road_d));
+	float w_gravel = (1.0 - w_rock) * (1.0 - w_cobble) * smoothstep(0.48, 0.74, nb * 0.65 + nm * 0.35);
+	float w_mud = (1.0 - w_rock) * (1.0 - w_cobble) * (1.0 - w_gravel) * smoothstep(0.55, 0.80, nm * 0.6 + nb * 0.4) * 0.9;
+	float w_beach = (1.0 - w_rock) * (1.0 - w_cobble) * (1.0 - w_gravel) * (1.0 - w_mud) * (1.0 - smoothstep(0.6, 2.4, wpos.y)) * smoothstep(0.35, 0.65, nb);
+	float w_sand = max(0.0, 1.0 - w_rock - w_cobble - w_gravel - w_mud - w_beach);
+	float wsum = max(0.0001, w_sand + w_rock + w_cobble + w_gravel + w_mud + w_beach);
+	w_sand /= wsum; w_rock /= wsum; w_cobble /= wsum; w_gravel /= wsum; w_mud /= wsum; w_beach /= wsum;
+
+	vec2 uv_sand = wpos.xz / tile_sand;
+	vec2 uv_rock = wpos.xz / tile_rock;
+	vec2 uv_gravel = wpos.xz / tile_gravel;
+	vec2 uv_mud = wpos.xz / tile_mud;
+	vec2 uv_cobble = wpos.xz / tile_cobble;
+	vec2 uv_beach = wpos.xz / tile_beach;
+
+	vec3 alb = texture(sand_albedo, uv_sand).rgb * w_sand
+		+ texture(rock_albedo, uv_rock).rgb * w_rock
+		+ texture(gravel_albedo, uv_gravel).rgb * w_gravel
+		+ texture(mud_albedo, uv_mud).rgb * w_mud
+		+ texture(cobble_albedo, uv_cobble).rgb * w_cobble
+		+ texture(beach_albedo, uv_beach).rgb * w_beach;
+	ALBEDO = alb * (0.88 + 0.22 * nd);
+
+	vec3 nrm = texture(sand_normal, uv_sand).rgb * w_sand
+		+ texture(rock_normal, uv_rock).rgb * w_rock
+		+ texture(gravel_normal, uv_gravel).rgb * w_gravel
+		+ texture(mud_normal, uv_mud).rgb * w_mud
+		+ texture(cobble_normal, uv_cobble).rgb * w_cobble
+		+ texture(beach_normal, uv_beach).rgb * w_beach;
+	nrm = normalize(nrm * 2.0 - 1.0) * 0.5 + 0.5;
+	NORMAL_MAP = nrm;
+	NORMAL_MAP_DEPTH = normal_strength;
+
+	vec3 orm = texture(sand_orm, uv_sand).rgb * w_sand
+		+ texture(rock_orm, uv_rock).rgb * w_rock
+		+ texture(gravel_orm, uv_gravel).rgb * w_gravel
+		+ texture(mud_orm, uv_mud).rgb * w_mud
+		+ texture(cobble_orm, uv_cobble).rgb * w_cobble
+		+ texture(beach_orm, uv_beach).rgb * w_beach;
+	AO = clamp(orm.r, 0.0, 1.0);
+	ROUGHNESS = clamp(orm.g, 0.55, 1.0);
+	METALLIC = 0.0;
+	SPECULAR = 0.3;
+}
+"""
+
+static var _terrain_mat: Material = null
+
+
+static func _terrain_material() -> Material:
+	if _terrain_mat != null:
+		return _terrain_mat
+	var base := "res://assets/textures/vinish/sable/"
+	var layers := [
+		["sand", "desert-sand-ripples"], ["rock", "red-canyon-rock"], ["gravel", "grey-gravel"],
+		["mud", "cracked-dry-mud"], ["cobble", "old-cobblestone"], ["beach", "beach-sand-shells"],
+	]
+	for ly in layers:
+		for suffix in ["_albedo.jpg", "_normal.jpg", "_orm.jpg"]:
+			if not ResourceLoader.exists(base + str(ly[1]) + suffix):
+				_terrain_mat = Sable2Generator.material_for("groundSand")
+				return _terrain_mat
+	var sh := Shader.new()
+	sh.code = TERRAIN_SHADER_CODE
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	for ly in layers:
+		var key := str(ly[0])
+		var prefix := base + str(ly[1])
+		m.set_shader_parameter(key + "_albedo", load(prefix + "_albedo.jpg"))
+		m.set_shader_parameter(key + "_normal", load(prefix + "_normal.jpg"))
+		m.set_shader_parameter(key + "_orm", load(prefix + "_orm.jpg"))
+	m.set_shader_parameter("road_lines", PackedFloat32Array([-432.0, -216.0, 0.0, 216.0, 432.0]))
+	_terrain_mat = m
+	return m
+
+
 func _build_world_terrain() -> void:
 	var hs := PackedFloat32Array()
 	hs.resize(TERRAIN_N * TERRAIN_N)
@@ -159,12 +329,13 @@ func _build_world_terrain() -> void:
 			st.add_index(a)
 			st.add_index(c)
 			st.add_index(b)
+	st.generate_tangents()
 	var mesh := st.commit()
 	if mesh != null:
 		var mi := MeshInstance3D.new()
 		mi.name = "Terrain"
 		mi.mesh = mesh
-		mi.material_override = Sable2Generator.material_for("groundSand")
+		mi.material_override = _terrain_material()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	# Collision : HeightMapShape3D (grille 10 m, échelle 10× en X/Z).
@@ -194,6 +365,8 @@ func _build_outer_ground() -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "OuterGround"
 		mi.mesh = mesh
+		# Meme materiau PBR que le terrain interieur (continuite visuelle).
+		mi.material_override = _terrain_material()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	for c in [[0.0, -1175.0, 3500.0, 1150.0], [0.0, 1175.0, 3500.0, 1150.0], [-1175.0, 0.0, 1150.0, 1200.0], [1175.0, 0.0, 1150.0, 1200.0]]:
@@ -423,6 +596,13 @@ func _build_zone_boundary() -> void:
 	add_child(mi)
 
 
+## Collision boite orientee ajoutee par la couche editeur (SableLayout).
+func add_layout_collider(surface: String, center: Vector3, size: Vector3, basis: Basis) -> void:
+	if size.x <= 0.01 or size.y <= 0.01 or size.z <= 0.01:
+		return
+	_add_world_oriented_collider(surface, center, size, basis)
+
+
 func _add_world_oriented_collider(surface: String, center: Vector3, size: Vector3, basis: Basis) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -437,22 +617,50 @@ func _add_world_oriented_collider(surface: String, center: Vector3, size: Vector
 
 
 func _add_footbridge(bx: float, bz: float, along_x: bool) -> void:
-	var foot := "res://assets/models/env/innerscene/bridge_footbridge.glb"
-	if ResourceLoader.exists(foot):
-		var yaw := 0.0 if along_x else PI * 0.5
-		_add_world_batch("Footbridge_%d_%d" % [int(bx), int(bz)],
-			[[foot, _model_xf(foot, bx, 0.02, bz, yaw)]], true, 0.0)
 	var ry := Basis(Vector3.UP, 0.0 if along_x else PI * 0.5)
 	var base := Vector3(bx, 0.0, bz)
-	# Tablier (marche) + garde-corps.
-	_add_world_oriented_collider("concrete", base + ry * Vector3(0.0, 5.29, 0.0), Vector3(31.0, 0.26, 2.7), ry)
+	# Passerelle entierement procedurale (tablier, garde-corps, rampes, piliers).
+	var parts: Array = []
+	parts.append(["roadPavement", base + ry * Vector3(0.0, 5.16, 0.0), Vector3(31.0, 0.26, 2.7), ry])
 	for sgn in [-1.0, 1.0]:
-		_add_world_oriented_collider("metal", base + ry * Vector3(0.0, 6.0, float(sgn) * 1.42), Vector3(31.0, 1.05, 0.12), ry)
-	# Rampes d'accès (escaliers du modèle) : pente douce 19° franchissable.
+		var sf: float = float(sgn)
+		parts.append(["metalDark", base + ry * Vector3(0.0, 4.98, sf * 1.15), Vector3(31.0, 0.22, 0.24), ry])
+		parts.append(["metal", base + ry * Vector3(0.0, 6.0, sf * 1.42), Vector3(31.0, 1.05, 0.1), ry])
+		parts.append(["paintWhite", base + ry * Vector3(0.0, 6.58, sf * 1.42), Vector3(31.2, 0.1, 0.18), ry])
+		for k in range(11):
+			var px := -15.0 + float(k) * 3.0
+			parts.append(["metalDark", base + ry * Vector3(px, 6.0, sf * 1.42), Vector3(0.14, 1.05, 0.14), ry])
+	# Rampes d'acces (pente douce 19 deg) alignees sur les colliders.
 	var run := 15.5
 	var rise := 5.42
 	var ang := atan2(rise, run)
 	var length := sqrt(run * run + rise * rise)
+	for sgn in [-1.0, 1.0]:
+		var sf: float = float(sgn)
+		var th_local := ang if sf < 0.0 else -ang
+		var bl := Basis(Vector3.BACK, th_local)
+		var mid := Vector3(sf * (15.5 + run * 0.5), rise * 0.5, 0.0)
+		var nrm := bl * Vector3(0.0, 1.0, 0.0)
+		var cb := ry * bl
+		parts.append(["roadPavement", base + ry * (mid - nrm * 0.12), Vector3(length + 0.3, 0.24, 2.6), cb])
+		for ss in [-1.0, 1.0]:
+			parts.append(["metal", base + ry * (mid - nrm * 0.12 + bl * Vector3(0.0, 0.28, float(ss) * 1.28)), Vector3(length + 0.3, 0.56, 0.1), cb])
+	# Piliers de soutien.
+	for px in [-9.5, 0.0, 9.5]:
+		for sz in [-1.1, 1.1]:
+			parts.append(["wallStone", base + ry * Vector3(float(px), 2.5, float(sz)), Vector3(0.55, 5.0, 0.55), ry])
+	var bmesh := Sable2Generator.build_parts_mesh(parts)
+	if bmesh.get_surface_count() > 0:
+		var bmi := MeshInstance3D.new()
+		bmi.name = "Footbridge_%d_%d" % [int(bx), int(bz)]
+		bmi.mesh = bmesh
+		bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(bmi)
+	# Tablier (marche) + garde-corps.
+	_add_world_oriented_collider("concrete", base + ry * Vector3(0.0, 5.29, 0.0), Vector3(31.0, 0.26, 2.7), ry)
+	for sgn in [-1.0, 1.0]:
+		_add_world_oriented_collider("metal", base + ry * Vector3(0.0, 6.0, float(sgn) * 1.42), Vector3(31.0, 1.05, 0.12), ry)
+	# Rampes d'accès : pente douce 19° franchissable (mêmes pentes que le visuel).
 	var th := 0.22
 	for sgn in [-1.0, 1.0]:
 		var sf: float = float(sgn)
@@ -468,9 +676,9 @@ func _build_world_landmarks() -> void:
 	# Deux passerelles piétonnes franchissables au-dessus des avenues centrales.
 	_add_footbridge(0.0, -100.0, true)
 	_add_footbridge(-100.0, 0.0, false)
-	# Feux et panneaux de rue aux abords des carrefours centraux.
-	var light := "res://assets/models/env/innerscene/traffic_light.glb"
-	var sign_p := "res://assets/models/env/innerscene/street_name_sign.glb"
+	# Feux et signaux pietons premium aux abords des carrefours centraux.
+	var light := Sable2Generator.pm("traffic_light")
+	var sign_p := Sable2Generator.pm("crossing")
 	var props: Array = []
 	if ResourceLoader.exists(light):
 		var ks := 0
@@ -478,8 +686,8 @@ func _build_world_landmarks() -> void:
 			for iz in [-216.0, 0.0, 216.0]:
 				if ix == 0.0 and iz == 0.0:
 					continue
-				props.append([light, _model_xf(light, float(ix) + 10.4, 0.0, float(iz) + 10.4, 2.4, {})])
-				props.append([light, _model_xf(light, float(ix) - 10.4, 0.0, float(iz) - 10.4, 3.6, {})])
+				props.append([light, _model_xf(light, float(ix) + 10.4, 0.0, float(iz) + 10.4, 2.4, {"height": 3.8})])
+				props.append([light, _model_xf(light, float(ix) - 10.4, 0.0, float(iz) - 10.4, 3.6, {"height": 3.8})])
 				ks += 1
 				if ks >= 6:
 					break
@@ -488,7 +696,7 @@ func _build_world_landmarks() -> void:
 	if ResourceLoader.exists(sign_p):
 		for i in range(6):
 			var ang := float(i) / 6.0 * TAU
-			props.append([sign_p, _model_xf(sign_p, cos(ang) * 30.0, 0.0, sin(ang) * 30.0 + 100.0, ang, {})])
+			props.append([sign_p, _model_xf(sign_p, cos(ang) * 30.0, 0.0, sin(ang) * 30.0 + 100.0, ang, {"height": 3.05})])
 	if not props.is_empty():
 		_add_world_batch("StreetSignals", props, false, 0.0)
 
@@ -634,7 +842,7 @@ func _build_distant_terrain() -> void:
 	_make_terrain_ring("DistantMesas", 980.0, 1380.0, 6, 1, "terracottaDark", 7.0)
 	_make_terrain_ring("DistantPeaks", 1220.0, 1780.0, 6, 2, "groundSand", 24.0)
 	var items: Array = []
-	var rock_path := "res://assets/models/env/nature/rock_4.glb"
+	var rock_path := Sable2Generator.pm("rock_a")
 	if not ResourceLoader.exists(rock_path):
 		return
 	for i in range(16):
@@ -644,10 +852,7 @@ func _build_distant_terrain() -> void:
 		var z := sin(ang) * dist
 		var h := 18.0 + float(i % 4) * 9.0
 		items.append([rock_path, _model_xf(rock_path, x, -2.0, z, ang * 1.7, {"height": h})])
-	var mi := _add_world_batch("DistantOutcrops", items, false, 0.0)
-	if mi != null:
-		# Rochers lointains teintés grès (évite les blocs blancs surexposés).
-		mi.material_override = Sable2Generator.material_for("groundRocks")
+	_add_world_batch("DistantOutcrops", items, false, 0.0)
 
 
 # ===========================================================================

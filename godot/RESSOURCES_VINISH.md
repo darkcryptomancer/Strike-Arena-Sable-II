@@ -215,3 +215,15 @@ Page : https://vinish.dev/free-3d-models/shaders
 - **Regrouper les canaux** : empaqueter AO / rugosité / métallicité dans une seule texture (ORM) quand le matériau le permet ; partager les matériaux entre tuiles/variantes pour limiter les changements d'état et les draw calls.
 - **Géométrie avant textures** : pour les `terrain-tiles` (21–34 k triangles par tuile de 2 m), le coût dominant est géométrique ; les réserver à des détails locaux. Pour les arbres/fleurs, utiliser LOD1/LOD2 ; pour les bâtiments légers (`farm-buildings`, `suburban-houses`, `windmills-and-watermills`), le surcoût est faible.
 - **Outil existant** : `godot/tools/compress_glb.py` redimensionne déjà les textures embarquées des GLB (512 px max et JPEG qualité 82 par défaut, options `--max`, `--quality`, `--backup`) ; à utiliser avec contrôle visuel avant/après et en relançant `godot --headless --path godot --import`.
+
+## Mise a jour 02/01/2027 — packs premium integres
+
+Les packs **premium** Vinish.dev suivants (pages `/free-3d-models/premium-<slug>`, CC BY 4.0,
+telechargement direct `https://vinish-characters.pages.dev/<cat>/<slug>.glb`) sont vendorises en
+GLB optimises dans `godot/assets/models/vinish/premium-*` (voir `data/vinish_assets.json` et
+`ASSETS_CREDITS.md`) : living-trees, blooming-flowers, gardens, natural-wonders, vehicles,
+work-vehicles, buses, aircraft, boats, farm-machines, street-machines, survival-camp,
+medieval-village, sci-fi-base-machines, lab-machines, mining-giants, garage-and-fuel,
+pirate-island, trains, factory-machines. Les 6 sets PBR de sol (`desert-sand-ripples`,
+`beach-sand-shells`, `red-canyon-rock`, `old-cobblestone`, `cracked-dry-mud`, `grey-gravel`) sont
+extraits dans `godot/assets/textures/vinish/sable/`.

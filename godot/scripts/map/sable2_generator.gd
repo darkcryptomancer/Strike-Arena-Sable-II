@@ -9,12 +9,12 @@ extends RefCounted
 ##   * bâtiments visitables multi-étages (murs texturés UV métriques, fenêtres
 ##     larges vitrées + cadres/meneaux/volets, portes, portes condamnées, escaliers
 ##     en marches avec collision lisse, toits en pente ou toits-terrasses garnis,
-##     mobilier Quaternius disposé par pièce, éclairage, coffres, échelles) ;
+##     mobilier procédural disposé par pièce, éclairage, coffres, échelles) ;
 ##   * identité de POI (piste/tour/hangar/avion pour l'aérodrome, lagune/plage
 ##     pour le village côtier, conteneurs/grue pour le port, piscine pour l'hôtel,
 ##     étals de souk pour le marché, dôme/solaire pour l'observatoire, etc.) ;
 ##   * mobilier urbain et végétation (palmiers, arbres, buissons, herbes, rochers,
-##     lampadaires, voitures, bâtiments classiques Quaternius/Innerscene) ;
+##     lampadaires, véhicules/bâtiments/props premium Vinish.dev) ;
 ##   * station d'achat militaire (auvent, comptoir, caisses, sacs de sable) ;
 ##   * fusion complète par matériau en quelques MeshInstance multi-surfaces
 ##     (pièces procédurales + modèles GLB aplatis) pour un rendu fluide.
@@ -88,42 +88,134 @@ const THEME_FLOORS := {
 	"tech": ["floorInterior", "floorConcrete"],
 }
 
+## Modeles premium Vinish.dev vendorises (LOD2 extrait + decimation gltfpack).
+const PM_DIR := "res://assets/models/vinish/"
+const PM := {
+	"palm": "premium-living-trees/coconut-palm.glb",
+	"baobab": "premium-living-trees/baobab-tree.glb",
+	"bush_hibiscus": "premium-blooming-flowers/hibiscus-bush.glb",
+	"bush_lavender": "premium-blooming-flowers/lavender-bush.glb",
+	"bush_rose": "premium-blooming-flowers/red-rose-bush.glb",
+	"orchid": "premium-blooming-flowers/potted-orchid.glb",
+	"peony": "premium-blooming-flowers/pink-peony.glb",
+	"cactus_tall": "premium-gardens/cactus-tall.glb",
+	"cactus_pear": "premium-gardens/cactus-prickly-pear.glb",
+	"cactus_barrel": "premium-gardens/cactus-barrel.glb",
+	"cactus_small": "premium-gardens/cactus-small.glb",
+	"agave": "premium-gardens/agave.glb",
+	"dry_grass": "premium-gardens/dry-grass.glb",
+	"tumbleweed": "premium-gardens/tumbleweed.glb",
+	"cliff": "premium-natural-wonders/rockslide-cliff.glb",
+	"rock_a": "premium-natural-wonders/rock-a.glb",
+	"rock_b": "premium-natural-wonders/rock-b.glb",
+	"rock_c": "premium-natural-wonders/rock-c.glb",
+	"suv": "premium-vehicles/luxury-suv.glb",
+	"pickup": "premium-vehicles/luxury-crew-cab-pickup.glb",
+	"saloon": "premium-vehicles/flagship-luxury-saloon.glb",
+	"van": "premium-vehicles/vip-luxury-van.glb",
+	"taxi": "premium-work-vehicles/city-taxi.glb",
+	"police": "premium-work-vehicles/police-pursuit-saloon.glb",
+	"ambulance": "premium-work-vehicles/ambulance-van.glb",
+	"school_bus": "premium-work-vehicles/school-bus.glb",
+	"box_truck": "premium-work-vehicles/box-delivery-truck.glb",
+	"dump_truck": "premium-work-vehicles/tipper-dump-truck.glb",
+	"camper": "premium-work-vehicles/camper-van.glb",
+	"bus": "premium-buses/classic-1950s-bus.glb",
+	"plane": "premium-aircraft/bush-plane.glb",
+	"boat": "premium-boats/wooden-runabout.glb",
+	"tractor": "premium-farm-machines/loader-tractor.glb",
+	"traffic_light": "premium-street-machines/traffic-light-set.glb",
+	"street_clock": "premium-street-machines/street-clock.glb",
+	"crossing": "premium-street-machines/pedestrian-crossing-signal.glb",
+	"vending": "premium-street-machines/drinks-vending-machine.glb",
+	"tent": "premium-survival-camp/canvas-tent.glb",
+	"watchtower": "premium-survival-camp/camp-watchtower.glb",
+	"shed": "premium-survival-camp/storage-shed.glb",
+	"campfire": "premium-survival-camp/survival-campfire.glb",
+	"workbench": "premium-survival-camp/camp-workbench.glb",
+	"market_stall": "premium-medieval-village/market-stall.glb",
+	"well": "premium-medieval-village/stone-well.glb",
+	"workshop": "premium-medieval-village/carpenter-workshop.glb",
+	"tavern": "premium-medieval-village/tavern.glb",
+	"bakery": "premium-medieval-village/village-bakery.glb",
+	"forge": "premium-medieval-village/blacksmith-forge.glb",
+	"potion_shop": "premium-medieval-village/potion-shop.glb",
+	"stable": "premium-medieval-village/village-stable.glb",
+	"clock_tower": "premium-medieval-village/village-clock-tower.glb",
+	"radar": "premium-sci-fi-base-machines/radar-dish.glb",
+	"crate": "premium-sci-fi-base-machines/supply-crate.glb",
+	"observatory": "premium-lab-machines/observatory-telescope.glb",
+	"crane": "premium-mining-giants/tower-crane.glb",
+	"fuel_pump": "premium-garage-and-fuel/fuel-pump.glb",
+	"tiki_hut": "premium-pirate-island/tiki-hut.glb",
+	"locomotive": "premium-trains/small-tank-engine.glb",
+	"milling": "premium-factory-machines/milling-machine.glb",
+	"lathe": "premium-factory-machines/metal-lathe.glb",
+}
+
+
+static func pm(key: String) -> String:
+	return PM_DIR + str(PM.get(key, ""))
+
+
 const THEME_GLBS := {
-	"airfield": ["construction_cabin"],
-	"port": ["construction_cabin"],
-	"downtown": ["office_building"],
-	"oldtown": ["city_house"],
-	"residential": ["city_house"],
-	"village": ["city_house"],
-	"industrial": ["construction_cabin"],
-	"market": ["city_house"],
-	"hotel": ["city_house"],
-	"civic": ["police_station"],
-	"tech": ["office_building"],
+	"airfield": ["watchtower"],
+	"port": ["shed"],
+	"downtown": ["clock_tower"],
+	"oldtown": ["tavern"],
+	"residential": ["bakery"],
+	"village": ["market_stall"],
+	"industrial": ["workshop"],
+	"market": ["market_stall"],
+	"hotel": ["tiki_hut"],
+	"civic": ["well"],
+	"tech": ["radar"],
 }
 
 const GLB_INFO := {
-	"sedan": {"h": 0.0, "half": 2.6},
-	"suv": {"h": 0.0, "half": 2.7},
-	"pickup": {"h": 0.0, "half": 3.0},
-	"bus": {"h": 0.0, "half": 5.6},
-	"forklift": {"h": 0.0, "half": 2.0},
-	"rock_cluster": {"h": 1.2, "half": 1.4},
-	"potted_plant": {"h": 1.0, "half": 0.6},
-	"table": {"h": 0.78, "half": 1.2},
-	"construction_cabin": {"h": 2.9, "half": 3.4},
-	"two_storey_villa": {"h": 8.0, "half": 6.5},
-	"bungalow": {"h": 4.6, "half": 6.5},
-	"police_station": {"h": 6.5, "half": 8.0},
-	"office_building": {"h": 11.0, "half": 8.0},
-	"city_bus_stop": {"h": 2.7, "half": 2.0},
-	"city_house": {"h": 8.5, "half": 4.0},
-	"city_car": {"h": 0.0, "half": 2.2},
-	"city_bus": {"h": 0.0, "half": 4.5},
-	"city_tree": {"h": 5.0, "half": 2.0},
-	"city_palm": {"h": 6.5, "half": 2.0},
-	"grass_tuft": {"h": 0.55, "half": 0.5},
-	"gantry_crane": {"h": 17.0, "half": 8.0},
+	"suv": {"h": 0.0, "half": 3.0},
+	"pickup": {"h": 0.0, "half": 3.2},
+	"saloon": {"h": 0.0, "half": 3.0},
+	"taxi": {"h": 0.0, "half": 2.8},
+	"van": {"h": 0.0, "half": 3.2},
+	"police": {"h": 0.0, "half": 2.9},
+	"ambulance": {"h": 0.0, "half": 3.5},
+	"bus": {"h": 0.0, "half": 5.2},
+	"school_bus": {"h": 0.0, "half": 5.0},
+	"box_truck": {"h": 0.0, "half": 3.8},
+	"dump_truck": {"h": 0.0, "half": 4.4},
+	"camper": {"h": 0.0, "half": 3.2},
+	"plane": {"h": 0.0, "half": 5.5},
+	"boat": {"h": 0.0, "half": 4.0},
+	"tractor": {"h": 0.0, "half": 3.6},
+	"market_stall": {"h": 2.89, "half": 3.2},
+	"well": {"h": 3.54, "half": 2.5},
+	"workshop": {"h": 3.85, "half": 4.6},
+	"tavern": {"h": 7.9, "half": 4.8},
+	"bakery": {"h": 5.0, "half": 4.4},
+	"forge": {"h": 5.2, "half": 4.4},
+	"potion_shop": {"h": 7.5, "half": 4.0},
+	"stable": {"h": 5.8, "half": 4.8},
+	"clock_tower": {"h": 11.2, "half": 3.4},
+	"radar": {"h": 6.1, "half": 2.8},
+	"crate": {"h": 1.6, "half": 1.3},
+	"observatory": {"h": 6.5, "half": 4.2},
+	"crane": {"h": 22.0, "half": 6.0},
+	"fuel_pump": {"h": 2.2, "half": 1.5},
+	"tiki_hut": {"h": 3.3, "half": 3.5},
+	"locomotive": {"h": 3.4, "half": 4.0},
+	"milling": {"h": 2.4, "half": 1.6},
+	"lathe": {"h": 1.7, "half": 1.6},
+	"tent": {"h": 2.15, "half": 2.3},
+	"watchtower": {"h": 5.9, "half": 2.2},
+	"shed": {"h": 2.35, "half": 2.6},
+	"campfire": {"h": 1.8, "half": 1.8},
+	"workbench": {"h": 2.0, "half": 1.8},
+	"street_clock": {"h": 4.0, "half": 1.0},
+	"traffic_light": {"h": 3.8, "half": 1.9},
+	"crossing": {"h": 3.05, "half": 1.8},
+	"vending": {"h": 2.0, "half": 1.1},
+	"cliff": {"h": 11.2, "half": 6.5},
 }
 
 const METRIC_MATS := {
@@ -394,13 +486,31 @@ static func _prepare_terrain(_chunks: Dictionary, pois: Array) -> void:
 	_terrain_flats.clear()
 	for p_v in pois:
 		var p: Dictionary = p_v
-		_terrain_flats.append([float(p["x"]), float(p["z"]), float(p["radius"]) + 26.0])
-	_terrain_flats.append([-300.0, 300.0, 70.0])  # oasis
+		var px := float(p["x"])
+		var pz := float(p["z"])
+		var radius := float(p["radius"])
+		_terrain_flats.append([px, pz, radius + 26.0])
+		# Emprises des themes qui debordent du disque POI (piste, quai, lagune).
+		match str(p.get("theme", "")):
+			"airfield":
+				_terrain_flats.append([px - 72.0, pz + 82.0, 26.0])
+				_terrain_flats.append([px, pz + 82.0, 32.0])
+				_terrain_flats.append([px + 72.0, pz + 82.0, 26.0])
+			"port":
+				_terrain_flats.append([px - 32.0, pz - 76.0, 26.0])
+				_terrain_flats.append([px, pz - 76.0, 30.0])
+				_terrain_flats.append([px + 32.0, pz - 76.0, 26.0])
+			"village":
+				_terrain_flats.append([px - 76.0, pz - 28.0, 26.0])
+				_terrain_flats.append([px - 76.0, pz, 30.0])
+				_terrain_flats.append([px - 76.0, pz + 28.0, 26.0])
+	_terrain_flats.append([-300.0, 300.0, 74.0])  # oasis
 	_terrain_ready = true
 
 
-## Relief doux de la zone de jeu (0 dans les corridors routiers, les POI et
-## l'oasis ; dunes/herbes folles jusqu'à ~4 m ailleurs, + montées aux bords).
+## Relief marque de la zone de jeu : pads plats (0) dans les POI (rayon + 26 m,
+## emprises des themes), les corridors routiers (±9 m) et l'oasis ; dunes et
+## collines jusqu'a ~14 m ailleurs (fondu 12 m autour des pads, 17 m routes) + bordure +7 m.
 static func terrain_h(x: float, z: float) -> float:
 	if not _terrain_ready:
 		return 0.0
@@ -408,18 +518,19 @@ static func terrain_h(x: float, z: float) -> float:
 		return 0.0
 	var m := 1.0
 	for c in ROAD_LINES:
-		m = minf(m, smoothstep(22.0, 46.0, absf(x - float(c))))
-		m = minf(m, smoothstep(22.0, 46.0, absf(z - float(c))))
+		m = minf(m, smoothstep(9.0, 26.0, absf(x - float(c))))
+		m = minf(m, smoothstep(9.0, 26.0, absf(z - float(c))))
 	for fc in _terrain_flats:
 		var dx := x - float(fc[0])
 		var dz := z - float(fc[1])
-		m = minf(m, smoothstep(float(fc[2]), float(fc[2]) + 22.0, sqrt(dx * dx + dz * dz)))
+		m = minf(m, smoothstep(float(fc[2]), float(fc[2]) + 12.0, sqrt(dx * dx + dz * dz)))
 	if m <= 0.0001:
 		return 0.0
-	var h := 3.2 + 2.8 * sin(x * 0.019 + 0.4) * cos(z * 0.015 + 1.1) + 1.5 * sin((x + z) * 0.034 + 0.7) + 1.1 * sin(x * 0.075 + z * 0.02 + 1.3) * sin(z * 0.06 - x * 0.015 + 0.4) + 0.4 * sin(x * 0.065) * sin(z * 0.058)
+	var h := 4.6 + 3.8 * sin(x * 0.017 + 0.4) * cos(z * 0.014 + 1.1) + 2.4 * sin((x + z) * 0.029 + 0.7) + 1.7 * sin(x * 0.058 + z * 0.021 + 1.3) * sin(z * 0.049 - x * 0.014 + 0.4) + 0.9 * sin(x * 0.11 + 0.6) * sin(z * 0.093 + 1.7) + 2.8 * pow(absf(sin(x * 0.0125 + z * 0.0083 + 0.9)), 2.2)
 	h = maxf(0.0, h)
-	var edge := smoothstep(470.0, 590.0, maxf(absf(x), absf(z)))
-	h += edge * 5.0
+	var edge_d := maxf(absf(x), absf(z))
+	var edge := smoothstep(470.0, 560.0, edge_d) * (1.0 - smoothstep(576.0, 596.0, edge_d))
+	h += edge * 7.0
 	return h * m
 
 
@@ -894,24 +1005,36 @@ static func _merged_glb_mesh(path: String, mat_override: Material = null) -> Arr
 	var info: Dictionary = ChunkBuilder._model_parts(path)
 	if not bool(info.get("ok", false)):
 		return null
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat: Material = mat_override
+	var groups: Dictionary = {}
 	for part in (info["parts"] as Array):
-		st.append_from(part[0] as Mesh, int(part[1]), part[2] as Transform3D)
+		var mat: Material = mat_override if mat_override != null else (part[3] as Material)
 		if mat == null:
-			mat = part[3] as Material
-	var m := st.commit()
-	if m != null and mat != null:
-		for s in range(m.get_surface_count()):
-			m.surface_set_material(s, mat)
-	return m
+			mat = material_for("concreteFlat")
+		var key := mat.get_instance_id()
+		if not groups.has(key):
+			groups[key] = {"mat": mat, "parts": []}
+		(groups[key]["parts"] as Array).append(part)
+	var out := ArrayMesh.new()
+	for key in groups:
+		var grp: Dictionary = groups[key]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for part in (grp["parts"] as Array):
+			st.append_from(part[0] as Mesh, int(part[1]), part[2] as Transform3D)
+		var tmp := st.commit()
+		if tmp == null:
+			continue
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tmp.surface_get_arrays(0))
+		out.surface_set_material(out.get_surface_count() - 1, grp["mat"] as Material)
+	if out.get_surface_count() == 0:
+		return null
+	return out
 
 
 static func bush_mesh() -> ArrayMesh:
 	if _mesh_cache.has("bush_mesh"):
 		return _mesh_cache["bush_mesh"]
-	var m := _merged_glb_mesh("res://assets/models/env/nature/bush_2.glb")
+	var m := _merged_glb_mesh(pm("bush_lavender"))
 	_mesh_cache["bush_mesh"] = m
 	return m
 
@@ -919,7 +1042,7 @@ static func bush_mesh() -> ArrayMesh:
 static func rock_mesh() -> ArrayMesh:
 	if _mesh_cache.has("rock_mesh"):
 		return _mesh_cache["rock_mesh"]
-	var m := _merged_glb_mesh("res://assets/models/env/nature/rock_4.glb", material_for("rockWarm"))
+	var m := _merged_glb_mesh(pm("rock_a"))
 	_mesh_cache["rock_mesh"] = m
 	return m
 
@@ -1665,7 +1788,8 @@ class ChunkBuilder:
 			var info: Dictionary = Sable2Generator.GLB_INFO.get(key, {"h": 1.0, "half": 2.0})
 			var is_vehicle := float(info["h"]) <= 0.0
 			var opts := {"yaw": float(gd["yaw"]), "collider": true, "surface": "metal" if is_vehicle else "concrete",
-				"col_scale": 0.9, "radar": true, "glb": true}
+				"col_scale": 0.9, "radar": true, "glb": true,
+				"base_y": Sable2Generator.terrain_h(float(gd["x"]), float(gd["z"]))}
 			if is_vehicle:
 				opts["scale"] = 1.0
 			else:
@@ -1782,79 +1906,64 @@ class ChunkBuilder:
 	func _add_palm(x: float, z: float, height: float = 6.5, base_y: float = 0.0) -> void:
 		var prev := cur_xf
 		cur_xf = Transform3D.IDENTITY
-		var path := "res://assets/models/env/nature/palmtree_1.glb"
-		if not add_scene_model(path, x, z, {"height": height, "base_y": base_y, "yaw": float(int(absf(x + z * 2.0)) % 360) * 0.017, "collider": true, "surface": "wood", "col_scale": 0.28, "col_h": minf(3.2, height * 0.55), "radar": false, "cast_shadow": false}):
-			add_scene_model("res://assets/models/env/innerscene/city_palm.glb", x, z, {"height": height, "base_y": base_y, "yaw": 0.3, "collider": true, "surface": "wood", "col_scale": 0.3, "col_h": 2.5, "radar": false, "cast_shadow": false})
+		add_scene_model(Sable2Generator.pm("palm"), x, z, {"height": height, "base_y": base_y, "yaw": float(int(absf(x + z * 2.0)) % 360) * 0.017, "collider": true, "surface": "wood", "col_scale": 0.28, "col_h": minf(3.2, height * 0.55), "radar": false, "cast_shadow": false})
 		cur_xf = prev
+
 	func _add_bush(x: float, z: float, base_y: float = 0.0) -> void:
-		var path := "res://assets/models/env/nature/bush_2.glb"
-		add_scene_model(path, x, z, {"height": 1.1, "base_y": base_y, "yaw": float(int(absf(x * 2.0 + z)) % 360) * 0.02, "cast_shadow": false})
+		var keys := ["bush_hibiscus", "bush_lavender", "bush_rose"]
+		var key: String = keys[int(absf(x * 3.0 + z * 7.0)) % keys.size()]
+		add_scene_model(Sable2Generator.pm(key), x, z, {"height": 1.0 + 0.12 * float(int(absf(x + z)) % 3), "base_y": base_y, "yaw": float(int(absf(x * 2.0 + z)) % 360) * 0.02, "cast_shadow": false})
+
 	func _add_cactus(x: float, z: float, base_y: float = 0.0) -> void:
-		var path := "res://assets/models/env/nature/cactus_1.glb"
-		add_scene_model(path, x, z, {"height": 1.7, "base_y": base_y, "yaw": float(int(absf(x + z)) % 360) * 0.02, "cast_shadow": false})
+		var keys := ["cactus_tall", "cactus_pear", "cactus_barrel", "cactus_small"]
+		var key: String = keys[int(absf(x * 1.7 + z * 3.1)) % keys.size()]
+		add_scene_model(Sable2Generator.pm(key), x, z, {"scale": 0.85 + 0.06 * float(int(absf(x + z)) % 5), "base_y": base_y, "yaw": float(int(absf(x + z)) % 360) * 0.02, "cast_shadow": false})
+
 	func _add_grass(x: float, z: float, base_y: float = 0.0) -> void:
-		add_scene_model("res://assets/models/env/innerscene/grass_tuft.glb", x, z, {"scale": 0.6, "base_y": base_y, "yaw": float(int(absf(x * 5.0 + z)) % 360) * 0.02, "cast_shadow": false})
-	func _add_classic_building(x: float, z: float, yaw: float, kind: String, height: float = 8.0, base_y: float = 0.0) -> void:
-		var path := "res://assets/models/env/buildings/classic/classic_%s.glb" % kind
+		var keys := ["dry_grass", "agave", "cactus_small", "tumbleweed", "dry_grass", "peony"]
+		var key: String = keys[int(absf(x * 5.0 + z * 3.0)) % keys.size()]
+		var sc := 0.8 + 0.1 * float(int(absf(x + z * 2.0)) % 5)
+		if key == "peony" or key == "agave":
+			sc = maxf(0.7, sc * 0.85)
+		add_scene_model(Sable2Generator.pm(key), x, z, {"scale": sc, "base_y": base_y, "yaw": float(int(absf(x * 5.0 + z)) % 360) * 0.02, "cast_shadow": false})
+
+	func _add_classic_building(x: float, z: float, yaw: float, kind: String, height: float = 8.0, base_y: float = 0.0) -> bool:
+		var key := "bakery"
+		match kind:
+			"flat", "flat2", "bank", "tower":
+				key = "clock_tower"
+			"shop":
+				key = "potion_shop" if int(absf(x + z)) % 2 == 0 else "bakery"
+			"house", "house2", "house4", "house3", "house5":
+				var arr := ["bakery", "stable", "potion_shop", "tavern", "forge"]
+				key = arr[int(absf(x * 2.0 + z)) % arr.size()]
+			_:
+				key = "bakery"
 		var prev := cur_xf
 		cur_xf = Transform3D.IDENTITY
-		add_scene_model(path, x, z, {"height": height, "yaw": yaw, "base_y": base_y, "collider": true, "surface": "concrete", "col_scale": 0.78})
+		var opts := {"yaw": yaw, "base_y": base_y, "collider": true, "surface": "concrete", "col_scale": 0.78, "radar": true}
+		if key == "clock_tower":
+			opts["height"] = maxf(11.2, height)
+		var ok := add_scene_model(Sable2Generator.pm(key), x, z, opts)
 		cur_xf = prev
+		return ok
+
 	func _add_vehicle_quat(kind: String, x: float, z: float, yaw: float, base_y: float = 0.0) -> void:
 		var prev := cur_xf
 		cur_xf = Transform3D.IDENTITY
-		var specs := {
-			"suv": ["res://assets/models/env/vehicles/cars/suv.glb", PI * 0.5, 1.0, 1.55],
-			"taxi": ["res://assets/models/env/vehicles/cars/taxi.glb", PI * 0.5, 1.0, 1.45],
-			"van": ["res://assets/models/env/vehicles/cars/normal_car2.glb", PI * 0.5, 1.2, 1.55],
-			"pickup": ["res://assets/models/env/vehicles/cars/normal_car1.glb", PI * 0.5, 1.15, 1.55],
-			"police": ["res://assets/models/env/vehicles/cars/cop.glb", PI * 0.5, 1.05, 1.45],
-			"bus": ["res://assets/models/env/vehicles/transport/bus.glb", 0.0, 1.65, 2.7],
-			"school_bus": ["res://assets/models/env/vehicles/transport/school_bus.glb", 0.0, 1.55, 2.7],
-			"ambulance": ["res://assets/models/env/vehicles/transport/ambulance.glb", PI * 0.5, 0.9, 2.5],
-		}
-		var sp: Array = specs.get(kind, specs["suv"])
-		var path := str(sp[0])
-		var yaw_eff := yaw + float(sp[1])
-		var scale_v := float(sp[2])
-		var col_h := float(sp[3])
-		if ResourceLoader.exists(path):
-			if add_scene_model(path, x, z, {"scale": scale_v, "yaw": yaw_eff, "base_y": base_y,
-					"collider": true, "surface": "metal", "col_scale": 0.84, "col_h": col_h,
-					"cast_shadow": false, "radar": true}):
-				cur_xf = prev
-				return
-		# Repli procédural (si modèle absent).
-		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, base_y, z))
-		var body_mat := "paintWhite"
-		var length := 4.2
-		var width := 1.85
-		var height := 0.72
-		var cabin_h := 0.6
-		if kind in ["bus", "school_bus", "van"]:
-			body_mat = "paintYellow" if kind == "school_bus" else ("paintWhite" if kind == "van" else "paintBlue")
-			length = 8.6 if kind == "bus" else (5.4 if kind == "van" else 8.2)
-			width = 2.45
-			height = 1.35 if kind == "bus" else 1.0
-			cabin_h = 0.8 if kind == "bus" else 0.75
-		elif kind == "ambulance":
-			body_mat = "paintWhite"
-			length = 5.6
-			width = 2.2
-			height = 1.5
-			cabin_h = 0.0
-		elif kind == "taxi":
-			body_mat = "paintYellow"
-		box(body_mat, 0.0, 0.32, 0.0, length, height, width, {"collide": true, "yaw": 0.0})
-		if cabin_h > 0.0:
-			var cab_len := length * 0.5 if kind not in ["bus", "van", "school_bus"] else length * 0.86
-			box(body_mat, 0.0, 0.32 + height, 0.0, cab_len, cabin_h, width * 0.86, {"collide": false, "yaw": 0.0})
-			box("windowGlass", 0.0, 0.32 + height + 0.1, 0.0, cab_len * 0.92, cabin_h * 0.62, width * 0.88, {"collide": false, "cast": false, "radar": false})
-		for sx in [-length * 0.31, length * 0.31]:
-			for sz in [-width * 0.5, width * 0.5]:
-				cyl("black", sx, 0.34 - 0.11, sz, 0.34, 0.22, {"basis": Basis(Vector3.RIGHT, PI * 0.5), "collide": false, "cast": false, "radar": false})
+		var key := kind
+		if not PM.has(key) or not (key in ["suv", "pickup", "saloon", "taxi", "van", "police", "ambulance", "bus", "school_bus", "box_truck", "dump_truck", "camper", "tractor"]):
+			match kind:
+				"city_bus":
+					key = "bus"
+				"police":
+					key = "police"
+				_:
+					key = "suv"
+		add_scene_model(Sable2Generator.pm(key), x, z, {"scale": 1.0, "yaw": yaw + PI * 0.5, "base_y": base_y,
+				"collider": true, "surface": "metal", "col_scale": 0.84,
+				"cast_shadow": false, "radar": true})
 		cur_xf = prev
-		radar.append({"x": x - length * 0.5, "z": z - width * 0.5, "w": length, "d": width, "kind": "crate"})
 	func _add_container(x: float, z: float, yaw: float, color: String, level: int = 0) -> void:
 		var prev := cur_xf
 		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.0, z))
@@ -1884,16 +1993,15 @@ class ChunkBuilder:
 		cur_xf = prev
 	func _add_tent(x: float, z: float, yaw: float, length: float = 4.2, width: float = 3.0, hex: float = 2.2, base_y: float = 0.0) -> void:
 		var prev := cur_xf
-		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, base_y, z))
-		var mat := "olive"
-		var pitch := atan2(hex, width * 0.5)
-		var slope := sqrt(hex * hex + width * width * 0.25)
-		box(mat, 0.0, 0.0, width * 0.25, length, 0.1, slope, {"pitch": -pitch, "yaw": 0.0, "collide": true})
-		box(mat, 0.0, 0.0, -width * 0.25, length, 0.1, slope, {"pitch": pitch, "yaw": 0.0, "collide": true})
-		box("oliveDark", length * 0.5 - 0.05, 0.0, 0.0, 0.1, hex * 0.55, width * 0.8, {"collide": true})
-		box("oliveDark", -length * 0.5 + 0.05, 0.0, 0.0, 0.1, hex * 0.55, width * 0.8, {"collide": true})
-		box("woodDark", length * 0.5, 0.0, 0.0, 0.09, hex + 0.35, 0.09, {"collide": false, "radar": false})
-		box("woodDark", -length * 0.5, 0.0, 0.0, 0.09, hex + 0.35, 0.09, {"collide": false, "radar": false})
+		cur_xf = Transform3D.IDENTITY
+		var ok := add_scene_model(Sable2Generator.pm("tent"), x, z, {"height": maxf(2.15, hex), "base_y": base_y, "yaw": yaw,
+			"collider": true, "surface": "wood", "col_scale": 0.72, "radar": false, "cast_shadow": false})
+		if not ok:
+			cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, base_y, z))
+			var pitch := atan2(hex, width * 0.5)
+			var slope := sqrt(hex * hex + width * width * 0.25)
+			box("olive", 0.0, 0.0, width * 0.25, length, 0.1, slope, {"pitch": -pitch, "yaw": 0.0, "collide": true})
+			box("olive", 0.0, 0.0, -width * 0.25, length, 0.1, slope, {"pitch": pitch, "yaw": 0.0, "collide": true})
 		cur_xf = prev
 		occupied.append([x, z, maxf(length, width) * 0.55])
 	func _add_crate_stack(x: float, z: float, mat: String = "crate", count: int = 3, base_y: float = 0.0) -> void:
@@ -1941,9 +2049,8 @@ class ChunkBuilder:
 		cur_xf = Transform3D.IDENTITY
 		occupied.append([px + 12.0, pz - 13.0, 7.5])
 		# Avion cargo stationné + tentes + citernes.
-		var plane_path := "res://assets/models/props/plane/military-cargo-plane.glb"
-		add_scene_model(plane_path, px + 28.0, pz + 68.0, {"span": 34.0, "yaw": 0.0, "collider": true, "surface": "metal", "col_scale": 0.55, "col_h": 4.2})
-		occupied.append([px + 28.0, pz + 68.0, 14.0])
+		add_scene_model(Sable2Generator.pm("plane"), px + 28.0, pz + 68.0, {"span": 10.9, "yaw": 0.3, "collider": true, "surface": "metal", "col_scale": 0.62, "radar": true, "cast_shadow": true})
+		occupied.append([px + 28.0, pz + 68.0, 6.0])
 		_add_vehicle_quat("suv", px - 26.0, pz + 68.0, 0.2)
 		_add_tent(px - 44.0, pz + 64.0, 0.15, 4.4, 3.0, 2.3)
 		_add_tent(px - 44.0, pz + 74.0, -0.1, 4.4, 3.0, 2.3)
@@ -1964,52 +2071,9 @@ class ChunkBuilder:
 	func _build_port(poi: Dictionary, prng: RandomNumberGenerator) -> void:
 		var px := float(poi["x"])
 		var pz := float(poi["z"])
-		# Grue portuaire (structure en treillis procédurale, palette existante).
-		cur_xf = Transform3D(Basis(Vector3.UP, 0.35), Vector3(px + 11.0, 0.0, pz - 11.0))
-		for sx in [-4.2, 4.2]:
-			for sz in [-3.2, 3.2]:
-				box("paintYellow", sx, 0.0, sz, 0.5, 13.0, 0.5)
-				box("metalDark", sx, 1.0, sz, 0.7, 0.5, 0.7, {"collide": false, "cast": false, "radar": false})
-		for i in range(4):
-			var yy := 2.0 + float(i) * 3.0
-			box("paintYellow", 0.0, yy, 3.2, 8.9, 0.28, 0.28, {"collide": false, "radar": false})
-			box("paintYellow", 0.0, yy, -3.2, 8.9, 0.28, 0.28, {"collide": false, "radar": false})
-			box("paintYellow", 4.2, yy, 0.0, 0.28, 0.28, 6.9, {"collide": false, "radar": false})
-			box("paintYellow", -4.2, yy, 0.0, 0.28, 0.28, 6.9, {"collide": false, "radar": false})
-		box("paintYellow", 0.0, 12.9, 0.0, 9.6, 0.5, 7.4, {"collide": true, "radar": false})
-		# Flèche horizontale + contrepoids + cabine + câble/crochet.
-		box("paintYellow", 3.0, 13.4, 0.0, 17.0, 0.55, 0.8, {"collide": false, "radar": false})
-		box("metalDark", -5.6, 13.2, 0.0, 1.4, 1.2, 2.4, {"collide": false, "radar": false})
-		box("metalWhite", 8.0, 11.6, 0.0, 1.5, 1.5, 1.6, {"collide": false, "radar": false})
-		box("windowGlass", 8.0, 12.0, 0.0, 1.54, 0.6, 1.64, {"collide": false, "cast": false, "radar": false})
-		cyl("metalDark", 10.4, 10.4, 0.0, 0.04, 3.0, {"collide": false, "cast": false, "radar": false})
-		box("metalRust", 10.4, 9.9, 0.0, 0.45, 0.5, 0.45, {"collide": false, "cast": false, "radar": false})
-		# Contreventements en X sur les 4 faces + treillis de flèche.
-		for sx in [-4.2, 4.2]:
-			for k in range(3):
-				var ya := 1.0 + float(k) * 4.0
-				var yb := 5.0 + float(k) * 4.0
-				var bl := sqrt(6.4 * 6.4 + (yb - ya) * (yb - ya))
-				var angd := atan2(yb - ya, 6.4)
-				box("paintYellow", sx, (ya + yb) * 0.5, 0.0, 0.2, 0.2, bl, {"pitch": angd, "collide": false, "radar": false})
-				box("paintYellow", sx, (ya + yb) * 0.5, 0.0, 0.2, 0.2, bl, {"pitch": -angd, "collide": false, "radar": false})
-		for sz in [-3.2, 3.2]:
-			for k in range(3):
-				var ya2 := 1.0 + float(k) * 4.0
-				var yb2 := 5.0 + float(k) * 4.0
-				var bl2 := sqrt(8.4 * 8.4 + (yb2 - ya2) * (yb2 - ya2))
-				var angd2 := atan2(yb2 - ya2, 8.4)
-				box("paintYellow", 0.0, (ya2 + yb2) * 0.5, sz, bl2, 0.2, 0.2, {"roll": angd2, "collide": false, "radar": false})
-				box("paintYellow", 0.0, (ya2 + yb2) * 0.5, sz, bl2, 0.2, 0.2, {"roll": -angd2, "collide": false, "radar": false})
-		for k in range(5):
-			var bx2 := -2.5 + float(k) * 2.6
-			box("paintYellow", bx2, 12.7, 0.0, 0.14, 0.14, 2.4, {"pitch": 0.8, "collide": false, "radar": false})
-			box("paintYellow", bx2, 12.7, 0.0, 0.14, 0.14, 2.4, {"pitch": -0.8, "collide": false, "radar": false})
-		# Conteneur suspendu à la flèche.
-		box("metalBlue", 10.4, 6.2, 0.0, 2.6, 2.5, 6.0, {"collide": false, "radar": false})
-		for sx2 in [-0.9, 0.9]:
-			box("metalDark", 10.4 + sx2, 8.7, 2.4, 0.08, 1.2, 0.08, {"collide": false, "cast": false, "radar": false})
-			box("metalDark", 10.4 + sx2, 8.7, -2.4, 0.08, 1.2, 0.08, {"collide": false, "cast": false, "radar": false})
+		# Grue a tour premium (GLB Vinish) sur le quai.
+		add_scene_model(Sable2Generator.pm("crane"), px + 11.0, pz - 11.0, {"height": 22.0, "yaw": 0.35, "collider": true,
+			"surface": "metal", "col_scale": 0.32, "col_h": 2.4, "radar": false, "glb": true})
 		cur_xf = Transform3D.IDENTITY
 		occupied.append([px + 11.0, pz - 11.0, 8.0])
 		# Quai béton + conteneurs empilés dans les marges du chunk.
@@ -2049,12 +2113,10 @@ class ChunkBuilder:
 		for i in range(5):
 			for sz in [-0.9, 0.9]:
 				cyl("woodDark", px - 71.5 - float(i) * 2.0, 0.0, pz + 2.0 + sz, 0.14, 0.7, {"world": true, "collide": false, "radar": false})
-		# Barques simples.
+		# Barques premium (wooden-runabout) amarrees dans la lagune.
 		for b in range(2):
-			var bx := px - 80.0 - float(b) * 4.0
-			var bz := pz - 12.0 + float(b) * 26.0
-			box("woodLight", bx, 0.05, bz, 3.4, 0.35, 1.25, {"world": true, "yaw": 0.12, "collide": false, "radar": false})
-			box("paintBlue", bx, 0.3, bz, 2.2, 0.16, 0.9, {"world": true, "yaw": 0.12, "collide": false, "radar": false})
+			add_scene_model(Sable2Generator.pm("boat"), px - 79.0 - float(b) * 1.5, pz - 13.0 + float(b) * 27.0,
+				{"scale": 1.0, "yaw": 0.12 + float(b) * 0.2, "base_y": 0.02, "collide": false, "cast_shadow": false})
 		# Parasols + chaises longues sur la plage.
 		for i in range(4):
 			var x := px - 68.0 + float(i % 2) * 4.5
@@ -2067,6 +2129,10 @@ class ChunkBuilder:
 		occupied.append([px - 72.0, pz, 16.0])
 		for i in range(2):
 			_add_sandbag_wall(px - 58.0, pz + 26.0 - float(i) * 30.0, 1.57, 2.6, 2)
+		# Paillote premium sur la plage.
+		add_scene_model(Sable2Generator.pm("tiki_hut"), px - 64.5, pz + 23.0, {"height": 3.3, "yaw": 0.5, "collider": true,
+			"surface": "wood", "col_scale": 0.62, "radar": false, "cast_shadow": true})
+		occupied.append([px - 64.5, pz + 23.0, 3.4])
 
 
 	func _build_hotel(poi: Dictionary, prng: RandomNumberGenerator) -> void:
@@ -2112,49 +2178,26 @@ class ChunkBuilder:
 			var z := pz + sin(ang) * rr
 			var ok := true
 			for oc in occupied:
-				if sqrt((x - float(oc[0])) * (x - float(oc[0])) + (z - float(oc[1])) * (z - float(oc[1]))) < float(oc[2]) + 2.6:
+				if sqrt((x - float(oc[0])) * (x - float(oc[0])) + (z - float(oc[1])) * (z - float(oc[1]))) < float(oc[2]) + 3.1:
 					ok = false
 					break
 			for pl in placed:
-				if sqrt((x - float(pl[0])) * (x - float(pl[0])) + (z - float(pl[1])) * (z - float(pl[1]))) < 4.0:
+				if sqrt((x - float(pl[0])) * (x - float(pl[0])) + (z - float(pl[1])) * (z - float(pl[1]))) < 6.2:
 					ok = false
 					break
 			if not ok:
 				continue
 			placed.append([x, z])
 			_add_souk_stall(x, z, prng.randf() * TAU, idx)
-			occupied.append([x, z, 2.4])
+			occupied.append([x, z, 3.0])
 			idx += 1
 
 
-	func _add_souk_stall(x: float, z: float, yaw: float, variant: int) -> void:
+	func _add_souk_stall(x: float, z: float, yaw: float, _variant: int) -> void:
 		var prev := cur_xf
-		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.0, z))
-		var awn := ["awningRed", "awningBlue", "clothOrange", "awningGreen"][variant % 4] as String
-		var cloth := ["clothCream", "clothYellow", "clothRed", "clothCream"][variant % 4] as String
-		# Comptoir bois + plateau.
-		box("woodDark", 0.0, 0.0, 0.0, 2.5, 0.92, 0.9)
-		box("woodLight", 0.0, 0.92, 0.0, 2.7, 0.08, 1.02, {"collide": false, "radar": false})
-		for sx in [-1.25, 1.25]:
-			for sz in [-0.42, 0.42]:
-				box("woodDark", sx, 0.0, sz - 0.25, 0.09, 2.55, 0.09, {"collide": false, "radar": false})
-		# Auvent rayé incliné.
-		var strips := 5
-		for i in range(strips):
-			var bx := (float(i) - float(strips - 1) * 0.5) * 0.62
-			box(awn if i % 2 == 0 else cloth, bx, 2.42, -0.18, 0.62, 0.05, 1.75,
-				{"pitch": -0.22, "collide": false, "radar": false})
-		# Marchandises : cageots, épices, jarres, tissus.
-		box("crate", -0.8, 1.0, 0.05, 0.62, 0.24, 0.48, {"collide": false, "radar": false})
-		box("clothOrange", -0.8, 1.24, 0.05, 0.5, 0.16, 0.38, {"collide": false, "radar": false})
-		box("crateDark", 0.0, 1.0, 0.1, 0.58, 0.24, 0.46, {"collide": false, "radar": false})
-		box("clothRed", 0.0, 1.24, 0.1, 0.46, 0.16, 0.34, {"collide": false, "radar": false})
-		cyl("terracotta", 0.85, 1.0, 0.0, 0.18, 0.46, {"collide": false, "radar": false})
-		cyl("terracottaDark", 1.06, 1.0, -0.1, 0.12, 0.32, {"collide": false, "radar": false})
-		box("sack", -1.08, 0.0, 0.95, 0.6, 0.5, 0.45, {"yaw": 0.2})
-		box("sack", -0.42, 0.0, 1.02, 0.55, 0.42, 0.42, {"yaw": -0.15})
-		# Tapis suspendu sur le côté.
-		box("rugRed" if variant % 2 == 0 else "rugBlue", 1.32, 1.2, 0.1, 0.06, 1.4, 0.95, {"collide": false, "radar": false})
+		cur_xf = Transform3D.IDENTITY
+		add_scene_model(Sable2Generator.pm("market_stall"), x, z, {"height": 2.85, "yaw": yaw + PI * 0.5,
+			"collider": true, "surface": "wood", "col_scale": 0.78, "radar": true, "cast_shadow": true})
 		cur_xf = prev
 
 
@@ -2184,16 +2227,9 @@ class ChunkBuilder:
 		var pz := float(poi["z"])
 		var ox := px - 12.0
 		var oz := pz + 12.0
-		cur_xf = Transform3D(Basis.IDENTITY, Vector3(ox, 0.0, oz))
-		box("wallWhite", 0.0, 0.0, 0.0, 9.0, 3.2, 9.0)
-		cyl("wallWhite", 0.0, 3.2, 0.0, 4.6, 1.4, {"collide": true, "radar": false})
-		cyl("metalWhite", 0.0, 4.6, 0.0, 4.4, 1.2, {"collide": true, "radar": false})
-		cyl("metalWhite", 0.0, 5.8, 0.0, 3.7, 1.2, {"collide": true, "radar": false})
-		cyl("metalWhite", 0.0, 7.0, 0.0, 2.7, 1.1, {"collide": true, "radar": false})
-		cyl("metalWhite", 0.0, 8.1, 0.0, 1.5, 0.9, {"collide": true, "radar": false})
-		# Fente d'observation + télescope.
-		box("black", 0.0, 5.6, 4.1, 0.9, 3.2, 0.5, {"collide": false, "radar": false})
-		cyl("metalBlue", 0.6, 6.4, 4.7, 0.5, 4.4, {"basis": Basis(Vector3.RIGHT, -0.9), "collide": false, "radar": false})
+		add_scene_model(Sable2Generator.pm("observatory"), ox, oz, {"height": 9.0, "yaw": 0.4, "collider": true,
+			"surface": "concrete", "col_scale": 0.85, "radar": false, "glb": true, "cast_shadow": true})
+		cur_xf = Transform3D.IDENTITY
 		cur_xf = Transform3D.IDENTITY
 		occupied.append([ox, oz, 7.2])
 		# Panneaux solaires + antennes.
@@ -2218,19 +2254,8 @@ class ChunkBuilder:
 		var pz := float(poi["z"])
 		if pid == "caserne":
 			# Tour de guet + tentes + drapeau + sacs de sable.
-			cur_xf = Transform3D(Basis(Vector3.UP, 0.4), Vector3(px + 14.0, 0.0, pz - 14.0))
-			for sx in [-1.6, 1.6]:
-				for sz in [-1.6, 1.6]:
-					box("woodDark", sx, 0.0, sz, 0.24, 5.4, 0.24, {"collide": true, "radar": false})
-			box("woodPlanks", 0.0, 5.4, 0.0, 4.2, 0.22, 4.2)
-			box("woodDark", 0.0, 5.62, 1.95, 4.2, 1.3, 0.14)
-			box("woodDark", 0.0, 5.62, -1.95, 4.2, 1.3, 0.14)
-			box("woodDark", 1.95, 5.62, 0.0, 0.14, 1.3, 4.2)
-			box("woodDark", -1.95, 5.62, 0.0, 0.14, 1.3, 4.2)
-			box("metalRust", 0.0, 6.92, 0.0, 4.8, 0.22, 4.8, {"collide": true, "radar": false})
-			box("metalRust", 0.0, 7.14, 0.0, 2.6, 1.1, 2.6, {"collide": false, "radar": false})
-			box("lampGlow", 0.0, 6.3, 1.5, 0.5, 0.3, 0.3, {"collide": false, "cast": false, "radar": false})
-			cur_xf = Transform3D.IDENTITY
+			add_scene_model(Sable2Generator.pm("watchtower"), px + 14.0, pz - 14.0, {"height": 5.9, "yaw": 0.4, "collider": true,
+				"surface": "wood", "col_scale": 0.55, "radar": false, "cast_shadow": true})
 			occupied.append([px + 14.0, pz - 14.0, 6.0])
 			_add_tent(px - 30.0, pz - 30.0, 0.4, 4.4, 3.0, 2.3)
 			_add_tent(px - 30.0, pz - 20.0, 0.1, 4.4, 3.0, 2.3)
@@ -2273,6 +2298,10 @@ class ChunkBuilder:
 			_add_vehicle_quat("bus", px + 46.0, pz - 36.0, 0.1)
 			_add_vehicle_quat("school_bus", px - 44.0, pz + 36.0, 1.4)
 			_add_vehicle_quat("taxi", px - 20.0, pz + 20.0, 0.4)
+			# Locomotive a vapeur premium exposee sur le parvis de la gare.
+			add_scene_model(Sable2Generator.pm("locomotive"), px - 20.0, pz - 62.0, {"scale": 1.0, "yaw": 0.1, "collider": true,
+				"surface": "metal", "col_scale": 0.72, "radar": true, "cast_shadow": true})
+			occupied.append([px - 20.0, pz - 62.0, 4.6])
 			occupied.append([px + 24.0, pz - 16.0, 9.0])
 			occupied.append([px + 46.0, pz - 36.0, 9.0])
 			occupied.append([px - 44.0, pz + 36.0, 8.0])
@@ -2313,6 +2342,17 @@ class ChunkBuilder:
 				{"world": true, "basis": pipe_b, "collide": false, "radar": false})
 
 
+		# Machines-outils et pompe a carburant premium.
+		add_scene_model(Sable2Generator.pm("milling"), px - 36.0, pz - 60.0, {"height": 2.4, "yaw": 0.4, "collider": true,
+			"surface": "metal", "col_scale": 0.8, "radar": true, "cast_shadow": true})
+		add_scene_model(Sable2Generator.pm("lathe"), px - 41.0, pz - 60.0, {"height": 1.7, "yaw": -0.3, "collider": true,
+			"surface": "metal", "col_scale": 0.8, "radar": true, "cast_shadow": true})
+		add_scene_model(Sable2Generator.pm("fuel_pump"), px + 40.0, pz - 64.0, {"height": 2.2, "yaw": 0.5, "collider": true,
+			"surface": "metal", "col_scale": 0.7, "radar": true, "cast_shadow": true})
+		occupied.append([px - 38.5, pz - 60.0, 4.0])
+		occupied.append([px + 40.0, pz - 64.0, 2.2])
+
+
 	func _build_residential(poi: Dictionary, prng: RandomNumberGenerator) -> void:
 		var px := float(poi["x"])
 		var pz := float(poi["z"])
@@ -2348,17 +2388,17 @@ class ChunkBuilder:
 		var pz := float(poi["z"])
 		var radius := float(poi["radius"])
 		var theme := str(poi["theme"])
-		# Bâtiments classiques Quaternius légers (2 max) dans la couronne du chunk.
+		# Batiments premium (coques Vinish) dans la couronne du chunk.
 		var classics: Array = []
 		match theme:
 			"residential", "village":
 				classics = ["house2", "house4"]
 			"oldtown", "market":
-				classics = ["house2", "shop"]
+				classics = ["house", "shop"]
 			"downtown", "hotel", "tech":
 				classics = ["flat", "shop"]
 			"civic":
-				classics = ["flat", "shop"]
+				classics = ["flat", "house2"]
 			_:
 				classics = ["house4", "shop"]
 		var placed := 0
@@ -2366,31 +2406,22 @@ class ChunkBuilder:
 			if placed >= 1:
 				break
 			var kind := str(classics[k])
-			var path := "res://assets/models/env/buildings/classic/classic_%s.glb" % kind
-			if not ResourceLoader.exists(path):
-				continue
-			var ok := false
 			var spot := Vector2.ZERO
-			for _t in range(60):
+			var ok := false
+			for _t in range(80):
 				var ang := prng.randf() * TAU
-				var rr := prng.randf_range(radius + 8.0, 88.0)
-				if _spot_free(spot.x, spot.y, 6.0):
+				var rr := prng.randf_range(radius + 8.0, 86.0)
+				spot = Vector2(px + cos(ang) * rr, pz + sin(ang) * rr)
+				if _spot_free(spot.x, spot.y, 5.6):
 					ok = true
 					break
 			if not ok:
 				continue
-			var height := 7.5
-			if kind == "flat" or kind == "flat2":
-				height = 11.0
-			elif kind == "shop":
-				height = 6.5
+			var height := 11.0 if (kind == "flat" or kind == "flat2") else 7.5
 			var yaw := atan2(px - spot.x, pz - spot.y) + PI + prng.randf_range(-0.3, 0.3)
-			cur_xf = Transform3D.IDENTITY
-			if add_scene_model(path, spot.x, spot.y, {"height": height, "yaw": yaw, "collider": true,
-					"surface": "concrete", "col_scale": 0.78, "radar": true}):
-				occupied.append([spot.x, spot.y, 5.0])
+			if _add_classic_building(spot.x, spot.y, yaw, kind, height, _gy(spot.x, spot.y)):
+				occupied.append([spot.x, spot.y, 5.2])
 				placed += 1
-		# Véhicules légers (low-poly Innerscene : 456 tris) + un transport Quaternius.
 		# Abribus procédural sur la place (thèmes urbains).
 		if theme in ["downtown", "hotel", "civic", "residential"]:
 			for _t in range(30):
@@ -2411,6 +2442,22 @@ class ChunkBuilder:
 					cur_xf = Transform3D.IDENTITY
 					occupied.append([x2, z2, 2.2])
 					break
+		# Mobilier urbain premium (1 par POI urbain).
+		if theme in ["downtown", "hotel", "civic", "residential", "oldtown"]:
+			var pk: String = ["street_clock", "vending", "crossing", "traffic_light"][int(absf(px + pz)) % 4]
+			var pspot := Vector2.ZERO
+			var pok := false
+			for _t in range(60):
+				var angp := prng.randf() * TAU
+				var rrp := prng.randf_range(radius + 4.0, 80.0)
+				pspot = Vector2(px + cos(angp) * rrp, pz + sin(angp) * rrp)
+				if _spot_free(pspot.x, pspot.y, 2.0):
+					pok = true
+					break
+			if pok and add_scene_model(Sable2Generator.pm(pk), pspot.x, pspot.y, {"scale": 1.0, "yaw": atan2(px - pspot.x, pz - pspot.y),
+					"base_y": _gy(pspot.x, pspot.y), "collider": true, "surface": "metal", "col_scale": 0.6, "radar": false, "cast_shadow": false}):
+				occupied.append([pspot.x, pspot.y, 1.8])
+
 	func _add_vegetation_poi(poi: Dictionary, prng: RandomNumberGenerator) -> void:
 		var px := float(poi["x"])
 		var pz := float(poi["z"])
@@ -2429,7 +2476,7 @@ class ChunkBuilder:
 			var z := pz + sin(ang) * rr
 			if not _spot_free(x, z, 2.2) or _on_road(x, z):
 				continue
-			_add_palm(x, z, 5.8 + prng.randf_range(0.0, 2.2))
+			_add_palm(x, z, 5.8 + prng.randf_range(0.0, 2.2), _gy(x, z) - 0.1)
 			occupied.append([x, z, 1.8])
 			palms += 1
 		for i in range(18):
@@ -2439,12 +2486,13 @@ class ChunkBuilder:
 			var z2 := pz + sin(ang2) * rr2
 			if not _spot_free(x2, z2, 1.0) or _on_road(x2, z2):
 				continue
+			var gyv := _gy(x2, z2)
 			if i % 4 == 0:
-				_add_cactus(x2, z2)
+				_add_cactus(x2, z2, gyv)
 			elif i % 2 == 0:
-				_add_bush(x2, z2)
+				_add_bush(x2, z2, gyv)
 			else:
-				_add_grass(x2, z2)
+				_add_grass(x2, z2, gyv)
 			occupied.append([x2, z2, 0.7])
 	func _on_road(x: float, z: float) -> bool:
 		for c in Sable2Generator.ROAD_LINES:
@@ -2454,54 +2502,46 @@ class ChunkBuilder:
 
 
 	func _add_roadside(cc: Vector2) -> void:
-		# Mobilier le long des routes Innerscene (trottoirs 12 m : bordures à ±6 m).
+		# Mobilier le long des routes traversant le chunk POI (trottoirs ~5-6 m).
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(cfg.get("seed", 20260226)) + cx * 313 + cz * 617 + 41
 		var k := 0
 		for c_v in Sable2Generator.ROAD_LINES:
 			var c := float(c_v)
-			if absf(c - cc.x) < 7.0:
+			if absf(c - cc.x) < 96.0:
 				var z := cc.y - 88.0
 				while z < cc.y + 94.0:
 					var side: float = 1.0 if k % 2 == 0 else -1.0
 					var x: float = c + side * 9.2
-					if absf(x - cc.x) < 96.0 and _spot_free(x, z, 1.3) and not (absf(z - c) < 16.0):
+					if absf(x - cc.x) < 94.0 and _spot_free(x, z, 1.3) and not (absf(z - c) < 16.0):
 						if k % 4 == 0:
 							_add_streetlight(x, z, 0.0 if side > 0.0 else PI)
 							occupied.append([x, z, 1.1])
 						elif k % 4 == 1:
 							_add_palm(x, z, 5.8 + rng.randf_range(0.0, 1.8))
 							occupied.append([x, z, 1.5])
-						elif k % 4 == 2:
+						else:
 							occupied.append([x, z, 1.1])
 							_add_bush(x, z)
 					k += 1
 					z += 23.0
-			if absf(c - cc.y) < 7.0:
+			if absf(c - cc.y) < 96.0:
 				var x2 := cc.x - 88.0
 				while x2 < cc.x + 94.0:
 					var side2: float = 1.0 if k % 2 == 1 else -1.0
 					var z2: float = c + side2 * 9.2
-					if absf(z2 - cc.y) < 96.0 and _spot_free(x2, z2, 1.3) and not (absf(x2 - c) < 16.0):
+					if absf(z2 - cc.y) < 94.0 and _spot_free(x2, z2, 1.3) and not (absf(x2 - c) < 16.0):
 						if k % 4 == 0:
 							_add_streetlight(x2, z2, PI * 0.5 if side2 < 0.0 else -PI * 0.5)
 							occupied.append([x2, z2, 1.1])
 						elif k % 4 == 1:
 							_add_palm(x2, z2, 5.8 + rng.randf_range(0.0, 1.8))
 							occupied.append([x2, z2, 1.5])
+						else:
+							occupied.append([x2, z2, 1.1])
+							_add_bush(x2, z2)
 					k += 1
 					x2 += 21.0
-		# Panneau de rue / feu tricolore aux intersections proches (décor).
-		for c in Sable2Generator.ROAD_LINES:
-			for c2 in Sable2Generator.ROAD_LINES:
-				if absf(c - cc.x) < 9.0 and absf(c2 - cc.y) < 9.0:
-					var prev := cur_xf
-					cur_xf = Transform3D.IDENTITY
-					add_scene_model("res://assets/models/env/innerscene/street_name_sign.glb", c - 9.4, c2 + 9.4,
-						{"height": 3.3, "yaw": 0.5, "cast_shadow": false})
-					add_scene_model("res://assets/models/env/innerscene/traffic_light.glb", c + 9.4, c2 + 9.4,
-						{"height": 3.8, "yaw": 2.6, "cast_shadow": false})
-					cur_xf = prev
 
 
 	# --- achats : dépôt militaire de campagne --------------------------------
@@ -2976,12 +3016,6 @@ class ChunkBuilder:
 					_piece("counter", 0.0, bk_z1 - 0.65, 0.0, fy, occ)
 					_piece("wardrobe", w * 0.38, fr_z1 - 0.35, PI, fy, occ)
 					_piece("plant_big", -w * 0.38, fr_z1 - 0.5, 0.0, fy, occ)
-
-
-	func _plant_glb(lx: float, lz: float, fy: float, h: float) -> void:
-		var wp := cur_xf * Vector3(lx, 0.0, lz)
-		add_scene_model("res://assets/models/env/interior/houseplant_1.glb", wp.x, wp.z,
-			{"height": h, "yaw": float(int(absf(lx * 7.0 + lz * 3.0)) % 360) * 0.017, "base_y": fy, "cast_shadow": false})
 
 
 	func _pbox(mat: String, px: float, py: float, pz: float, w: float, h: float, d: float,
@@ -3510,7 +3544,7 @@ class ChunkBuilder:
 				if k % 3 != 1:
 					_add_streetlight(x, float(rz) + side * 7.6, 0.0 if side > 0.0 else PI)
 				else:
-					_add_palm(x + 4.0, float(rz) - side * 7.6, 6.0 + prng.randf_range(0.0, 1.8))
+					_add_palm(x + 4.0, float(rz) - side * 7.6, 6.0 + prng.randf_range(0.0, 1.8), _gy(x + 4.0, float(rz) - side * 7.6) - 0.1)
 				x += 27.0
 		for rx in road_xs:
 			var k2 := -1
@@ -3524,7 +3558,7 @@ class ChunkBuilder:
 				if k2 % 3 != 1:
 					_add_streetlight(float(rx) + side2 * 7.6, z, PI * 0.5 if side2 < 0.0 else -PI * 0.5)
 				else:
-					_add_palm(float(rx) - side2 * 7.6, z + 4.0, 6.0 + prng.randf_range(0.0, 1.8))
+					_add_palm(float(rx) - side2 * 7.6, z + 4.0, 6.0 + prng.randf_range(0.0, 1.8), _gy(float(rx) - side2 * 7.6, z + 4.0) - 0.1)
 				z += 27.0
 		# Poteaux électriques + câbles (tous les ~44 m, côté route).
 		if not road_zs.is_empty():
@@ -3539,8 +3573,9 @@ class ChunkBuilder:
 			while pz0 < ccz + 86.0:
 				_add_pole_wires(rx3 - 11.8, pz0, PI * 0.5, 44.0, false)
 				pz0 += 44.0
-		# Végétation sur tout le chunk (épouse le relief).
+		# Vegetation premium sur tout le chunk (epouse le relief).
 		var palms := 0
+		var baobabs := 0
 		for _t in range(160):
 			var x2 := ccx + prng.randf_range(-93.0, 93.0)
 			var z2 := ccz + prng.randf_range(-93.0, 93.0)
@@ -3548,14 +3583,19 @@ class ChunkBuilder:
 				continue
 			var r := prng.randf()
 			var gy2 := _gy(x2, z2)
-			if r < 0.22 and palms < 8:
+			if r < 0.06 and palms < 8:
 				_add_palm(x2, z2, 5.5 + prng.randf_range(0.0, 2.6), gy2)
 				palms += 1
-			elif r < 0.46:
+			elif r < 0.075 and baobabs < 2:
+				add_scene_model(Sable2Generator.pm("baobab"), x2, z2, {"height": 6.5 + prng.randf_range(0.0, 1.8), "base_y": gy2,
+					"yaw": prng.randf() * TAU, "collider": true, "surface": "wood", "col_scale": 0.3,
+					"col_h": 3.0, "radar": false, "cast_shadow": false})
+				baobabs += 1
+			elif r < 0.175:
 				_add_bush(x2, z2, gy2)
-			elif r < 0.62:
+			elif r < 0.275:
 				_add_cactus(x2, z2, gy2)
-			elif r < 0.8:
+			elif r < 0.395:
 				_add_grass(x2, z2, gy2)
 		# Campement / ruine / checkpoint / hameau (posé sur le terrain, avec socle).
 		var kind := (cx * 3 + cz * 5) % 4
@@ -3581,6 +3621,8 @@ class ChunkBuilder:
 			cur_xf = Transform3D(Basis.IDENTITY, Vector3(bx - 4.0, by + 0.1, bz - 1.0))
 			add_loot_chest(0.0, 0.0, 0.0, 0.3)
 			cur_xf = prev
+			add_scene_model(Sable2Generator.pm("campfire"), bx + 1.6, bz + 0.2, {"scale": 1.0, "base_y": _gy(bx + 1.6, bz + 0.2) + 0.05, "yaw": 0.4, "collide": false, "cast_shadow": false})
+			add_scene_model(Sable2Generator.pm("workbench"), bx + 2.8, bz + 3.4, {"height": 1.95, "base_y": _gy(bx + 2.8, bz + 3.4) + 0.05, "yaw": 0.5, "collider": true, "surface": "wood", "col_scale": 0.75, "radar": false, "cast_shadow": false})
 		elif kind == 1:
 			cur_xf = Transform3D(Basis(Vector3.UP, prng.randf() * PI), Vector3(bx, by + 0.1, bz))
 			box("wallStone", -3.0, 0.0, 0.0, 0.7, 2.8, 7.0)
@@ -3605,8 +3647,10 @@ class ChunkBuilder:
 			box("metalDark", 0.0, 2.3, 0.0, 2.5, 0.1, 2.3, {"collide": false, "radar": false})
 			box("windowGlass", 0.0, 1.2, 1.12, 1.4, 0.7, 0.05, {"collide": false, "cast": false, "radar": false})
 			cur_xf = prev3
-			_add_tent(bx - 4.0, bz - 4.0, 0.3, 4.0, 2.8, 2.0, by + 0.1)
-			_add_barrel_decor(bx + 2.0, bz - 3.0, "barrelBlue", by + 0.1)
+			_add_tent(bx - 4.0, bz - 4.0, 0.3, 4.0, 2.8, 2.0, _gy(bx - 4.0, bz - 4.0) + 0.1)
+			_add_barrel_decor(bx + 2.0, bz - 3.0, "barrelBlue", _gy(bx + 2.0, bz - 3.0) + 0.1)
+			add_scene_model(Sable2Generator.pm("crate"), bx + 3.4, bz + 1.0, {"scale": 0.9, "base_y": _gy(bx + 3.4, bz + 1.0) + 0.05, "yaw": 0.4,
+				"collider": true, "surface": "metal", "col_scale": 0.8, "radar": false, "cast_shadow": false})
 			occupied.append([bx, bz, 6.0])
 		else:
 			_add_classic_building(bx, bz, prng.randf() * TAU, ["house", "house2", "house4"][(cx + cz + 3) % 3], 7.5, by + 0.1)
@@ -3619,10 +3663,21 @@ class ChunkBuilder:
 		# Véhicule abandonné sur le bord de route (terrain plat).
 		if not road_zs.is_empty():
 			var rz4: float = float(road_zs[0])
-			_add_vehicle_quat("van" if (cx + cz) % 2 == 0 else "taxi", ccx + prng.randf_range(-20.0, 20.0), rz4 + 10.2, 0.05)
+			var vx4 := ccx + prng.randf_range(-20.0, 20.0)
+			_add_vehicle_quat("van" if (cx + cz) % 2 == 0 else "taxi", vx4, rz4 + 10.2, 0.05, _gy(vx4, rz4 + 10.2))
 		elif not road_xs.is_empty():
 			var rx4: float = float(road_xs[0])
-			_add_vehicle_quat("van", rx4 + 10.2, ccz + prng.randf_range(-20.0, 20.0), PI * 0.5)
+			var vz5 := ccz + prng.randf_range(-20.0, 20.0)
+			_add_vehicle_quat("van", rx4 + 10.2, vz5, PI * 0.5, _gy(rx4 + 10.2, vz5))
+		# Affleurement rocheux premium (1 chunk sur 3).
+		if (cx * 7 + cz * 5) % 3 == 0:
+			var clx := ccx + prng.randf_range(-60.0, 60.0)
+			var clz := ccz + prng.randf_range(-60.0, 60.0)
+			if not _on_road(clx, clz) and _spot_free(clx, clz, 7.5):
+				var cly := _gy(clx, clz)
+				if add_scene_model(Sable2Generator.pm("cliff"), clx, clz, {"height": 9.5, "base_y": cly - 0.6, "yaw": prng.randf() * TAU,
+						"collider": true, "surface": "concrete", "col_scale": 0.72, "radar": false, "cast_shadow": true}):
+					occupied.append([clx, clz, 7.0])
 
 
 	func _xf_pack(xf: Transform3D) -> PackedFloat32Array:
@@ -3728,7 +3783,7 @@ class ChunkBuilder:
 		var bmesh := Sable2Generator.bush_mesh()
 		if bmesh != null:
 			var head2 := maxi(0, TRI_CAP - _chunk_tris_now())
-			var bcount := mini(12, int(float(head2) / 268.0))
+			var bcount := mini(8, int(float(head2) / 980.0))
 			if bcount > 0:
 				var scrub := MultiMesh.new()
 				scrub.transform_format = MultiMesh.TRANSFORM_3D
@@ -3769,7 +3824,7 @@ class ChunkBuilder:
 		var rmesh := Sable2Generator.rock_mesh()
 		if rmesh == null:
 			return
-		var count := mini(16, int(float(maxi(0, TRI_CAP - _chunk_tris_now())) / 128.0))
+		var count := mini(14, int(float(maxi(0, TRI_CAP - _chunk_tris_now())) / 230.0))
 		if count <= 0:
 			return
 		var rng := RandomNumberGenerator.new()

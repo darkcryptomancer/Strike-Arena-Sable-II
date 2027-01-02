@@ -480,17 +480,26 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   (1 MeshInstance, 5 surfaces : chaussée asphalte texturée 8 m, trottoirs pavés clairs 1,95 m,
   bordures, lignes de rive blanches, pointillés jaunes, 25 carrefours avec passages piétons)
   sur 5 axes N-S et 5 axes E-O (x/z = ±432, ±216, 0) — plus de modules routiers mal raccordés ;
-  le terrain sous chaussée est creusé pour éviter tout z-fighting. **Relief jouable** :
-  heightfield 121 × 121 (pas 10 m) + `HeightMapShape3D` (dunes/collines douces jusqu'à ~8 m,
-  masquées à 0 dans les corridors routiers, les POI et l'oasis, remontée aux bords) ; objets
-  (végétation, rochers, campements, véhicules, socles) posés sur `terrain_h`. Deux passerelles
-  piétonnes `bridge_footbridge.glb` franchissables (tablier + garde-corps + rampes colliders)
-  au-dessus des avenues centrales, feux tricolores et panneaux de rue Innerscene. Décor lointain :
-  anneaux de dunes, mesas et montagnes procéduraux + affleurements rocheux teintés. Couvert
-  végétal en MultiMesh (500 touffes + 90 buissons + 32 rochers par chunk, transformations
-  sérialisées en métadonnées et réappliquées au chargement car le bake headless ne conserve pas
-  les buffers MultiMesh), palmiers/buissons/cactus autour des POI et le long des routes, poteaux
-  et câbles électriques, campements/ruines/checkpoints/hameaux dans les chunks sauvages.
+  le terrain sous chaussée est creusé pour éviter tout z-fighting. **Relief jouable renforcé
+  (02/01/2027)** : heightfield 121 × 121 (pas 10 m) + `HeightMapShape3D` conservés, `terrain_h`
+  avec dunes/collines jusqu'à ~14 m (amplitude ~4,6 ± 3,8 + crêtes de dunes, + bordure +7 m),
+  pads plats dans les POI (rayon + 26 m + emprises piste/quai/lagune), corridors routiers
+  (±9 m, fondu 17 m) et oasis ; objets (végétation, rochers, campements, véhicules, socles)
+  posés sur `terrain_h`. **Matériau PBR splat par pente** (`Sable2Builder.TERRAIN_SHADER_CODE`,
+  inspire du tutoriel GameDev Academy) : 6 sets Vinish.dev (`desert-sand-ripples`,
+  `red-canyon-rock`, `grey-gravel`, `cracked-dry-mud`, `old-cobblestone`, `beach-sand-shells`,
+  albedo/normal/ORM dans `assets/textures/vinish/sable/`) melanges par pente, altitude, bruit
+  et distance aux routes (roche sur pentes/hauts, pavage pres des routes, gravier/boue en
+  plaques, sable clair en point bas). Deux passerelles piétonnes **procédurales** franchissables
+  (tablier + garde-corps + rampes + piliers + colliders) au-dessus des avenues centrales,
+  feux `traffic-light-set` et signaux `pedestrian-crossing-signal` premium Vinish. Décor
+  lointain : anneaux de dunes, mesas et montagnes procéduraux + affleurements `rock-a` premium.
+  Couvert végétal en MultiMesh (herbe texturée, buissons `lavender-bush` et rochers `rock-a`
+  premium ; transformations sérialisées en métadonnées et réappliquées au chargement car le
+  bake headless ne conserve pas les buffers MultiMesh), palmiers `coconut-palm`, baobabs,
+  hibiscus/lavande/roses, cactus/agaves/graminées du `desert-garden`, rochers et falaises
+  `rockslide-cliff` autour des POI et le long des routes, poteaux et câbles électriques,
+  campements/ruines/checkpoints/hameaux dans les chunks sauvages.
 - **Eau animée** : shader `Sable2Generator.WATER_SHADER_CODE` (ShaderMaterial temps réel :
   deux textures de rides procédurales `water_ripple.png` / `water_normal.png` défilant en
   UV monde, couleurs profond→surface, écume, spéculaire) pour la lagune du village, la piscine
@@ -510,30 +519,45 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   toutes les textures 3D (corrige le scintillement du sable en marchant), caméra à 1500 m,
   brume adaptée. **4e passe** : les 9 chunks du 3 × 3 restent rendus (fini les objets qui
   disparaissent près des coins de chunk), herbe **texturée** (planches alpha `grass_blades.png`
-  en quads croisés, fini les triangles verts), vrais buissons `bush_2.glb` et rochers `rock_4.glb`
-  en MultiMesh, toutes les fenêtres dotées de vitres cassables (MultiMesh + données OBB, contact
-  joueur et balles), frontière de zone en **pointillés rouges** (420 tirets épousant le relief),
-  repères de localisation : identifiants `HOT-03` / `ECO-12`… au-dessus de chaque bâtiment,
-  coordonnées X/Z + chunk + POI en haut à droite du HUD, grille au sol F9. Mesures
-  (`tests/bench_sable.gd`) : 60 fps stables, ~843 draw calls et ~579 k primitives (9 chunks
-  visibles/9), budgets par chunk respectés (max 117 398 tris, 97 nœuds, 91 surfaces, 1 GLB
-  lourd, 6 lampes ; 0 chunk hors budget, 36 chunks ≈ 120 Mo, static ~725 Mo / vidéo ~1 Go).
+  en quads croisés, fini les triangles verts), buissons `lavender-bush.glb` premium et rochers `rock-a.glb`
+  premium en MultiMesh, toutes les fenêtres dotées de vitres cassables (MultiMesh + données OBB,
+  contact joueur et balles), frontière de zone en **pointillés rouges** (420 tirets épousant le
+  relief), repères de localisation : identifiants `HOT-03` / `ECO-12`… au-dessus de chaque
+  bâtiment, coordonnées X/Z + chunk + POI en haut à droite du HUD, grille au sol F9. Mesures
+  (`tests/bench_sable.gd`, 02/01/2027) : 60 fps stables (médian/min/max 60), 1183 draw calls et
+  631 k primitives (9 chunks visibles), budgets par chunk respectés (max 116 728 tris, 97 nœuds,
+  127 surfaces, 2 GLB de thème, 6 lampes ; 0 chunk hors budget, 36 chunks ≈ 130 Mo, static
+  ~730 Mo / vidéo ~1,3 Go).
   **Anti-pop (0.11.2)** : suppression des `visibility_range_end = 250 m` sur les meshes de chunk
   (statique + GLB) et des 280 m sur les feux/panneaux, et `custom_aabb` des MultiMesh
   (vitres/herbe/buissons/rochers) recentrée sur le chunk en coordonnées monde (elle était centrée
   sur l'origine) — vitres, plantes et objets ne disparaissent plus en tournant ou en avançant.
 - **Modules** : `scripts/map/sable2_generator.gd` (`Sable2Generator`, layout déterministe +
-  `build_chunk`), `scripts/map/sable2_builder.gd` (`Sable2Builder extends ArenaBuilder` : relief
-  + sol, voirie procédurale, passerelles, décor lointain, préchargement/streaming threadé
-  3 × 3, visibilité, tableaux runtime), `tools/bake_map.gd` (bake entraînement + 36 chunks
+  `build_chunk` + dictionnaire `PM` des 60 modèles premium Vinish), `scripts/map/sable2_builder.gd`
+  (`Sable2Builder extends ArenaBuilder` : relief + sol PBR splat, voirie procédurale, passerelles,
+  décor lointain, préchargement/streaming threadé 3 × 3, visibilité, tableaux runtime),
+  `scripts/map/sable_layout.gd` (format layout éditeur v1 + collisions), `scripts/tools/map_editor.gd`
+  + `scenes/map_editor.tscn` (éditeur de carte autonome, `LANCER_EDITEUR_CARTE.bat`),
+  `data/sable_layout.json` (layout sauvegarde), `tools/bake_map.gd` (bake entraînement + 36 chunks
   `res://maps/baked/sable/chunk_x_z.scn` + `manifest.json`), `tests/test_maps.gd` (C5),
   `tests/bench_sable.gd`, `tests/capture_sable.gd`.
+- **Éditeur de carte autonome (02/01/2027)** : application Godot séparée `scenes/map_editor.tscn`
+  (`scripts/tools/map_editor.gd`), lancée par `LANCER_EDITEUR_CARTE.bat` (sans HUD ni bots).
+  Monde Sable II complet via `Sable2Builder` (streaming 3 × 3), caméra libre clavier/souris
+  (clic droit = viser), palette des 60 modèles premium Vinish répartis en 20 catégories +
+  recherche par catégorie, import GLB local (copie dans `assets/models/vinish/uploads/`,
+  index `data/sable_uploads.json`, catégorie réassignable), placement façon Icarus (fantôme
+  multi-surface : terrain, monde, objets du layout ; snap grille/arêtes, attachement parent-enfant,
+  chaînage), gizmo 3D + panneau numérique, multi-sélection, copier/coller/dupliquer, undo/redo
+  (60 étapes), suppression, outliner hiérarchique, calques (verrouiller/masquer), mode marche (F5),
+  glisser-déposer viewport (Maj = rotation, Alt = vertical), sauvegarde versionnée dans
+  `res://data/sable_layout.json` (relue par `Sable2Builder` au chargement, collisions et radar
+  automatiques). Selftest headless : `map_editor.tscn -- --selftest`.
 - **Mode Création / construction kit (F8, Sable II)** : `scripts/game/sable_editor.gd` (`SableEditor`)
   — caméra vol libre (WASD + Q/E, clic droit pour regarder, molette = vitesse), curseur visible,
-  panneau palette à gauche (Bâtiments, Véhicules, Nature, Props & urbain, **Innerscene (31 GLB
-  intégrés)** lus depuis `maps.json`, **Vinish — 22 packs (246 GLB vendorisés : armes, accessoires,
-  explosifs, vêtements, hauts, tenues, robes, chapeaux, masques, chaussures, lunettes, EPI, casques,
-  corps de base, animations, personnage Casual Man, escaliers et échelles ; manifeste `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
+  panneau palette à gauche alimenté par le manifeste Vinish (`data/vinish_assets.json` : packs
+  personnages/armes + 20 packs premium Sable II) et la **Bibliothèque GLB** (téléchargement URL /
+  import local). **Objet en main façon Icarus** : dès
   qu'un objet de la palette est choisi, la souris est capturée et pivote la caméra, l'objet fantôme
   reste devant soi au centre de l'écran pendant qu'on vole avec WASD/Q/E ; clic gauche pose,
   clic droit/Échap repose l'objet et rend le curseur. **Taille** : échelle par défaut normalisée
@@ -568,9 +592,20 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 
 ## Modèles 3D Vinish.dev (CC BY 4.0)
 
-La bibliothèque 3D tierce migre progressivement vers **Vinish.dev** (les 41 armes du jeu utilisent déjà les modèles Vinish) (CC BY 4.0, crédit obligatoire — voir `ASSETS_CREDITS.md`, `PLAN_MIGRATION_VINISH.md` et `data/vinish_assets.json`). Lien de soutien à l'auteur : https://vinish.dev/free-3d-models/ (bouton « Soutenir Vinish.dev » dans le lobby et le mode Création F8). Quaternius (CC0) n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 de secours.
+Toute la bibliothèque 3D tierce du jeu utilise désormais **Vinish.dev** (CC BY 4.0, crédit
+obligatoire — voir `ASSETS_CREDITS.md`, `CREDITS_ALL.txt`, `PLAN_MIGRATION_VINISH.md` et
+`data/vinish_assets.json`). Lien de soutien à l'auteur : https://vinish.dev/free-3d-models/
+(bouton « Soutenir Vinish.dev » dans le lobby et le mode Création F8). Quaternius (CC0) n'est
+plus conservé dans le dépôt (documenté comme bibliothèque CC0 de secours seulement).
+Les anciens GLB Quaternius/Innerscene (`assets/models/env/`) et les 12 packs low-poly Sable II
+ont été supprimés le 02/01/2027. Sable II utilise 60 modèles **premium** Vinish
+(`assets/models/vinish/premium-*` : scene LOD2 extraite, decor/particules retires, palette +
+decimation gltfpack, credit `, modifie`) — arbres/plantes/rochers, vehicules, mobilier urbain,
+campement, village/boutiques, tech/industrie — et 6 sets PBR de sol (`assets/textures/vinish/sable/`).
 
-Ressources Vinish.dev repérées pour les cartes (textures de sol PBR, tuiles de terrain, arbres et fleurs animés, véhicules 4x4/bus/campers/machines, bâtiments de ferme et maisons de banlieue, moulins, shaders three.js) : **documentées uniquement, ni téléchargées ni intégrées** dans [`RESSOURCES_VINISH.md`](RESSOURCES_VINISH.md).
+Ressources Vinish.dev : la veille est dans [`RESSOURCES_VINISH.md`](RESSOURCES_VINISH.md) ; les
+packs **premium** retenus pour Sable II sont vendorisés dans `assets/models/vinish/premium-*`
+(voir ci-dessus).
 
 ## Viewmodel hybride (passe dédiée, arme seule, placement simple)
 
@@ -582,12 +617,9 @@ Le viewmodel est rendu dans une **passe dédiée** : un `SubViewport` transparen
 
 Le **DevLab** a été supprimé : le splash ouvre de nouveau le menu principal (`scenes/main_menu.tscn`), puis le lobby/terrain d'entraînement normal.
 
-## Banque de modèles GLB CC0 — Innerscene
+## Banque de modèles GLB CC0 — Innerscene (supprimée)
 
-Ressource externe documentée dans [`GLB_LIBRARY_INNERSCENE.md`](GLB_LIBRARY_INNERSCENE.md) :
-bibliothèque de pièces 3D en domaine public (https://www.innerscene.com/tools/library/3d-parts/format/glb) —
-éclairage, architecture/résidentiel (maisons Tudor, cottages, villas…), nature & chemins, véhicules,
-mobilier, électricité, hardware. 32 modèles sont intégrés sous `assets/models/env/innerscene/` (façades, kit ville low-poly,
-kit routier avec marquages et trottoirs, ponts, mobilier urbain, nature, véhicules — voir le
-tableau et la méthode de téléchargement dans le document). Outil de compression des textures
-GLB : `godot/tools/compress_glb.py`.
+La documentation [`GLB_LIBRARY_INNERSCENE.md`](GLB_LIBRARY_INNERSCENE.md) est conservée comme
+archive, mais les 32 modèles Innerscene et les 229 modèles Quaternius de `assets/models/env/`
+ont été supprimés le 02/01/2027 (remplacés par les modèles premium Vinish.dev ; voir
+`ASSETS_CREDITS.md`). Outil de compression des textures GLB : `godot/tools/compress_glb.py`.

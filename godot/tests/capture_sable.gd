@@ -133,7 +133,7 @@ func _run() -> void:
 		for i in range(4):
 			await process_frame
 		# Objet en main (fantôme + curseur de taille) façon Icarus.
-		ed.call("_begin_placing", "Maison classique", "res://assets/models/env/buildings/classic/classic_house.glb")
+		ed.call("_begin_placing", "Taverne premium", "res://assets/models/vinish/premium-medieval-village/tavern.glb")
 		for i in range(8):
 			await process_frame
 		await RenderingServer.frame_post_draw

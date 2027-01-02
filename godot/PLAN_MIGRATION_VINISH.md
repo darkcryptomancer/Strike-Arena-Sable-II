@@ -13,6 +13,30 @@
 
 ---
 
+## 0. Etat au 02/01/2027 — migration Sable II terminee
+
+- **Sable II 100 % premium Vinish** : 60 GLB dans `godot/assets/models/vinish/premium-*` (20 packs
+  `premium-*` : `living-trees`, `blooming-flowers`, `gardens` [plantes extraites du Desert Garden],
+  `natural-wonders` [rockslide-cliff + rochers extraits], `vehicles`, `work-vehicles`, `buses`,
+  `aircraft`, `boats`, `farm-machines`, `street-machines`, `survival-camp`, `medieval-village`,
+  `sci-fi-base-machines`, `lab-machines`, `mining-giants`, `garage-and-fuel`, `pirate-island`,
+  `trains`, `factory-machines`). Chaque GLB = scene `LOD2` extraite (decor/particules/creatures
+  retires), palette `gltf-transform palette` (fusion des materiaux couleur unie), decimation
+  `gltfpack` (`-sp/-sa`, `-noq`), credit `, modifie`.
+- **Supprimes** : `godot/assets/models/env/` (Quaternius + Innerscene, ~229+31 GLB),
+  `godot/assets/models/props/plane/` (avion de transport), les 12 packs low-poly Sable II
+  (`desert-town`, `desert-kit`, `kiosks-and-newsstands`, `market-stalls`, `arabian-nights`,
+  `street-props`, `game-props`, `war-zone`, `low-poly-cars`, `military-trucks-and-4x4s`, `palms`,
+  `rocks`) et les GLB sources `ground-textures/` (textures PBR extraites dans
+  `godot/assets/textures/vinish/sable/`).
+- **Terrain** : heightfield analytique + `HeightMapShape3D` conserves ; relief renforce (jusqu'a
+  ~14 m) ; materiau PBR splat par pente (6 sets Vinish) dans `Sable2Builder.TERRAIN_SHADER_CODE`.
+- **Editeur** : editeur de carte autonome `godot/scenes/map_editor.tscn`
+  (`LANCER_EDITEUR_CARTE.bat`) + layout `godot/data/sable_layout.json`.
+- **Validation** : bake 36 chunks (0 hors budget, max 116 728 tris / 97 noeuds / 127 surfaces),
+  `tests/test_maps.gd` OK, selftest editeur OK (60 modeles, 20 categories), bench 60 fps
+  (1183 draw calls, 631 k primitives), captures verifiees.
+
 ## 1. Principes et règles
 
 1. **Une seule provenance tierce pour le 3D : Vinish.dev** (CC BY 4.0). Tous les GLB importés

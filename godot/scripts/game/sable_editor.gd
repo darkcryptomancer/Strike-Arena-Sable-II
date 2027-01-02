@@ -14,65 +14,7 @@ const LIB_INDEX := "user://sable_library/library.json"
 const SNAP := 1.0
 const MAX_UNDO := 40
 
-const CATALOG := [
-	{"cat": "Bâtiments", "items": [
-		["Maison classique", "res://assets/models/env/buildings/classic/classic_house.glb"],
-		["Maison classique 2", "res://assets/models/env/buildings/classic/classic_house2.glb"],
-		["Boutique", "res://assets/models/env/buildings/classic/classic_shop.glb"],
-		["Immeuble", "res://assets/models/env/buildings/classic/classic_flat.glb"],
-		["Banque", "res://assets/models/env/buildings/classic/classic_bank.glb"],
-		["Hôpital", "res://assets/models/env/buildings/classic/classic_hospital.glb"],
-		["Maison ville", "res://assets/models/env/innerscene/city_house.glb"],
-		["Villa 2 étages", "res://assets/models/env/innerscene/two_storey_villa.glb"],
-		["Bungalow", "res://assets/models/env/innerscene/bungalow.glb"],
-		["Bureaux", "res://assets/models/env/innerscene/office_building.glb"],
-		["Commissariat", "res://assets/models/env/innerscene/police_station.glb"],
-		["Cabane chantier", "res://assets/models/env/innerscene/construction_cabin.glb"],
-		["Abribus", "res://assets/models/env/innerscene/city_bus_stop.glb"],
-	]},
-	{"cat": "Véhicules", "items": [
-		["SUV", "res://assets/models/env/vehicles/cars/suv.glb"],
-		["Taxi", "res://assets/models/env/vehicles/cars/taxi.glb"],
-		["Voiture", "res://assets/models/env/vehicles/cars/normal_car2.glb"],
-		["Police", "res://assets/models/env/vehicles/cars/cop.glb"],
-		["Bus", "res://assets/models/env/vehicles/transport/bus.glb"],
-		["Bus scolaire", "res://assets/models/env/vehicles/transport/school_bus.glb"],
-		["Ambulance", "res://assets/models/env/vehicles/transport/ambulance.glb"],
-		["Vélo", "res://assets/models/env/vehicles/transport/bicycle.glb"],
-		["Cône", "res://assets/models/env/vehicles/transport/traffic_cone.glb"],
-		["Panneau", "res://assets/models/env/vehicles/transport/traffic_sign1.glb"],
-		["Chariot élévateur", "res://assets/models/env/innerscene/forklift.glb"],
-		["Voiture ville", "res://assets/models/env/innerscene/city_car.glb"],
-		["Bus ville", "res://assets/models/env/innerscene/city_bus.glb"],
-	]},
-	{"cat": "Nature", "items": [
-		["Palmier", "res://assets/models/env/nature/palmtree_1.glb"],
-		["Palmier 2", "res://assets/models/env/nature/palmtree_2.glb"],
-		["Arbre", "res://assets/models/env/nature/commontree_1.glb"],
-		["Pin", "res://assets/models/env/nature/pinetree_1.glb"],
-		["Arbre mort", "res://assets/models/env/nature/commontree_dead_1.glb"],
-		["Buisson", "res://assets/models/env/nature/bush_2.glb"],
-		["Cactus", "res://assets/models/env/nature/cactus_1.glb"],
-		["Rocher", "res://assets/models/env/nature/rock_4.glb"],
-		["Rocher 2", "res://assets/models/env/nature/rock_1.glb"],
-		["Palmier ville", "res://assets/models/env/innerscene/city_palm.glb"],
-		["Arbre ville", "res://assets/models/env/innerscene/city_tree.glb"],
-		["Bois", "res://assets/models/env/nature/woodlog.glb"],
-	]},
-	{"cat": "Props & urbain", "items": [
-		["Conteneur", "res://assets/models/env/props/container.glb"],
-		["Lampadaire", "res://assets/models/env/props/streetlight.glb"],
-		["Pneus", "res://assets/models/env/props/tire_stack.glb"],
-		["Feu tricolore", "res://assets/models/env/innerscene/traffic_light.glb"],
-		["Panneau de rue", "res://assets/models/env/innerscene/street_name_sign.glb"],
-		["Grue portuaire", "res://assets/models/env/innerscene/gantry_crane.glb"],
-		["Passerelle", "res://assets/models/env/innerscene/bridge_footbridge.glb"],
-		["Table", "res://assets/models/env/innerscene/table.glb"],
-		["Plante en pot", "res://assets/models/env/innerscene/potted_plant.glb"],
-		["Rochers", "res://assets/models/env/innerscene/rock_cluster.glb"],
-		["Herbe", "res://assets/models/env/innerscene/grass_tuft.glb"],
-	]},
-]
+const CATALOG := []
 
 var _arena: Node
 var _player: Node
@@ -325,7 +267,7 @@ func _build_ui() -> void:
 	_help_lbl.add_theme_color_override("font_color", Color("#b9c4d0"))
 	vb.add_child(_help_lbl)
 
-	# Panneau Bibliothèque GLB (téléchargement / import local / Innerscene).
+	# Panneau Bibliothèque GLB (téléchargement / import local / packs Vinish premium).
 	var lib_panel := PanelContainer.new()
 	lib_panel.name = "LibraryPanel"
 	lib_panel.add_theme_stylebox_override("panel", style)
@@ -348,7 +290,7 @@ func _build_ui() -> void:
 	ltitle.add_theme_color_override("font_color", Color("#ffd24a"))
 	lvb.add_child(ltitle)
 	var lsub := Label.new()
-	lsub.text = "Les 31 modèles Innerscene intégrés sont dans la catégorie « Innerscene (GLB intégrés) ». Colle une URL directe de fichier .glb (Innerscene, Quaternius, Poly Pizza, Kenney…) ou un chemin local pour l'ajouter à ta bibliothèque (user://sable_library/)."
+	lsub.text = "Les modèles premium Vinish.dev vendorisés sont dans les catégories « Vinish — Premium … ». Colle une URL directe de fichier .glb (Vinish, Poly Pizza, Kenney…) ou un chemin local pour l'ajouter à ta bibliothèque (user://sable_library/)."
 	lsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lsub.add_theme_font_size_override("font_size", 10)
 	lsub.add_theme_color_override("font_color", Color("#cfd8e3"))
@@ -1229,7 +1171,7 @@ func _rebuild_from_json(raw: String) -> void:
 
 
 # ===========================================================================
-# Bibliothèque GLB : Innerscene intégrés + téléchargement / import local
+# Bibliothèque GLB : packs Vinish premium + téléchargement / import local
 # ===========================================================================
 func _pretty_name(key: String) -> String:
 	var s := key.replace("_", " ").strip_edges()
@@ -1243,20 +1185,6 @@ func _init_catalog() -> void:
 	for c_v in CATALOG:
 		var c: Dictionary = c_v
 		_catalog.append({"cat": str(c["cat"]), "items": (c["items"] as Array).duplicate(true)})
-	# Innerscene : tous les GLB déclarés dans maps.json (déjà présents dans le projet).
-	var inner_items: Array = []
-	var cfg: Dictionary = GameData.map_config("sable")
-	var props: Dictionary = cfg.get("glb_props", {})
-	var keys: Array = props.keys()
-	keys.sort()
-	for k_v in keys:
-		var k := str(k_v)
-		var p := str(props[k_v])
-		if not p.begins_with("res://"):
-			p = "res://assets/models/env/innerscene/%s.glb" % k
-		if ResourceLoader.exists(p):
-			inner_items.append([_pretty_name(k), p])
-	_catalog.append({"cat": "Innerscene (GLB intégrés)", "items": inner_items})
 	# Vinish.dev : packs 3D vendorisés (manifeste res://data/vinish_assets.json).
 	var vmanifest := "res://data/vinish_assets.json"
 	if FileAccess.file_exists(vmanifest):
@@ -1273,6 +1201,8 @@ func _init_catalog() -> void:
 					if not (vi_v is Dictionary):
 						continue
 					var vid: Dictionary = vi_v
+					if str(vid.get("kind", "model")) != "model":
+						continue
 					var vf := str(vid.get("file", ""))
 					if vf != "" and ResourceLoader.exists(vf):
 						vitems.append([str(vid.get("title", vk)), vf])

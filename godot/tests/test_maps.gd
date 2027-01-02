@@ -201,8 +201,8 @@ func _check_data(cfg: Dictionary) -> void:
 	_check(glbs.size() >= 6, "maps.json : glb_props trop petit (%d)" % glbs.size())
 	for key in glbs:
 		var path := str(glbs[key])
-		_check(path.begins_with("res://assets/models/env/innerscene/") and ResourceLoader.exists(path),
-			"maps.json : GLB Innerscene introuvable pour '%s' (%s)" % [str(key), path])
+		_check(path.begins_with("res://assets/models/vinish/premium-") and ResourceLoader.exists(path),
+			"maps.json : GLB Vinish introuvable pour '%s' (%s)" % [str(key), path])
 
 
 func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:

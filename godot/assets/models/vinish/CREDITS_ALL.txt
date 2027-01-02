@@ -319,3 +319,148 @@ Source page: https://vinish.dev/free-3d-models/stairs-and-ladders
   - "Step Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Straight Staircase" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Wooden Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+# --- Decors Sable II : packs premium (ajoutes le 2027-01-02) ---
+# Modeles modifies par rapport aux sources : scene LOD2 extraite, decor/particules retires,
+# decimation gltfpack, sous-parties extraites (voir vinish_assets.json pour le detail).
+
+## premium-living-trees
+Source: https://vinish.dev/free-3d-models/premium-living-trees
+License: CC BY 4.0
+"Baobab Tree" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Coconut Palm" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-blooming-flowers
+Source: https://vinish.dev/free-3d-models/premium-blooming-flowers
+License: CC BY 4.0
+"Hibiscus Bush" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Lavender Bush" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Pink Peony" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Potted Orchid" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Red Rose Bush" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-gardens
+Source: https://vinish.dev/free-3d-models/premium-gardens
+License: CC BY 4.0
+"Desert Garden" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-natural-wonders
+Source: https://vinish.dev/free-3d-models/premium-natural-wonders
+License: CC BY 4.0
+"Rockslide Cliff" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-vehicles
+Source: https://vinish.dev/free-3d-models/premium-vehicles
+License: CC BY 4.0
+"Flagship Luxury Saloon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Luxury Crew-Cab Pickup" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Luxury Seven-Seat SUV" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"VIP Luxury Van" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-work-vehicles
+Source: https://vinish.dev/free-3d-models/premium-work-vehicles
+License: CC BY 4.0
+"Ambulance Van" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Box Delivery Truck" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Camper Van" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"City Taxi" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Police Pursuit Saloon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"City School Bus" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Tipper Dump Truck" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-buses
+Source: https://vinish.dev/free-3d-models/premium-buses
+License: CC BY 4.0
+"Classic 1950s Bus" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-aircraft
+Source: https://vinish.dev/free-3d-models/premium-aircraft
+License: CC BY 4.0
+"High-Wing Bush Plane" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-boats
+Source: https://vinish.dev/free-3d-models/premium-boats
+License: CC BY 4.0
+"Classic Wooden Runabout" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-farm-machines
+Source: https://vinish.dev/free-3d-models/premium-farm-machines
+License: CC BY 4.0
+"Loader Tractor" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-street-machines
+Source: https://vinish.dev/free-3d-models/premium-street-machines
+License: CC BY 4.0
+"Drinks Vending Machine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Pedestrian Crossing Signal" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Street Clock" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Traffic Light Set" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-survival-camp
+Source: https://vinish.dev/free-3d-models/premium-survival-camp
+License: CC BY 4.0
+"Watchtower" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Workbench" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Tent" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Storage Shed" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Campfire" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-medieval-village
+Source: https://vinish.dev/free-3d-models/premium-medieval-village
+License: CC BY 4.0
+"Blacksmith Forge" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Carpenter Workshop" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Market Stall" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Potion Shop" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Stone Well" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Tavern" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Village Bakery" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Village Clock Tower" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Village Stable" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-sci-fi-base-machines
+Source: https://vinish.dev/free-3d-models/premium-sci-fi-base-machines
+License: CC BY 4.0
+"Radar Dish" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Supply Crate" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-lab-machines
+Source: https://vinish.dev/free-3d-models/premium-lab-machines
+License: CC BY 4.0
+"Observatory Telescope" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-mining-giants
+Source: https://vinish.dev/free-3d-models/premium-mining-giants
+License: CC BY 4.0
+"Tower Crane" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-garage-and-fuel
+Source: https://vinish.dev/free-3d-models/premium-garage-and-fuel
+License: CC BY 4.0
+"Fuel Pump" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-pirate-island
+Source: https://vinish.dev/free-3d-models/premium-pirate-island
+License: CC BY 4.0
+"Tiki Hut" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-trains
+Source: https://vinish.dev/free-3d-models/premium-trains
+License: CC BY 4.0
+"Small Tank Engine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## premium-factory-machines
+Source: https://vinish.dev/free-3d-models/premium-factory-machines
+License: CC BY 4.0
+"Metal Lathe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+"Milling Machine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
+
+## ground-textures (textures PBR extraites, fichiers dans assets/textures/vinish/sable/)
+Source: https://vinish.dev/free-3d-models/ground-textures
+License: CC BY 4.0
+"Desert Sand Ripples Texture" by vinish.dev (https://vinish.dev/free-3d-models), CC BY 4.0
+"Beach Sand and Shells Texture" by vinish.dev (https://vinish.dev/free-3d-models), CC BY 4.0
+"Red Canyon Rock Texture" by vinish.dev (https://vinish.dev/free-3d-models), CC BY 4.0
+"Old Cobblestone Texture" by vinish.dev (https://vinish.dev/free-3d-models), CC BY 4.0
+"Cracked Dry Mud Texture" by vinish.dev (https://vinish.dev/free-3d-models), CC BY 4.0
+"Grey Gravel Texture" by vinish.dev (https://vinish.dev/free-3d-models), CC BY 4.0
