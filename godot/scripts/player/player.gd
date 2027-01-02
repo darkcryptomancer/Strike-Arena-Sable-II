@@ -752,8 +752,8 @@ func _build_body() -> void:
 	vm_env.background_mode = Environment.BG_CLEAR_COLOR
 	vm_env.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	vm_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	vm_env.ambient_light_color = Color(0.86, 0.90, 0.96)
-	vm_env.ambient_light_energy = 1.0
+	vm_env.ambient_light_color = Color(0.95, 0.94, 0.92)
+	vm_env.ambient_light_energy = 0.45
 	_vm_camera.environment = vm_env
 	_vm_camera.current = true
 	_vm_viewport.add_child(_vm_camera)
@@ -763,9 +763,9 @@ func _build_body() -> void:
 	var vm_fill := DirectionalLight3D.new()
 	vm_fill.name = "ViewmodelFillLight"
 	vm_fill.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
-	vm_fill.light_color = Color("#fff1dc")
-	vm_fill.light_energy = 0.9
-	vm_fill.light_specular = 0.8
+	vm_fill.light_color = Color("#fff6ea")
+	vm_fill.light_energy = 0.35
+	vm_fill.light_specular = 0.6
 	vm_fill.shadow_enabled = false
 	vm_fill.light_cull_mask = 2
 	camera.add_child(vm_fill)
@@ -1109,9 +1109,9 @@ func _build_viewmodel_lights() -> void:
 	key.transform = Transform3D(
 		Basis.looking_at(Vector3(-0.32, -1.0, -0.42).normalized(), Vector3.UP),
 		Vector3(0.48, 0.66, -0.34))
-	key.light_color = Color(1.0, 0.95, 0.86)
-	key.light_energy = 0.70
-	key.light_specular = 1.5
+	key.light_color = Color(1.0, 0.96, 0.90)
+	key.light_energy = 0.85
+	key.light_specular = 0.8
 	key.spot_range = 2.6
 	key.spot_angle = 48.0
 	key.spot_angle_attenuation = 0.8
@@ -1125,9 +1125,9 @@ func _build_viewmodel_lights() -> void:
 	rim.transform = Transform3D(
 		Basis.looking_at(Vector3(0.55, -0.45, 1.0).normalized(), Vector3.UP),
 		Vector3(-0.20, 0.13, -1.43))
-	rim.light_color = Color(0.70, 0.83, 1.0)
-	rim.light_energy = 0.42
-	rim.light_specular = 1.8
+	rim.light_color = Color(0.75, 0.82, 0.95)
+	rim.light_energy = 0.22
+	rim.light_specular = 0.8
 	rim.spot_range = 3.0
 	rim.spot_angle = 52.0
 	rim.spot_angle_attenuation = 0.8

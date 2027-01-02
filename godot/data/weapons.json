@@ -198,7 +198,7 @@
   "weapons": [
     {
       "id": "ak47",
-      "name": "Fusil de bataille",
+      "name": "AK-47",
       "base": "rifle",
       "model": "res://assets/models/weapons/q-guns50-assaultrifle-2.glb",
       "shot_audio": "ak_47_shot",
@@ -211,15 +211,14 @@
         "move_speed_mult": 0.91,
         "recoil_pitch": 0.028,
         "recoil_yaw": 0.018,
-        "shot_db": -0.9,
-        "auto": false
+        "shot_db": -0.9
       },
-      "desc": "Fusil de bataille semi-automatique à crosse pleine en noyer et garde-main ajouré : ses balles infligent 36 dégâts, avec un chargeur de 30 cartouches et une cadence de 600 coups/min pour une portée utile de 180 m ; sa mobilité de 91 % le réserve aux joueurs qui acceptent d’être un peu plus lents.",
-      "desc_en": "Semi-automatic battle rifle with a full walnut stock and vented handguard: rounds deal 36 damage, with a 30-round magazine and a 600 rpm rate of fire for an effective range of 180 m; its 91% mobility suits players who accept being a little slower."
+      "desc": "Fusil d’assaut automatique réputé pour sa robustesse et sa puissance de feu. Ses balles infligent 36 dégâts, avec un chargeur de 30 cartouches et une cadence de 600 coups/min pour une portée utile de 180 m ; sa mobilité de 91 % le réserve aux joueurs qui acceptent d’être un peu plus lents.",
+      "desc_en": "Automatic assault rifle renowned for its ruggedness and firepower. Rounds deal 36 damage, with a 30-round magazine and a 600 rpm rate of fire for an effective range of 180 m; its 91% mobility suits players who accept being a little slower."
     },
     {
       "id": "ar_m4a1",
-      "name": "Fusil d'assaut",
+      "name": "M4A1",
       "base": "rifle",
       "model": "res://assets/models/weapons/q-guns50-assaultrifle2-1.glb",
       "shot_audio": "m4a1_shot",
@@ -233,16 +232,14 @@
         "move_speed_mult": 0.93,
         "shot_db": 1.4,
         "recoil_pitch": 0.024,
-        "recoil_yaw": 0.014,
-        "optic": "red_dot",
-        "reticle": "ballistic_dot"
+        "recoil_yaw": 0.014
       },
       "desc": "Fusil d’assaut polyvalent et équilibré, apprécié pour sa maniabilité et sa précision. Cadence rapide d’environ 680 coups/min, chargeur de 30 cartouches, 33 dégâts par balle et portée de 170 m, avec un rechargement rapide de 2,1 s.",
       "desc_en": "Versatile, balanced assault rifle prized for its handling and accuracy. Fast rate of fire of about 680 rpm, 30-round magazine, 33 damage per round and 170 m range, with a quick 2.1 s reload."
     },
     {
       "id": "ar_aks74u",
-      "name": "Carabine en bois",
+      "name": "AKS-47",
       "base": "rifle",
       "model": "res://assets/models/weapons/q-guns50-assaultrifle-4.glb",
       "shot_audio": "aks_74u_shot",
@@ -255,15 +252,14 @@
         "move_speed_mult": 0.96,
         "shot_db": -0.9,
         "recoil_pitch": 0.027,
-        "recoil_yaw": 0.018,
-        "auto": false
+        "recoil_yaw": 0.018
       },
-      "desc": "Carabine semi-automatique à crosse et garde-main en bois : 30 dégâts par balle, cadence élevée jusqu’à 750 coups/min, chargeur de 30 cartouches et excellente mobilité de 96 %. Sa portée limitée à 130 m la destine au combat rapproché.",
-      "desc_en": "Semi-automatic carbine with a wooden stock and handguard: 30 damage per round, up to 750 rpm, 30-round magazine and excellent 96% mobility. Its limited 130 m range makes it a close-quarters weapon."
+      "desc": "Carabine d’assaut courte et vive : 30 dégâts par balle, cadence élevée de 750 coups/min, chargeur de 30 cartouches et excellente mobilité de 96 %. Sa portée limitée à 130 m la destine au combat rapproché.",
+      "desc_en": "Short, lively assault carbine: 30 damage per round, high 750 rpm rate of fire, 30-round magazine and excellent 96% mobility. Its limited 130 m range makes it a close-quarters weapon."
     },
     {
       "id": "ar_m16a1",
-      "name": "Fusil de survie",
+      "name": "AK Draco",
       "base": "rifle",
       "model": "res://assets/models/weapons/q-guns50-assaultrifle-3.glb",
       "shot_audio": "m16a1_shot",
@@ -278,15 +274,14 @@
         "range": 185.0,
         "shot_db": 1.8,
         "recoil_pitch": 0.029,
-        "recoil_yaw": 0.018,
-        "auto": false
+        "recoil_yaw": 0.018
       },
-      "desc": "Fusil de survie semi-automatique à crosse tubulaire squelettée et canon court : 35 dégâts par balle, chargeur de 20 cartouches, cadence jusqu’à 600 coups/min et portée de 185 m. Plus maniable (92 %) qu’un fusil complet, il garde une vraie puissance d’arrêt.",
-      "desc_en": "Semi-automatic survival rifle with a skeletonized tube stock and short barrel: 35 damage per round, 20-round magazine, up to 600 rpm and 185 m range. More nimble (92%) than a full rifle, it still delivers real stopping power."
+      "desc": "Carabine automatique compacte de type AK raccourci : 35 dégâts par balle, chargeur de 20 cartouches, cadence de 600 coups/min et portée de 185 m. Plus maniable (92 %) qu’un fusil complet, elle garde une vraie puissance d’arrêt.",
+      "desc_en": "Compact automatic carbine in the style of a shortened AK: 35 damage per round, 20-round magazine, 600 rpm rate of fire and 185 m range. More nimble (92%) than a full rifle, it still delivers real stopping power."
     },
     {
       "id": "bp_aug_a1",
-      "name": "Fusil bullpup",
+      "name": "AUG 9 mm",
       "base": "bullpup",
       "model": "res://assets/models/weapons/q-guns50-bullpup-1.glb",
       "shot_audio": "aug_a1_shot",
@@ -297,16 +292,14 @@
         "range": 170.0,
         "shot_db": 1.5,
         "recoil_pitch": 0.024,
-        "recoil_yaw": 0.013,
-        "optic": "red_dot",
-        "reticle": "3pw4"
+        "recoil_yaw": 0.013
       },
       "desc": "Fusil bullpup compact dont le chargeur et le mécanisme sont placés derrière la gâchette, ce qui réduit la longueur sans sacrifier la stabilité. 33 dégâts par balle, chargeur de 30 cartouches, cadence d’environ 665 coups/min et portée de 170 m.",
       "desc_en": "Compact bullpup rifle whose magazine and action sit behind the trigger, keeping it short without sacrificing stability. 33 damage per round, 30-round magazine, about 665 rpm rate of fire and 170 m range."
     },
     {
       "id": "uzi",
-      "name": "PM compact",
+      "name": "MP9",
       "base": "smg",
       "model": "res://assets/models/weapons/q-guns50-submachinegun-1.glb",
       "shot_audio": "9mm_shot",
@@ -327,7 +320,7 @@
     },
     {
       "id": "smg_mp9",
-      "name": "PDW compact",
+      "name": "MP7",
       "base": "smg",
       "model": "res://assets/models/weapons/q-guns50-submachinegun-3.glb",
       "shot_audio": "mp9_shot",
@@ -340,16 +333,14 @@
         "move_speed_mult": 1.0,
         "shot_db": 0.5,
         "recoil_pitch": 0.012,
-        "recoil_yaw": 0.009,
-        "optic": "red_dot",
-        "reticle": "ballistic_cq_1x"
+        "recoil_yaw": 0.009
       },
       "desc": "Pistolet-mitrailleur compact de type PDW : cadence de 920 coups/min, 20 dégâts par balle, chargeur de 30 cartouches et mobilité maximale. Efficace jusqu’à 85 m pour les assauts rapides.",
       "desc_en": "Compact PDW-style submachine gun: 920 rpm rate of fire, 20 damage per round, 30-round magazine and maximum mobility. Effective out to 85 m for fast assaults."
     },
     {
       "id": "smg_mat49",
-      "name": "Micro SMG",
+      "name": "MP5K",
       "base": "smg",
       "model": "res://assets/models/weapons/q-guns50-submachinegun-4.glb",
       "shot_audio": "mp5_shot",
@@ -367,12 +358,12 @@
         "recoil_pitch": 0.013,
         "recoil_yaw": 0.009
       },
-      "desc": "Micro pistolet-mitrailleur très compact à chargeur dans la poignée, idéal en arme de secours rapide. Ses balles infligent 24 dégâts avec un chargeur de 30 cartouches.",
-      "desc_en": "Tiny micro submachine gun with a grip-fed magazine, ideal as a fast backup weapon. Its rounds deal 24 damage with a 30-round magazine."
+      "desc": "Version compacte du MP5, taillée pour les affrontements rapprochés : 24 dégâts par balle, cadence d’environ 705 coups/min, chargeur de 30 cartouches et portée de 100 m. Excellente précision à courte distance.",
+      "desc_en": "Compact version of the MP5, made for close-quarters fights: 24 damage per round, about 705 rpm rate of fire, 30-round magazine and 100 m range. Excellent accuracy at short distance."
     },
     {
       "id": "smg_ump45",
-      "name": "PM à crosse pliante",
+      "name": "UMP-45",
       "base": "smg",
       "model": "res://assets/models/weapons/q-guns50-submachinegun-2.glb",
       "shot_audio": "ump_45_shot",
@@ -387,16 +378,14 @@
         "move_speed_mult": 0.95,
         "shot_db": -1.4,
         "recoil_pitch": 0.017,
-        "recoil_yaw": 0.009,
-        "optic": "red_dot",
-        "reticle": "moa_dot_2"
+        "recoil_yaw": 0.009
       },
-      "desc": "Pistolet-mitrailleur à crosse pliante : 28 dégâts par balle, chargeur de 25 cartouches, cadence de 600 coups/min et portée de 105 m. Sa cadence posée privilégie le contrôle et la précision.",
-      "desc_en": "Folding-stock submachine gun: 28 damage per round, 25-round magazine, 600 rpm rate of fire and 105 m range. Its measured rate of fire favors control and precision."
+      "desc": "Pistolet-mitrailleur robuste chambré dans un calibre lourd : 28 dégâts par balle, chargeur de 25 cartouches, cadence de 600 coups/min et portée de 105 m. Sa cadence posée privilégie le contrôle et la précision.",
+      "desc_en": "Rugged submachine gun chambered in a heavy caliber: 28 damage per round, 25-round magazine, 600 rpm rate of fire and 105 m range. Its measured rate of fire favors control and precision."
     },
     {
       "id": "mp5",
-      "name": "PM silencieux",
+      "name": "APC9 Pro",
       "base": "smg",
       "model": "res://assets/models/weapons/q-guns50-submachinegun-5.glb",
       "shot_audio": "mp5_shot",
@@ -411,12 +400,12 @@
         "recoil_pitch": 0.012,
         "recoil_yaw": 0.008
       },
-      "desc": "Pistolet-mitrailleur compact équipé d'un gros modérateur de son, précis et discret à courte portée. Ses balles infligent 22 dégâts avec un chargeur de 30 cartouches.",
-      "desc_en": "Compact submachine gun fitted with a thick suppressor, accurate and quiet at close range. Its rounds deal 22 damage with a 30-round magazine."
+      "desc": "Pistolet-mitrailleur moderne et maniable : 22 dégâts par balle, chargeur de 30 cartouches, cadence de 750 coups/min et portée de 95 m. Rechargement rapide et très bonne mobilité de 98 %.",
+      "desc_en": "Modern, nimble submachine gun: 22 damage per round, 30-round magazine, 750 rpm rate of fire and 95 m range. Quick reload and very good 98% mobility."
     },
     {
       "id": "shotgun",
-      "name": "Fusil à pompe tactique",
+      "name": "Mossberg 590",
       "base": "shotgun",
       "model": "res://assets/models/weapons/q-guns50-shotgun-3.glb",
       "shot_audio": "mossberg_590_shot",
@@ -433,7 +422,7 @@
     },
     {
       "id": "sg_870",
-      "name": "Fusil semi-auto",
+      "name": "Remington 870",
       "base": "shotgun",
       "model": "res://assets/models/weapons/q-guns50-shotgun-2.glb",
       "shot_audio": "remington_870_shot",
@@ -449,12 +438,12 @@
         "recoil_pitch": 0.052,
         "recoil_yaw": 0.021
       },
-      "desc": "Fusil à pompe semi-automatique de chasse, fiable et équilibré, efficace à courte et moyenne portée. Ses plombs infligent 16 dégâts par projectile avec un chargeur de 6 cartouches.",
-      "desc_en": "Reliable semi-automatic hunting shotgun, balanced and effective at short to medium range. Its pellets deal 16 damage each with a 6-shell capacity."
+      "desc": "Fusil à pompe classique et fiable : 8 plombs à 16 dégâts, 5 cartouches en charge, réserve de 20 et portée de 46 m. Sa cadence mesurée impose de viser juste au corps à corps.",
+      "desc_en": "Classic, reliable pump-action shotgun: 8 pellets at 16 damage, 5 shells loaded, 20 in reserve and 46 m range. Its measured rate of fire demands accurate shots at close range."
     },
     {
       "id": "sg_1897",
-      "name": "Fusil à deux coups",
+      "name": "Winchester 1897",
       "base": "shotgun",
       "model": "res://assets/models/weapons/q-guns50-shotgun-1.glb",
       "shot_audio": "winchester_1897_shot",
@@ -470,12 +459,12 @@
         "recoil_pitch": 0.048,
         "recoil_yaw": 0.022
       },
-      "desc": "Fusil de chasse classique à deux canons juxtaposés et crosse en noyer, lent à recharger mais dévastateur au corps à corps. Ses plombs infligent 14 dégâts par projectile.",
-      "desc_en": "Classic side-by-side hunting shotgun with a walnut stock, slow to reload but devastating up close. Its pellets deal 14 damage each."
+      "desc": "Fusil à pompe historique à répétition : 8 plombs à 14 dégâts, chargeur de 5 cartouches et cadence de 86 coups/min, la plus rapide des fusils à pompe, pour une portée de 42 m. Idéal dans les espaces serrés.",
+      "desc_en": "Historic repeating pump shotgun: 8 pellets at 14 damage, 5-shell magazine and an 86 rpm rate of fire, the fastest among pump guns, for 42 m range. Ideal in tight spaces."
     },
     {
       "id": "sg_ithaca",
-      "name": "Fusil superposé",
+      "name": "Baikal IZH-18",
       "base": "shotgun",
       "model": "res://assets/models/weapons/q-guns50-shotgun-4.glb",
       "shot_audio": "ithaca_37_shot",
@@ -494,8 +483,8 @@
         "recoil_pitch": 0.058,
         "recoil_yaw": 0.022
       },
-      "desc": "Fusil de chasse à canons superposés et bande ventilée, précis et élégant pour les tirs tendus. Ses plombs infligent 15 dégâts par projectile avec une cadence posée.",
-      "desc_en": "Over-under hunting shotgun with a vented rib, accurate and elegant for longer shots. Its pellets deal 15 damage each at a measured pace."
+      "desc": "Fusil à un coup de calibre 12 : une seule cartouche chargée, 8 plombs à 15 dégâts et 24 cartouches en réserve. Sa portée de 50 m et son rechargement de 2,6 s en font une arme de dernier recours précise.",
+      "desc_en": "Single-shot 12-gauge shotgun: only one shell loaded, 8 pellets at 15 damage and 24 shells in reserve. Its 50 m range and 2.6 s reload make it a precise weapon of last resort."
     },
     {
       "id": "sg_sawedoff",
@@ -524,7 +513,7 @@
     },
     {
       "id": "sg_shortstock",
-      "name": "Fusil à chargeur",
+      "name": "Mossberg Shockwave",
       "base": "shotgun",
       "model": "res://assets/models/weapons/q-guns50-shotgun-shortstock.glb",
       "shot_audio": "mossberg_500_shotgun",
@@ -540,12 +529,12 @@
         "recoil_pitch": 0.06,
         "recoil_yaw": 0.028
       },
-      "desc": "Fusil de combat tactique à chargeur amovible, garde-main octogonal et crosse réglable, conçu pour enchaîner les tirs rapidement. Ses plombs infligent 15 dégâts par projectile.",
-      "desc_en": "Tactical box-magazine combat shotgun with an octagonal handguard and adjustable stock, built for fast follow-up shots. Its pellets deal 15 damage each."
+      "desc": "Fusil à pompe compact sans crosse, pensé pour le combat en espace réduit : 8 plombs à 15 dégâts, 5 cartouches, portée de 44 m. Maniabilité correcte et bonne cadence pour un fusil à pompe.",
+      "desc_en": "Compact stockless pump shotgun designed for tight-space combat: 8 pellets at 15 damage, 5 shells, 44 m range. Decent handling and a good rate of fire for a pump gun."
     },
     {
       "id": "awp",
-      "name": "Fusil de précision",
+      "name": "AWP",
       "base": "sniper",
       "model": "res://assets/models/weapons/q-guns50-sniperrifle-3.glb",
       "shot_audio": "awp_sniper_shot",
@@ -556,15 +545,14 @@
         "ads_fov": 22.0,
         "shot_db": 1.1,
         "recoil_pitch": 0.065,
-        "recoil_yaw": 0.014,
-        "reticle": "g4_il"
+        "recoil_yaw": 0.014
       },
-      "desc": "Fusil de précision à verrou : 112 dégâts par balle, lunette dédiée, chargeur de 5 cartouches et portée de 420 m. Sa cadence très lente (44 coups/min) et sa mobilité de 84 % exigent de choisir sa position.",
-      "desc_en": "Bolt-action sniper rifle: 112 damage per round, dedicated scope, 5-round magazine and 420 m range. Its very slow 44 rpm rate of fire and 84% mobility require choosing your position carefully."
+      "desc": "Fusil de précision à verrou emblématique : 112 dégâts par balle, lunette dédiée, chargeur de 5 cartouches et portée de 420 m. Sa cadence très lente (44 coups/min) et sa mobilité de 84 % exigent de choisir sa position.",
+      "desc_en": "Iconic bolt-action sniper rifle: 112 damage per round, dedicated scope, 5-round magazine and 420 m range. Its very slow 44 rpm rate of fire and 84% mobility require choosing your position carefully."
     },
     {
       "id": "sn_700",
-      "name": "Fusil à verrou",
+      "name": "Remington 700",
       "base": "sniper",
       "model": "res://assets/models/weapons/q-guns50-sniperrifle-1.glb",
       "shot_audio": "remington_700_sniper_shot",
@@ -579,12 +567,12 @@
         "recoil_pitch": 0.062,
         "recoil_yaw": 0.013
       },
-      "desc": "Fusil à verrou fiable et précis à lunette : 105 dégâts par balle, chargeur de 5 cartouches et portée de 380 m. Une arme équilibrée pour les tirs posés à longue distance.",
-      "desc_en": "Reliable, accurate bolt-action rifle with a scope: 105 damage per round, 5-round magazine and 380 m range. A balanced weapon for composed long-range shots."
+      "desc": "Fusil de précision à verrou fiable et précis : 105 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 380 m. Une arme équilibrée pour les tirs posés à longue distance.",
+      "desc_en": "Reliable, accurate bolt-action sniper rifle: 105 damage per round, scope, 5-round magazine and 380 m range. A balanced weapon for composed long-range shots."
     },
     {
       "id": "sn_awm",
-      "name": "Fusil de chasse à lunette",
+      "name": "McMillan TAC-50",
       "base": "sniper",
       "model": "res://assets/models/weapons/q-guns50-sniperrifle-5.glb",
       "shot_audio": "awm_sniper_shot",
@@ -597,15 +585,14 @@
         "move_speed_mult": 0.82,
         "shot_db": 0.5,
         "recoil_pitch": 0.072,
-        "recoil_yaw": 0.015,
-        "reticle": "plex"
+        "recoil_yaw": 0.015
       },
-      "desc": "Fusil de chasse à lunette de gros calibre : 120 dégâts par balle, portée de 450 m et chargeur de 5 cartouches. Très puissant, au prix d’une mobilité de 82 % et d’une cadence de 41 coups/min.",
-      "desc_en": "Large-caliber scoped hunting rifle: 120 damage per round, 450 m range and 5-round magazine. Very powerful, at the cost of 82% mobility and a 41 rpm rate of fire."
+      "desc": "Fusil de précision lourd de gros calibre : 120 dégâts par balle, lunette, portée de 450 m et chargeur de 5 cartouches. Très puissant, au prix d’une mobilité de 82 % et d’une cadence de 41 coups/min.",
+      "desc_en": "Heavy large-caliber sniper rifle: 120 damage per round, scope, 450 m range and 5-round magazine. Very powerful, at the cost of 82% mobility and a 41 rpm rate of fire."
     },
     {
       "id": "sn_m24",
-      "name": "Fusil de tireur d'élite",
+      "name": "M24",
       "base": "sniper",
       "model": "res://assets/models/weapons/q-guns50-sniperrifle-2.glb",
       "shot_audio": "m24_sniper_shot",
@@ -617,15 +604,14 @@
         "move_speed_mult": 0.85,
         "shot_db": 1.2,
         "recoil_pitch": 0.063,
-        "recoil_yaw": 0.013,
-        "reticle": "mil"
+        "recoil_yaw": 0.013
       },
-      "desc": "Fusil de tireur d'élite à lunette et bipied : 108 dégâts par balle, chargeur de 5 cartouches et portée de 400 m. Bon compromis entre puissance et précision pour le tir à longue distance.",
-      "desc_en": "Scoped marksman rifle with a bipod: 108 damage per round, 5-round magazine and 400 m range. A good compromise between power and accuracy for long-range shooting."
+      "desc": "Fusil de précision tactique à verrou : 108 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 400 m. Bon compromis entre puissance et précision pour le tir à longue distance.",
+      "desc_en": "Tactical bolt-action sniper rifle: 108 damage per round, scope, 5-round magazine and 400 m range. A good compromise between power and accuracy for long-range shooting."
     },
     {
       "id": "sn_svd",
-      "name": "Fusil de tir",
+      "name": "M40",
       "base": "sniper",
       "model": "res://assets/models/weapons/q-guns50-sniperrifle-6.glb",
       "shot_audio": "svd_sniper_shot",
@@ -641,15 +627,14 @@
         "ads_fov": 26.0,
         "shot_db": 1.9,
         "recoil_pitch": 0.052,
-        "recoil_yaw": 0.012,
-        "reticle": "lri_pro"
+        "recoil_yaw": 0.012
       },
-      "desc": "Fusil de tir à verrou léger : 86 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 350 m. Sa mobilité de 88 % en fait une arme plus mobile que les gros calibres.",
-      "desc_en": "Lightweight bolt-action target rifle: 86 damage per round, scope, 5-round magazine and 350 m range. Its 88% mobility makes it more mobile than the heavy calibers."
+      "desc": "Fusil de précision léger à verrou : 86 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 350 m. Sa mobilité de 88 % en fait une arme plus mobile que les gros calibres.",
+      "desc_en": "Lightweight bolt-action sniper rifle: 86 damage per round, scope, 5-round magazine and 350 m range. Its 88% mobility makes it more mobile than the heavy calibers."
     },
     {
       "id": "glock",
-      "name": "Derringer",
+      "name": "Walther PPK",
       "base": "pistol",
       "model": "res://assets/models/weapons/q-guns50-pistol-2.glb",
       "shot_audio": "pistol_shot",
@@ -665,12 +650,12 @@
         "recoil_pitch": 0.016,
         "recoil_yaw": 0.008
       },
-      "desc": "Petit pistolet derringer à deux coups, compact et discret, pensé pour les situations désespérées à courte portée. Ses balles infligent 23 dégâts avec un chargeur de 12 cartouches pour une portée utile de 120 m.",
-      "desc_en": "Compact two-shot derringer pistol, discreet and built for desperate close-range moments. Its rounds deal 23 damage with a 12-round magazine and an effective range of 120 m."
+      "desc": "Pistolet semi-automatique compact et fiable : 23 dégâts par balle, chargeur de 17 cartouches, cadence d’environ 414 coups/min et rechargement rapide de 1,7 s. Idéal en arme de secours.",
+      "desc_en": "Compact, reliable semi-automatic pistol: 23 damage per round, 17-round magazine, about 414 rpm rate of fire and a quick 1.7 s reload. Ideal as a backup weapon."
     },
     {
       "id": "pistol_g18",
-      "name": "Pistolet automatique",
+      "name": "Glock 18",
       "base": "pistol",
       "model": "res://assets/models/weapons/q-guns50-pistol-5.glb",
       "shot_audio": "pistol_shot",
@@ -696,7 +681,7 @@
     },
     {
       "id": "usp",
-      "name": "Pistolet compact",
+      "name": "Makarov PM",
       "base": "pistol",
       "model": "res://assets/models/weapons/q-guns50-pistol-1.glb",
       "shot_audio": "pistol_shot",
@@ -709,12 +694,12 @@
         "recoil_pitch": 0.018,
         "recoil_yaw": 0.008
       },
-      "desc": "Pistolet compact et précis : 28 dégâts par balle, chargeur de 12 cartouches, portée de 120 m et excellente maniabilité. Un secours fiable pour les tirs ajustés.",
-      "desc_en": "Compact, accurate pistol: 28 damage per round, 12-round magazine, 120 m range and excellent handling. A dependable sidearm for precise shots."
+      "desc": "Pistolet de service compact et précis : 28 dégâts par balle, chargeur de 12 cartouches, portée de 120 m et excellente maniabilité. Un secours fiable pour les tirs ajustés.",
+      "desc_en": "Compact, accurate service pistol: 28 damage per round, 12-round magazine, 120 m range and excellent handling. A dependable sidearm for precise shots."
     },
     {
       "id": "pistol_g19",
-      "name": "Pistolet à silex",
+      "name": "Walther P22",
       "base": "pistol",
       "model": "res://assets/models/weapons/q-guns50-pistol-5.glb",
       "shot_audio": "pistol_shot",
@@ -730,12 +715,12 @@
         "recoil_pitch": 0.012,
         "recoil_yaw": 0.006
       },
-      "desc": "Pistolet ancien à silex et crosse en bois, apprécié des collectionneurs et redoutable à très courte portée. Ses balles infligent 22 dégâts avec un chargeur de 12 cartouches pour une portée utile de 120 m.",
-      "desc_en": "Old flintlock pistol with a wooden stock, prized by collectors and deadly at very close range. Its rounds deal 22 damage with a 12-round magazine and an effective range of 120 m."
+      "desc": "Pistolet léger et vif : 22 dégâts par balle, cadence d’environ 430 coups/min, chargeur de 15 cartouches et rechargement rapide de 1,6 s. Facile à dégainer et maniable dans les espaces réduits.",
+      "desc_en": "Light, lively pistol: 22 damage per round, about 430 rpm rate of fire, 15-round magazine and a quick 1.6 s reload. Easy to draw and handy in tight spaces."
     },
     {
       "id": "pistol_m1911",
-      "name": "Pistolet tout acier",
+      "name": "M1911",
       "base": "pistol",
       "model": "res://assets/models/weapons/q-guns50-pistol-3.glb",
       "shot_audio": "pistol_shot",
@@ -751,12 +736,12 @@
         "recoil_pitch": 0.026,
         "recoil_yaw": 0.011
       },
-      "desc": "Pistolet semi-automatique à carcasse tout acier : 34 dégâts par balle, chargeur de 7 cartouches, portée de 125 m. Sa cadence lente (273 coups/min) demande de la précision.",
-      "desc_en": "All-steel semi-automatic pistol: 34 damage per round, 7-round magazine, 125 m range. Its slow 273 rpm rate of fire demands accuracy."
+      "desc": "Pistolet semi-automatique de gros calibre réputé pour sa puissance d’arrêt : 34 dégâts par balle, chargeur de 7 cartouches, portée de 125 m. Sa cadence lente (273 coups/min) demande de la précision.",
+      "desc_en": "Large-caliber semi-automatic pistol known for its stopping power: 34 damage per round, 7-round magazine, 125 m range. Its slow 273 rpm rate of fire demands accuracy."
     },
     {
       "id": "pistol_p226",
-      "name": "Pistolet de tir",
+      "name": "P226",
       "base": "pistol",
       "model": "res://assets/models/weapons/q-guns50-pistol-4.glb",
       "shot_audio": "pistol_shot",
@@ -771,12 +756,12 @@
         "recoil_pitch": 0.019,
         "recoil_yaw": 0.008
       },
-      "desc": "Pistolet de tir équilibré : 27 dégâts par balle, chargeur de 15 cartouches, cadence de 333 coups/min et portée de 115 m. Fiable et confortable à moyenne portée.",
-      "desc_en": "Balanced target pistol: 27 damage per round, 15-round magazine, 333 rpm rate of fire and 115 m range. Reliable and comfortable at medium range."
+      "desc": "Pistolet de service équilibré : 27 dégâts par balle, chargeur de 15 cartouches, cadence de 333 coups/min et portée de 115 m. Fiable et confortable à moyenne portée.",
+      "desc_en": "Balanced service pistol: 27 damage per round, 15-round magazine, 333 rpm rate of fire and 115 m range. Reliable and comfortable at medium range."
     },
     {
       "id": "deagle",
-      "name": "Pistolet de compétition",
+      "name": "Desert Eagle",
       "base": "pistol",
       "model": "res://assets/models/weapons/q-guns50-pistol-6.glb",
       "shot_audio": "pistol_shot",
@@ -795,16 +780,14 @@
         "base_spread": 0.004,
         "move_spread": 0.055,
         "ads_fov": 50.0,
-        "shot_db": 0.3,
-        "optic": "red_dot",
-        "reticle": "ballistic_circle_dot"
+        "shot_db": 0.3
       },
-      "desc": "Pistolet de compétition lourd : 54 dégâts par balle, chargeur de 7 cartouches et portée de 140 m. Chaque tir est dévastateur, mais la cadence de 176 coups/min et le recul exigent un tir posé.",
-      "desc_en": "Heavy competition pistol: 54 damage per round, 7-round magazine and 140 m range. Every shot is devastating, but the 176 rpm rate of fire and recoil demand careful aim."
+      "desc": "Pistolet lourd de calibre .50 : 54 dégâts par balle, chargeur de 7 cartouches et portée de 140 m. Chaque tir est dévastateur, mais la cadence de 176 coups/min et le recul exigent un tir posé.",
+      "desc_en": "Heavy .50-caliber pistol: 54 damage per round, 7-round magazine and 140 m range. Every shot is devastating, but the 176 rpm rate of fire and recoil demand careful aim."
     },
     {
       "id": "rev_m629",
-      "name": "Revolver de chasse à lunette",
+      "name": "Model 629",
       "base": "revolver",
       "model": "res://assets/models/weapons/q-guns50-revolver-2.glb",
       "shot_audio": "revolver_shot",
@@ -815,18 +798,14 @@
         "range": 132.0,
         "shot_db": 1.4,
         "recoil_pitch": 0.054,
-        "recoil_yaw": 0.021,
-        "has_scope": true,
-        "ads_fov": 30.0,
-        "optic": "scope",
-        "reticle": "hsi_cqb"
+        "recoil_yaw": 0.021
       },
-      "desc": "Revolver de chasse à lunette : 50 dégâts par balle, barillet de 6 cartouches, portée de 132 m. Bon compromis entre puissance, précision et maniabilité.",
-      "desc_en": "Scoped hunting revolver: 50 damage per round, 6-round cylinder, 132 m range. A good balance of power, accuracy and handling."
+      "desc": "Revolver robuste de type .44 Magnum : 50 dégâts par balle, barillet de 6 cartouches, portée de 132 m. Bon compromis entre puissance, précision et maniabilité.",
+      "desc_en": "Rugged .44 Magnum-style revolver: 50 damage per round, 6-round cylinder, 132 m range. A good balance of power, accuracy and handling."
     },
     {
       "id": "rev_detective",
-      "name": "Revolver compact",
+      "name": "Detective Special",
       "base": "revolver",
       "model": "res://assets/models/weapons/q-guns50-revolver-4.glb",
       "shot_audio": "revolver_shot",
@@ -842,12 +821,12 @@
         "recoil_pitch": 0.044,
         "recoil_yaw": 0.022
       },
-      "desc": "Petit revolver compact à canon court, léger et rapide à dégainer : 40 dégâts par balle, 6 cartouches, mobilité maximale (100 %) et rechargement de 1,8 s. Une arme de dissuasion discrète, efficace jusqu’à 100 m.",
-      "desc_en": "Small compact snub-nose revolver, light and quick to draw: 40 damage per round, 6 rounds, maximum 100% mobility and a 1.8 s reload. A discreet deterrent, effective out to 100 m."
+      "desc": "Petit revolver à canon court, léger et rapide à dégainer : 40 dégâts par balle, 6 cartouches, mobilité maximale (100 %) et rechargement de 1,8 s. Une arme de dissuasion discrète, efficace jusqu’à 100 m.",
+      "desc_en": "Small short-barrel revolver, light and quick to draw: 40 damage per round, 6 rounds, maximum 100% mobility and a 1.8 s reload. A discreet deterrent, effective out to 100 m."
     },
     {
       "id": "rev_peacemaker",
-      "name": "Revolver western",
+      "name": "Peacemaker",
       "base": "revolver",
       "model": "res://assets/models/weapons/q-guns50-revolver-5.glb",
       "shot_audio": "revolver_shot",
@@ -861,8 +840,8 @@
         "recoil_pitch": 0.052,
         "recoil_yaw": 0.019
       },
-      "desc": "Revolver western à simple action et canon long : 50 dégâts par balle, 6 cartouches, portée de 140 m. Sa cadence très posée (133 coups/min) privilégie la précision.",
-      "desc_en": "Classic long-barrel single-action western revolver: 50 damage per round, 6 rounds, 140 m range. Its very deliberate 133 rpm rate of fire favors precision."
+      "desc": "Revolver classique à simple action et canon long : 50 dégâts par balle, 6 cartouches, portée de 140 m. Sa cadence très posée (133 coups/min) privilégie la précision.",
+      "desc_en": "Classic long-barrel single-action revolver: 50 damage per round, 6 rounds, 140 m range. Its very deliberate 133 rpm rate of fire favors precision."
     }
   ]
 }

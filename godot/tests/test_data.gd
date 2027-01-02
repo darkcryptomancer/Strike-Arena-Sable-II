@@ -191,20 +191,19 @@ func _run() -> void:
 	var desc_fr_ak := GameData.localized_weapon_desc(ws["ak47"])
 	TranslationServer.set_locale("en")
 	var desc_en_ak := GameData.localized_weapon_desc(ws["ak47"])
-	_check(desc_fr_ak.begins_with("Fusil") and desc_en_ak.begins_with("Semi-automatic battle rifle"),
+	_check(desc_fr_ak.begins_with("Fusil d") and desc_fr_ak.contains("automatique") and desc_en_ak.begins_with("Automatic assault rifle"),
 		"weapons : localized_weapon_desc FR/EN incorrect")
 	if ws.has("ak47"):
-		_check(not bool(ws["ak47"].get("auto", true)), "ak47 (fusil de bataille) : semi-auto attendu")
+		_check(bool(ws["ak47"].get("auto", false)), "ak47 : automatique attendu (données pré-Vinish)")
+		_check(str(ws["ak47"].get("name", "")) == "AK-47", "ak47 : nom AK-47 attendu")
 	if ws.has("ar_m4a1"):
-		_check(bool(ws["ar_m4a1"].get("auto", false)), "ar_m4a1 (fusil d'assaut) : automatique attendu")
-		_check(str(ws["ar_m4a1"].get("optic", "")) == "red_dot", "ar_m4a1 : optique red_dot attendue")
-	if ws.has("smg_ump45"):
-		_check(str(ws["smg_ump45"].get("optic", "")) == "red_dot", "smg_ump45 : optique red_dot attendue")
-		_check(ReticleStyles.OPTIC_RETICLES.has(str(ws["smg_ump45"].get("reticle", ""))), "smg_ump45 : réticule d'optique valide attendu")
+		_check(bool(ws["ar_m4a1"].get("auto", false)), "ar_m4a1 : automatique attendu")
+		_check(str(ws["ar_m4a1"].get("name", "")) == "M4A1", "ar_m4a1 : nom M4A1 attendu")
+		_check(not (ws["ar_m4a1"].get("stats", {}) as Dictionary).has("optic"), "ar_m4a1 : données pré-Vinish sans optique HUD")
 	if ws.has("awp"):
-		_check(ReticleStyles.SCOPE_RETICLES.has(str(ws["awp"].get("reticle", ""))), "awp : réticule de lunette valide attendu")
+		_check(bool(ws["awp"].get("has_scope", false)), "awp : lunette attendue")
 	if ws.has("rev_m629"):
-		_check(bool(ws["rev_m629"].get("has_scope", false)), "rev_m629 : lunette (has_scope) attendue")
+		_check(not bool(ws["rev_m629"].get("has_scope", false)), "rev_m629 : pas de lunette (données pré-Vinish)")
 
 	# 5) Loadout de départ.
 	var loadout: Dictionary = GameData.starting_loadout()

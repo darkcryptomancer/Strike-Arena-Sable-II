@@ -2467,7 +2467,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var ads_ok := player.ads and ads_dist < 0.02 \
 		and absf(sight_cam.x) < 0.012 and absf(sight_cam.y) < 0.012 \
 		and absf(ads_fov - float(player.weapon["ads_fov"])) < 1.0 \
-		and player._optic == null and reddot_seen and not cross_seen
+		and player._optic == null and not reddot_seen and cross_seen
 	Input.action_release("aim")
 	for i in range(6):
 		await get_tree().physics_frame
@@ -2486,8 +2486,8 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	Input.action_release("aim")
 	for i in range(6):
 		await get_tree().physics_frame
-	# Lunette (revolver de chasse à lunette) : scope HUD + réticule rouge, crosshair masqué
-	player.select_loadout_weapon("rev_m629")
+	# Lunette (fusil de précision) : scope HUD + réticule rouge, crosshair masqué
+	player.select_loadout_weapon("awp")
 	Input.action_press("aim")
 	for i in range(40):
 		await get_tree().physics_frame

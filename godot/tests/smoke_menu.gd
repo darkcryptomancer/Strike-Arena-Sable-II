@@ -489,7 +489,7 @@ func _run() -> void:
 		and menu._loadout_edit_slot == ""
 		and menu._loadout_view_weapon == "ar_m4a1"
 		and menu._preview_root != null
-		and (menu._loadout_chip_labels["LOBBY_PRIMARY"] as Label).text == "Fusil d'assaut",
+		and (menu._loadout_chip_labels["LOBBY_PRIMARY"] as Label).text == "M4A1",
 		"sélection d'arme principale non appliquée/sauvegardée ou fiche/lobby non rafraîchi")
 	menu._loadout_view_back_btn.pressed.emit()
 	for i in range(2):
@@ -529,7 +529,7 @@ func _run() -> void:
 	for i in range(2):
 		await process_frame
 	_check(menu._active_tab == "play" and menu._play_root.visible
-		and (menu._loadout_chip_labels["LOBBY_PRIMARY"] as Label).text == "Fusil d'assaut",
+		and (menu._loadout_chip_labels["LOBBY_PRIMARY"] as Label).text == "M4A1",
 		"retour ARMES → LOBBY : loadout actif du profil non reflété")
 
 	# 5) Retour à l'onglet LOBBY (navigation croix) puis A sur la carte ENTRAÎNEMENT

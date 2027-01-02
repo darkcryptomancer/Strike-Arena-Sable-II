@@ -183,6 +183,43 @@ static func _finish_key(mesh_name: String, src: StandardMaterial3D) -> String:
 	return "metal"
 
 
+## Couleur d'un matériau Guns50 pré-Vinish : palette d'origine des maquettes
+## (bois brun sombre + aciers noirs/gris, comme le rendu web styleGun50),
+## sans les finitions tactiques recolorées qui « bavaient ».
+static func _gun50_style_color(part_name: String, src: Color) -> Color:
+	var nm := part_name.to_lower()
+	if nm.contains("darkwood"):
+		return Color("#6e4c35")
+	if nm.contains("wood"):
+		return Color("#8f6648")
+	# Métaux/polymères : on garde la teinte GLB d'origine (acier noir/gris),
+	# en neutralisant seulement les reflets bleutés trop marqués.
+	var lin := src.srgb_to_linear()
+	var r := lin.r
+	var g := lin.g
+	var b := lin.b
+	var mx := maxf(r, maxf(g, b))
+	var mn := minf(r, minf(g, b))
+	if mx != mn:
+		var l := (mn + mx) * 0.5
+		var d := mx - mn
+		var s := d / (2.0 - mx - mn) if l > 0.5 else d / (mx + mn)
+		var h := 0.0
+		if mx == r:
+			h = ((g - b) / d) + (6.0 if g < b else 0.0)
+		elif mx == g:
+			h = ((b - r) / d) + 2.0
+		else:
+			h = ((r - g) / d) + 4.0
+		h /= 6.0
+		if h > 0.5 and h < 0.75 and s > 0.05:
+			# Désature le bleu (métaux bleutés) sans changer la luminosité.
+			var gray := lerpf(r, g, 0.35) * 0.5 + b * 0.5
+			var out_lin := Color(lerpf(r, gray, 0.75), lerpf(g, gray, 0.75), lerpf(b, gray, 0.75), src.a)
+			return out_lin.linear_to_srgb()
+	return src
+
+
 static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures: bool = false) -> void:
 	if gun == null:
 		return
@@ -224,11 +261,8 @@ static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures
 							bm.emission = bm.albedo_color
 						bm.emission_energy_multiplier = 0.18
 		return
-	var finish_id := weapon_id
-	if not WEAPON_FINISHES.has(finish_id):
-		finish_id = str(WEAPON_FINISH_ALIASES.get(weapon_id, ""))
-	if not WEAPON_FINISHES.has(finish_id):
-		finish_id = ""
+	# Armes Guns50 pré-Vinish : rendu identique au styleGun50 de WeaponModels.js
+	# (teinte d'origine, bois brun sombre / acier noir mat, métal 0,08, rugosité 0,55).
 	var stack: Array = [gun]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
@@ -239,38 +273,24 @@ static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		# Calque 2 : les maillages d'arme reçoivent aussi les lumières dédiées
-		# du viewmodel (clé + contre-jour, cf. Player._build_viewmodel_lights).
 		mi.layers = 2
 		for surf in range(mi.mesh.get_surface_count()):
 			var mat: Material = mi.get_active_material(surf)
 			if not (mat is StandardMaterial3D):
 				continue
 			var src := mat as StandardMaterial3D
-			var fk := _finish_key(str(mi.name), src)
-			var key := "%s|%s|%s" % [finish_id, fk, str(src.albedo_color)]
+			var key := "g50|%s|%d|%s" % [str(mi.name), src.get_instance_id(), str(src.albedo_color)]
 			var repl: StandardMaterial3D = _wm_cache.get(key)
 			if repl == null:
+				var styled := _gun50_style_color(str(mi.name), src.albedo_color)
 				repl = StandardMaterial3D.new()
 				repl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-				if WEAPON_FINISHES.has(finish_id):
-					var spec: Array = WEAPON_FINISHES[finish_id][fk]
-					repl.albedo_color = spec[0] as Color
-					repl.metallic = float(spec[1])
-					# Finition plus brillante façon vitrine d'armurerie : les reflets
-					# spéculaires des lumières du viewmodel ressortent sur les arêtes.
-					repl.roughness = clampf(float(spec[2]) * 0.62, 0.18, 0.86)
-				else:
-					repl.albedo_color = src.albedo_color
-					repl.metallic = 0.12 if src.metallic > 0.5 else minf(src.metallic, 0.4)
-					repl.roughness = maxf(0.40, src.roughness * 0.72)
-				repl.metallic_specular = 0.70
-				repl.rim_enabled = true
-				repl.rim = 0.22
-				repl.rim_tint = 0.75
-				repl.clearcoat_enabled = true
-				repl.clearcoat = 0.30
-				repl.clearcoat_roughness = 0.28
+				repl.albedo_color = styled
+				repl.metallic = 0.08
+				repl.roughness = 0.55
+				repl.emission_enabled = true
+				repl.emission = styled
+				repl.emission_energy_multiplier = 0.06
 				_wm_cache[key] = repl
 			mi.set_surface_override_material(surf, repl)
 
