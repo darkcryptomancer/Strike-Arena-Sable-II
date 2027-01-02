@@ -2467,7 +2467,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var ads_ok := player.ads and ads_dist < 0.02 \
 		and absf(sight_cam.x) < 0.012 and absf(sight_cam.y) < 0.012 \
 		and absf(ads_fov - float(player.weapon["ads_fov"])) < 1.0 \
-		and player._optic == null and not reddot_seen and cross_seen
+		and player._optic == null and not reddot_seen and not cross_seen
 	Input.action_release("aim")
 	for i in range(6):
 		await get_tree().physics_frame
@@ -2476,12 +2476,13 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		str(reddot_seen), str(cross_seen), dbg_wid, dbg_optic, str(dbg_ads), dbg_aim])
 	if not ads_ok:
 		fails.append("visée ADS incorrecte (écart=%.3f,%.3f FOV=%.1f reddot=%s cross=%s)" % [sight_cam.x, sight_cam.y, ads_fov, str(reddot_seen), str(cross_seen)])
-	# Mire fer (ak47) : réticule HUD affiché, ni scope ni point rouge
+	# ADS avec viseur holographique (ak47) : pointeur vert masqué, ni scope ni
+	# point rouge HUD (le réticule du viseur holographique du modèle reste visible)
 	player.select_loadout_weapon("ak47")
 	Input.action_press("aim")
 	for i in range(40):
 		await get_tree().physics_frame
-	var iron_ok := player.ads and hud._crosshair.visible \
+	var iron_ok := player.ads and not hud._crosshair.visible \
 		and not hud._reddot_overlay.visible and not hud._scope_overlay.visible
 	Input.action_release("aim")
 	for i in range(6):

@@ -1392,9 +1392,9 @@ func set_scoped(scoped: bool) -> void:
 
 
 func _crosshair_hidden_by_ads() -> bool:
-	# Réticule masqué uniquement pour les armes à lunette (scope HUD) ; en
-	# visée mire/optique sans lunette, le réticule reste affiché pour viser.
-	return player != null and is_instance_valid(player) and player.is_scoped()
+	# Pointeur vert masqué en ADS pour toutes les armes à feu (le viseur du
+	# modèle — holographique ou lunette — prend le relais).
+	return player != null and is_instance_valid(player) and (player.is_scoped() or (player.ads and player._aim_t > 0.55))
 
 
 func set_radar_bots(bot_list: Array) -> void:
@@ -1842,8 +1842,8 @@ func _sync_values() -> void:
 	if _crosshair.gap != gap:
 		_crosshair.gap = gap
 		_crosshair.queue_redraw()
-	# Visée ADS / lunette : lunette = réticule HUD masqué (scope), sinon le
-	# réticule reste affiché pendant la visée mire/optique.
+	# Visée ADS : pointeur vert masqué pour toutes les armes à feu (le viseur
+	# holographique ou la lunette du modèle prend le relais).
 	var aim: float = clampf(player._aim_t, 0.0, 1.0)
 	var scoped_now: bool = _scoped or player.is_scoped()
 	if _scope_overlay.visible != scoped_now:
@@ -1865,7 +1865,8 @@ func _sync_values() -> void:
 		_reddot_overlay.visible = reddot_now
 	if reddot_now:
 		_reddot_overlay.modulate.a = clampf((aim - 0.55) / 0.25, 0.35, 1.0)
-	var show_ch := not scoped_now and not reddot_now
+	var ads_cross_hidden := player.ads and aim > 0.55
+	var show_ch := not scoped_now and not reddot_now and not ads_cross_hidden
 	if _crosshair.visible != show_ch:
 		_crosshair.visible = show_ch
 
