@@ -164,7 +164,7 @@ var gun_root: Node3D
 var gun_wrap: Node3D
 # Passe viewmodel dediee (camera FOV fixe, calque 2)
 var _vm_layer: CanvasLayer
-var _vm_container: SubViewportContainer
+var _vm_display: TextureRect
 var _vm_viewport: SubViewport
 var _vm_camera: Camera3D
 ## Repère écran du tuner : centre de l'arme dans le repère de gun_root.
@@ -728,12 +728,6 @@ func _build_body() -> void:
 	_vm_layer.name = "ViewmodelLayer"
 	_vm_layer.layer = 1
 	add_child(_vm_layer)
-	_vm_container = SubViewportContainer.new()
-	_vm_container.name = "ViewmodelViewportContainer"
-	_vm_container.stretch = true
-	_vm_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vm_layer.add_child(_vm_container)
-	_vm_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_vm_viewport = SubViewport.new()
 	_vm_viewport.name = "ViewmodelViewport"
 	_vm_viewport.transparent_bg = true
@@ -741,7 +735,22 @@ func _build_body() -> void:
 	_vm_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vm_viewport.msaa_3d = Viewport.MSAA_2X
 	_vm_viewport.world_3d = get_viewport().world_3d if get_viewport() != null else null
-	_vm_container.add_child(_vm_viewport)
+	var vp_size: Vector2i = get_viewport().size if get_viewport() != null else Vector2i(1280, 720)
+	_vm_viewport.size = Vector2i(maxi(1, vp_size.x), maxi(1, vp_size.y))
+	_vm_layer.add_child(_vm_viewport)
+	# Rendu 1:1 pixels fenetre : un SubViewportContainer en taille logique
+	# (1280x720) etait etire en 1920x1080+ et rendait l'arme floue/baveuse.
+	_vm_display = TextureRect.new()
+	_vm_display.name = "ViewmodelDisplay"
+	_vm_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vm_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vm_display.stretch_mode = TextureRect.STRETCH_SCALE
+	_vm_display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_vm_layer.add_child(_vm_display)
+	_vm_display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vm_display.texture = _vm_viewport.get_texture()
+	if get_viewport() != null:
+		get_viewport().size_changed.connect(_on_window_resized)
 	_vm_camera = Camera3D.new()
 	_vm_camera.name = "ViewmodelCamera"
 	_vm_camera.cull_mask = 2
@@ -769,6 +778,15 @@ func _build_body() -> void:
 	vm_fill.shadow_enabled = false
 	vm_fill.light_cull_mask = 2
 	camera.add_child(vm_fill)
+
+
+## Garde le viewport du viewmodel à la résolution pixel réelle de la fenêtre
+## (net à toute taille/résolution, y compris plein écran).
+func _on_window_resized() -> void:
+	if _vm_viewport == null or get_viewport() == null:
+		return
+	var sz: Vector2i = get_viewport().size
+	_vm_viewport.size = Vector2i(maxi(1, sz.x), maxi(1, sz.y))
 
 
 func _view_preset(cat: String) -> Array:
